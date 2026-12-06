@@ -1,34 +1,76 @@
 <!doctype html>
 <html lang="fr">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111111" />
-    <meta name="description" content="STYLE BY CARO — boutique de mode féminine. Découvrez notre univers et contactez la boutique." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Allura&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <title>STYLE BY CARO — Élégance au quotidien</title>
-    <style>
-      body{margin:0;background:#111;color:#f5f1e9;font-family:Arial,sans-serif}
-      #startup-fallback{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;box-sizing:border-box}
-      #startup-fallback .brand{color:#c6a66b;letter-spacing:5px;font-weight:bold;font-size:15px}
-      #startup-fallback .script{font-family:cursive;color:#f5f1e9;font-size:30px;letter-spacing:0}
-      #startup-fallback h1{font-size:clamp(42px,8vw,76px);font-weight:400;line-height:1.05;margin:35px 0 16px}
-      #startup-fallback h1 span{color:#c6a66b;font-family:cursive}
-      #startup-fallback p{max-width:520px;color:#c9c2b8;line-height:1.8}
-      #startup-fallback a{display:inline-block;margin-top:22px;padding:15px 20px;background:#c6a66b;color:#171512;text-decoration:none;font-weight:bold;font-size:13px}
-    </style>
-  </head>
-  <body>
-    <div id="root">
-      <main id="startup-fallback">
-        <div class="brand">STYLE <span class="script">by Caro</span></div>
-        <h1>Votre style.<br><span>Votre signature.</span></h1>
-        <p>Découvrez l’univers STYLE BY CARO, dédié à la mode féminine, à l’élégance et aux détails qui font la différence.</p>
-        <a href="https://www.facebook.com/stylebycaro" target="_blank" rel="noreferrer">DÉCOUVRIR LA BOUTIQUE ↗</a>
-      </main>
-    </div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<meta name="description" content="STYLE BY CARO — boutique de mode féminine. Découvrez notre univers et contactez la boutique.">
+<title>STYLE BY CARO — Élégance au quotidien</title>
+<style>
+:root{color-scheme:dark;--gold:#c6a66b;--cream:#f5f1e9;--muted:#aaa297}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#111;color:var(--cream);font-family:Arial,Helvetica,sans-serif}
+a{color:inherit;text-decoration:none}
+.announcement{padding:11px 16px;text-align:center;background:var(--gold);color:#171512;font-size:10px;font-weight:700;letter-spacing:2px}
+header{min-height:82px;padding:14px 7%;display:flex;align-items:center;justify-content:space-between;gap:24px;border-bottom:1px solid #ffffff20}
+.logo{color:var(--gold);font-weight:700;letter-spacing:3px;font-size:15px;white-space:nowrap}.logo em{font-family:Georgia,serif;font-size:27px;font-weight:400;letter-spacing:0;color:#f4ead6}
+nav{display:flex;gap:30px;color:#ddd6ca;font-size:12px}nav a:hover,footer a:hover{color:var(--gold)}
+.header-link{border:1px solid var(--gold);color:var(--gold);padding:11px 16px;font-size:11px}
+.hero{min-height:560px;padding:70px 10%;display:grid;grid-template-columns:1fr .85fr;align-items:center;gap:8%}
+.eyebrow{color:var(--gold);font-size:9px;font-weight:bold;letter-spacing:2px}
+h1{margin:24px 0;font-family:Georgia,serif;font-size:clamp(50px,6vw,78px);line-height:1.04;font-weight:400;letter-spacing:-2px}
+h1 em,h2 em{color:var(--gold);font-weight:400}
+.hero-text{max-width:420px;color:#b9b1a6;font-size:13px;line-height:1.9}
+.button{display:inline-block;margin-top:22px;padding:15px 19px;background:var(--gold);color:#171512;font-size:11px;font-weight:bold}
+.hero-photo{height:430px;background:#29251f;overflow:hidden}
+.hero-photo img{width:100%;height:100%;object-fit:cover}
+.about{padding:82px 12%;background:#eae5dc;color:#191816;text-align:center}
+h2{margin:18px 0;font-family:Georgia,serif;font-size:clamp(36px,4.5vw,56px);line-height:1.12;font-weight:400}
+.about h2 em{color:#987644}
+.about>p:last-child{max-width:590px;margin:0 auto;color:#655f56;font-size:13px;line-height:1.9}
+.gallery-section{padding:82px 9%}
+.section-heading{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:30px}
+.section-heading h2{font-size:36px}
+.section-heading>p{max-width:230px;color:var(--muted);font-size:11px;line-height:1.7}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.gallery figure{margin:0;min-width:0}
+.gallery img{display:block;width:100%;height:350px;object-fit:cover;background:#24211c}
+figcaption{display:flex;justify-content:space-between;padding:13px 0;color:#e7dfd2;font-size:9px;letter-spacing:1.5px}
+figcaption span{color:var(--gold)}
+.disclaimer{margin-top:22px;color:#918a7f;font-size:10px;line-height:1.7}
+.contact{padding:65px 10%;display:flex;justify-content:space-between;align-items:center;gap:24px;background:#24211c}
+.contact h2{margin-bottom:0}
+footer{padding:25px 7%;display:flex;align-items:center;justify-content:space-between;gap:20px;border-top:1px solid #ffffff20}
+footer p,footer>a:last-child{color:var(--muted);font-size:10px}
+@media(max-width:760px){header{padding:13px 5%;min-height:72px}nav{display:none}.hero{padding:50px 7%;grid-template-columns:1fr;gap:30px}.hero-photo{height:390px}.about{padding:62px 8%}.gallery-section{padding:62px 7%}.gallery{gap:12px}.gallery img{height:260px}.contact{padding:55px 7%;display:block}footer{padding:24px 6%;flex-wrap:wrap}footer p{order:3;width:100%;margin:0}}
+@media(max-width:440px){.hero h1{font-size:49px}.hero-photo{height:320px}.gallery{grid-template-columns:1fr}.gallery img{height:390px}.section-heading{display:block}.section-heading>p{margin-top:12px}.about h2,.contact h2{font-size:39px}}
+</style>
+</head>
+<body>
+<div class="announcement">STYLE BY CARO&nbsp; · &nbsp;MODE & ÉLÉGANCE</div>
+<header>
+<a class="logo" href="#accueil">STYLE <em>by Caro</em></a>
+<nav aria-label="Navigation principale"><a href="#univers">La boutique</a><a href="#galerie">Inspirations</a><a href="#contact">Contact</a></nav>
+<a class="header-link" href="https://www.facebook.com/stylebycaro" target="_blank" rel="noopener noreferrer">Facebook ↗</a>
+</header>
+<main>
+<section class="hero" id="accueil">
+<div><p class="eyebrow">L’UNIVERS STYLE BY CARO</p><h1>Votre style.<br><em>Votre signature.</em></h1><p class="hero-text">Découvrez un univers dédié à la mode féminine, à l’élégance et aux détails qui font la différence.</p><a class="button" href="#galerie">DÉCOUVRIR L’UNIVERS ↗</a></div>
+<div class="hero-photo"><img src="https://images.pexels.com/photos/7583585/pexels-photo-7583585.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Inspiration mode féminine"></div>
+</section>
+<section class="about" id="univers"><p class="eyebrow">BIENVENUE CHEZ STYLE BY CARO</p><h2>La mode est une façon<br><em>d’exprimer qui vous êtes.</em></h2><p>Un espace consacré aux inspirations, aux silhouettes et aux tendances. Retrouvez l’actualité de la boutique et échangez directement avec STYLE BY CARO.</p></section>
+<section class="gallery-section" id="galerie">
+<div class="section-heading"><div><p class="eyebrow">NOTRE UNIVERS</p><h2>Inspirations mode</h2></div><p>Quelques images pour présenter l’esprit de la boutique.</p></div>
+<div class="gallery">
+<figure><img src="https://images.pexels.com/photos/6069077/pexels-photo-6069077.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Inspiration mode en boutique" loading="lazy"><figcaption>STYLE BY CARO <span>01</span></figcaption></figure>
+<figure><img src="https://images.pexels.com/photos/7583585/pexels-photo-7583585.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Style féminin contemporain" loading="lazy"><figcaption>STYLE BY CARO <span>02</span></figcaption></figure>
+<figure><img src="https://images.pexels.com/photos/24038868/pexels-photo-24038868.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Tenue élégante" loading="lazy"><figcaption>STYLE BY CARO <span>03</span></figcaption></figure>
+</div>
+<p class="disclaimer">Images d’inspiration, non contractuelles. Les articles et disponibilités seront présentés après validation par la boutique.</p>
+</section>
+<section class="contact" id="contact"><div><p class="eyebrow">UNE QUESTION ?</p><h2>Parlons de votre<br><em>prochain style.</em></h2></div><a class="button" href="https://www.facebook.com/stylebycaro" target="_blank" rel="noopener noreferrer">CONTACTER LA BOUTIQUE ↗</a></section>
+</main>
+<footer><a class="logo" href="#accueil">STYLE <em>by Caro</em></a><p>© 2026 STYLE BY CARO. Tous droits réservés.</p><a href="https://www.facebook.com/stylebycaro" target="_blank" rel="noopener noreferrer">Facebook ↗</a></footer>
+</body>
 </html>
