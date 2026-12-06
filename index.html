@@ -45,25 +45,38 @@
       min-height: 100vh;
       min-height: 100svh;
       margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .mockup-link {
+      display: block;
+      width: 100%;
+      max-width: 1536px;
+      margin: 0 auto;
+      line-height: 0;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .mockup {
       display: block;
       width: 100%;
-      max-width: 1536px;
+      max-width: 100%;
       height: auto;
-      max-height: none;
       object-fit: contain;
       object-position: top center;
       user-select: none;
       -webkit-user-drag: none;
     }
 
+    .zoom-control {
+      display: none;
+    }
+
     @media (min-width: 1537px) {
       main {
         background: #f7f7f7;
       }
-      .mockup {
+      .mockup-link {
         box-shadow: 0 0 36px rgb(20 41 75 / 8%);
       }
     }
@@ -72,16 +85,55 @@
       main {
         min-height: 100svh;
         align-items: flex-start;
+        overflow: auto;
+        overscroll-behavior: contain;
       }
-      .mockup {
-        width: 100%;
-        max-width: 100%;
-      }
-    }
 
-    @media (max-width: 390px) {
+      .mockup-link {
+        flex: 0 0 100%;
+      }
+
       .mockup {
         width: 100%;
+        height: auto;
+      }
+
+      .zoom-control {
+        position: fixed;
+        z-index: 5;
+        right: max(14px, env(safe-area-inset-right));
+        bottom: max(14px, env(safe-area-inset-bottom));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 999px;
+        background: #14294b;
+        color: #fff;
+        font: 600 14px/1 Arial, Helvetica, sans-serif;
+        box-shadow: 0 3px 14px rgb(0 0 0 / 18%);
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+
+      body.zoomed main {
+        justify-content: flex-start;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      body.zoomed .mockup-link {
+        flex: 0 0 auto;
+        width: 1536px;
+        max-width: none;
+      }
+
+      body.zoomed .mockup {
+        width: 1536px;
+        max-width: none;
+        height: auto;
       }
     }
 
@@ -96,15 +148,39 @@
 </head>
 <body>
   <main>
-    <img
-      class="mockup"
-      src="/photo/Boutique%20mode%20%C3%A9l%C3%A9gante%20Style%20by%20Caro.png"
-      alt="Maquette de la boutique Style by Caro"
-      width="1536"
-      height="1024"
-      fetchpriority="high"
-      decoding="async"
-    >
+    <a class="mockup-link"
+       href="/photo/Boutique%20mode%20%C3%A9l%C3%A9gante%20Style%20by%20Caro.png"
+       aria-label="Ouvrir la maquette Style by Caro en taille réelle">
+      <img
+        class="mockup"
+        src="/photo/Boutique%20mode%20%C3%A9l%C3%A9gante%20Style%20by%20Caro.png"
+        alt="Maquette originale de la boutique Style by Caro"
+        width="1536"
+        height="1024"
+        fetchpriority="high"
+        decoding="async"
+      >
+    </a>
   </main>
+
+  <button class="zoom-control" type="button" aria-pressed="false">
+    Agrandir la maquette
+  </button>
+
+  <script>
+    const zoomButton = document.querySelector(".zoom-control");
+
+    zoomButton.addEventListener("click", () => {
+      const zoomed = document.body.classList.toggle("zoomed");
+      zoomButton.setAttribute("aria-pressed", String(zoomed));
+      zoomButton.textContent = zoomed
+        ? "Adapter à l’écran"
+        : "Agrandir la maquette";
+
+      if (!zoomed) {
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      }
+    });
+  </script>
 </body>
 </html>
