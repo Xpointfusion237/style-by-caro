@@ -9,9 +9,26 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Allura&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>STYLE BY CARO — Élégance au quotidien</title>
+    <style>
+      body{margin:0;background:#111;color:#f5f1e9;font-family:Arial,sans-serif}
+      #startup-fallback{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center;box-sizing:border-box}
+      #startup-fallback .brand{color:#c6a66b;letter-spacing:5px;font-weight:bold;font-size:15px}
+      #startup-fallback .script{font-family:cursive;color:#f5f1e9;font-size:30px;letter-spacing:0}
+      #startup-fallback h1{font-size:clamp(42px,8vw,76px);font-weight:400;line-height:1.05;margin:35px 0 16px}
+      #startup-fallback h1 span{color:#c6a66b;font-family:cursive}
+      #startup-fallback p{max-width:520px;color:#c9c2b8;line-height:1.8}
+      #startup-fallback a{display:inline-block;margin-top:22px;padding:15px 20px;background:#c6a66b;color:#171512;text-decoration:none;font-weight:bold;font-size:13px}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main id="startup-fallback">
+        <div class="brand">STYLE <span class="script">by Caro</span></div>
+        <h1>Votre style.<br><span>Votre signature.</span></h1>
+        <p>Découvrez l’univers STYLE BY CARO, dédié à la mode féminine, à l’élégance et aux détails qui font la différence.</p>
+        <a href="https://www.facebook.com/stylebycaro" target="_blank" rel="noreferrer">DÉCOUVRIR LA BOUTIQUE ↗</a>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
