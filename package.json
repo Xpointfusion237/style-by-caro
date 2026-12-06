@@ -1,0 +1,8 @@
+{
+  "name": "style-by-caro",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "mkdir -p dist/photo && cp index.html dist/index.html && cp \"photo/Boutique mode élégante Style by Caro.png\" dist/photo/"
+  }
+}
