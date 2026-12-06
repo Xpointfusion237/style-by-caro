@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 
 const photos = [
   { src: 'https://images.pexels.com/photos/6069077/pexels-photo-6069077.jpeg?auto=compress&cs=tinysrgb&w=1200', title: 'L’univers boutique', tag: 'Inspiration' },
@@ -7,7 +7,7 @@ const photos = [
   { src: 'https://images.pexels.com/photos/21837398/pexels-photo-21837398.jpeg?auto=compress&cs=tinysrgb&w=1200', title: 'Le détail qui change tout', tag: 'Tendance' },
   { src: 'https://images.pexels.com/photos/9725252/pexels-photo-9725252.jpeg?auto=compress&cs=tinysrgb&w=1200', title: 'Allure contemporaine', tag: 'Inspiration' }
 ];
-const categories = ['Tout voir', 'Robes', 'Ensembles', 'Tops', 'Accessoires'];
+const categories = ['Tout voir', 'Inspiration', 'Style', 'Sélection', 'Tendance'];
 
 function Brand({ light = false }) {
   return <a className={`brand ${light ? 'brand-light' : ''}`} href="#"><span>STYLE</span><span className="brand-script">by Caro</span></a>;
@@ -18,6 +18,12 @@ export default function App() {
   const [category, setCategory] = useState('Tout voir');
   const [search, setSearch] = useState('');
   const visible = useMemo(() => photos.filter(p => (category === 'Tout voir' || p.tag === category) && p.title.toLowerCase().includes(search.toLowerCase())), [category, search]);
+
+  useEffect(() => {
+    const syncVersion = () => setVersion(location.pathname.includes('version-2') ? 2 : 1);
+    window.addEventListener('popstate', syncVersion);
+    return () => window.removeEventListener('popstate', syncVersion);
+  }, []);
 
   function changeVersion(v) {
     setVersion(v);
