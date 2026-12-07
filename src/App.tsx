@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
@@ -7,58 +7,59 @@ import {
 } from "lucide-react";
 import mockup from "../photo/Boutique mode élégante Style by Caro.png";
 
-type Product = { id: number; name: string; image: string; fileName: string };
+type Product = {
+  id: number;
+  name: string;
+  category: string;
+  price: number;
+  oldPrice?: number;
+  discount?: string;
+  spriteX: number;
+};
 
 const categories = [
-  { name: "Robes", x: 64 }, { name: "Vestes", x: 196 },
-  { name: "Tops", x: 327 }, { name: "Pantalons", x: 464 },
-  { name: "Jupes", x: 595 }, { name: "Ensembles", x: 725 },
-  { name: "Accessoires", x: 855 }, { name: "Chaussures", x: 983 },
+  { name: "Robes", x: 64 },
+  { name: "Vestes", x: 196 },
+  { name: "Tops", x: 327 },
+  { name: "Pantalons", x: 464 },
+  { name: "Jupes", x: 595 },
+  { name: "Ensembles", x: 725 },
+  { name: "Accessoires", x: 855 },
+  { name: "Chaussures", x: 983 },
   { name: "Promotions", x: 1112 },
 ];
 
-const campaignImages = Object.entries(import.meta.glob<string>(
-  "../photo/hero pour campgne/*.{webp,jpg,jpeg,png}",
-  { eager: true, query: "?url", import: "default" }
-)).sort(([a], [b]) => a.localeCompare(b, "fr", { numeric: true }))
- .map(([path, src]) => ({ src, name: path.split("/").pop() || "Campagne Style By Caro" }));
+const products: Product[] = [
+  { id: 1, name: "Robe élégante midi", category: "Robes", price: 25000, oldPrice: 31000, discount: "-20%", spriteX: 464 },
+  { id: 2, name: "Ensemble chic", category: "Ensembles", price: 28000, oldPrice: 33000, discount: "-15%", spriteX: 658 },
+  { id: 3, name: "Pantalon taille haute", category: "Pantalons", price: 20000, spriteX: 854 },
+  { id: 4, name: "Robe portefeuille", category: "Robes", price: 27000, oldPrice: 30000, discount: "-10%", spriteX: 1044 },
+];
 
-const products: Product[] = Object.entries(import.meta.glob<string>(
-  "../photo/image pour catalogue/*.{webp,jpg,jpeg,png}",
-  { eager: true, query: "?url", import: "default" }
-)).sort(([a], [b]) => a.localeCompare(b, "fr", { numeric: true }))
- .map(([path, image], index) => ({
-   id: index + 1,
-   name: `Article ${String(index + 1).padStart(2, "0")}`,
-   image,
-   fileName: path.split("/").pop() || "",
- }));
+const money = (amount: number) => new Intl.NumberFormat("fr-FR").format(amount) + " F";
 
 function App() {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
   const [favorites, setFavorites] = useState<number[]>([]);
   const [cart, setCart] = useState<number[]>([]);
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
-  const [campaignIndex, setCampaignIndex] = useState(0);
-  const toastTimer = useRef<number | null>(null);
+  const toastTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
-  const visibleProducts = useMemo(() => products.filter((product) =>
-    product.fileName.toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"))
-  ), [query]);
+
+  const visibleProducts = useMemo(() => products.filter((product) => {
+    const matchesQuery = product.name.toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"));
+    const matchesCategory = !category ||
+      (category === "Promotions" ? Boolean(product.discount) : product.category === category);
+    return matchesQuery && matchesCategory;
+  }), [query, category]);
+
   const cartProducts = cart.map((id) => products.find((product) => product.id === id)!).filter(Boolean);
   const favoriteProducts = favorites.map((id) => products.find((product) => product.id === id)!).filter(Boolean);
-  const campaign = campaignImages[campaignIndex];
-
-  useEffect(() => {
-    if (campaignImages.length < 2) return;
-    const timer = window.setInterval(() => {
-      setCampaignIndex((current) => (current + 1) % campaignImages.length);
-    }, 5500);
-    return () => window.clearInterval(timer);
-  }, []);
+  const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
 
   const notify = (message: string) => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
@@ -77,7 +78,7 @@ function App() {
 
   const addToCart = (id: number) => {
     setCart((current) => [...current, id]);
-    notify("Article ajouté au panier");
+    notify("Article ajouté au panier de démonstration");
   };
 
   const openPanel = (name: "cart" | "favorites" | "account") => {
@@ -88,13 +89,6 @@ function App() {
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
     setMobileMenu(false);
-  };
-
-  const whatsappLink = (product?: Product) => {
-    const message = product
-      ? `Bonjour Style By Caro, je souhaite connaître le prix et la disponibilité de ${product.name}.`
-      : "Bonjour Style By Caro, je souhaite passer une commande.";
-    return `https://wa.me/?text=${encodeURIComponent(message)}`;
   };
 
   return (
@@ -133,81 +127,79 @@ function App() {
       <nav className="desktop-nav">
         <a className="active" href="#accueil">⌂ <span>Accueil</span></a>
         <button onClick={() => scrollTo("collections")}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
-        <button onClick={() => scrollTo("produits")}>✦ <span>Promotions</span><b className="percent">％</b></button>
+        <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
         <a href="#apropos">▦ <span>À propos</span></a>
         <a href="#livraison"><Truck size={21} /><span>Livraison</span></a>
         <a href="#contact">☎ <span>Contact</span></a>
-        <a className="whatsapp" href={whatsappLink()} target="_blank" rel="noreferrer">◉ <span>Commander sur WhatsApp</span></a>
+        <a className="whatsapp" href="https://wa.me/?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">◉ <span>Commander sur WhatsApp</span></a>
       </nav>
 
       {mobileMenu && <nav className="mobile-menu">
         <button onClick={() => scrollTo("accueil")}>Accueil</button>
         <button onClick={() => scrollTo("collections")}>Nos collections</button>
-        <button onClick={() => scrollTo("produits")}>Catalogue</button>
+        <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>Promotions</button>
         <button onClick={() => openPanel("account")}>Mon compte</button>
-        <a href={whatsappLink()} target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
+        <a href="https://wa.me/?text=Bonjour%20Style%20By%20Caro" target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
       </nav>}
 
       <main id="accueil">
-        <section className="hero campaign-hero" aria-label="Campagnes Style By Caro">
-          {campaign && <img key={campaign.src} className="campaign-image" src={campaign.src} alt="Collection et campagne Style By Caro" fetchPriority="high" />}
-          <div className="campaign-shade" />
-          <div className="campaign-copy">
-            <span>STYLE BY CARO</span>
-            <h1>Mode au féminin,<br /><em>style à volonté !</em></h1>
-            <a href="#produits" className="campaign-cta">Découvrir la collection <ArrowRight size={18} /></a>
+        <section className="hero" aria-label="Style By Caro, mode au féminin">
+          <div className="mobile-hero-photo" />
+          <div className="mobile-hero-copy">
+            <h1>STYLE BY <em>CARO</em></h1>
+            <p>Mode au féminin, style à volonté !</p>
+            <button onClick={() => scrollTo("produits")}>Acheter maintenant <ArrowRight size={18} /></button>
           </div>
-          {campaignImages.length > 1 && <>
-            <button className="hero-hotspot hero-prev" aria-label="Campagne précédente" onClick={() => setCampaignIndex((i) => (i - 1 + campaignImages.length) % campaignImages.length)}><ChevronLeft /></button>
-            <button className="hero-hotspot hero-next" aria-label="Campagne suivante" onClick={() => setCampaignIndex((i) => (i + 1) % campaignImages.length)}><ChevronRight /></button>
-            <div className="campaign-dots" aria-label="Choisir une campagne">
-              {campaignImages.map((item, index) => <button key={item.src} className={index === campaignIndex ? "active" : ""} onClick={() => setCampaignIndex(index)} aria-label={`Campagne ${index + 1}`} />)}
-            </div>
-          </>}
+          <button className="hero-hotspot hero-prev" aria-label="Diapositive précédente" onClick={() => notify("Une seule campagne est disponible pour le moment.")}><ChevronLeft /></button>
+          <button className="hero-hotspot hero-next" aria-label="Diapositive suivante" onClick={() => notify("Une seule campagne est disponible pour le moment.")}><ChevronRight /></button>
+          <button className="hero-hotspot hero-cta" aria-label="Acheter maintenant" onClick={() => scrollTo("produits")} />
         </section>
 
         <div className="content-area">
           <section className="categories" id="collections" aria-label="Nos catégories">
             {categories.map((item) => (
-              <button className="category-tile" key={item.name}
+              <button
+                className={category === item.name ? "category-tile selected" : "category-tile"}
+                key={item.name}
                 style={{ "--sprite-x": `-${item.x / 15.36}cqw` } as CSSProperties}
-                onClick={() => scrollTo("produits")} aria-label={`Voir le catalogue : ${item.name}`} />
+                onClick={() => { setCategory((current) => current === item.name ? "" : item.name); scrollTo("produits"); }}
+                aria-pressed={category === item.name}
+                aria-label={item.name}
+              />
             ))}
           </section>
 
           <div className="shop-layout">
-            <aside className="promo-panel" aria-label="Campagne Style By Caro">
-              {campaign && <img src={campaign.src} alt="" loading="lazy" />}
-              <div className="promo-panel-copy"><span>STYLE BY CARO</span><strong>La collection vous attend</strong><a href="#produits">Découvrir</a></div>
+            <aside className="promo-panel" aria-label="Nouvelle collection">
+              <button onClick={() => scrollTo("produits")} aria-label="Découvrir la nouvelle collection" />
             </aside>
             <section className="products-section" id="produits">
               <div className="section-heading">
-                <h2>Notre Catalogue</h2>
-                <span>{visibleProducts.length} articles</span>
+                <h2>{category || "Nos Produits Phares"}</h2>
+                <button onClick={() => { setCategory(""); setQuery(""); }}>Voir tout <ArrowRight size={15} /></button>
               </div>
               <div className="product-grid">
                 {visibleProducts.map((product) => (
                   <article className="product-card" key={product.id}>
-                    <a className="product-image real-product-image" href={whatsappLink(product)} target="_blank" rel="noreferrer" aria-label={`Demander le prix de ${product.name}`}>
-                      <img src={product.image} alt={`Style By Caro — ${product.name}`} loading="lazy" />
-                    </a>
+                    <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`}>
+                      {product.discount && <span className="discount">{product.discount}</span>}
+                    </button>
                     <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
-                    <div className="product-info">
-                      <span className="product-name">Collection Style By Caro</span>
-                      <span className="price-row"><strong>Prix sur demande</strong></span>
-                      <button className="add-cart" onClick={() => addToCart(product.id)}>Ajouter au panier</button>
-                      <a className="product-contact" href={whatsappLink(product)} target="_blank" rel="noreferrer">Demander le prix <ArrowRight size={14} /></a>
-                    </div>
+                    <button className="product-info" onClick={() => addToCart(product.id)}>
+                      <span className="product-name">{product.name}</span>
+                      <span className="price-row"><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</span>
+                    </button>
                   </article>
                 ))}
               </div>
-              {visibleProducts.length === 0 && <div className="empty-state">Aucun article ne correspond à cette recherche.</div>}
+              {visibleProducts.length === 0 && <div className="empty-state">Aucun article ne correspond à cette sélection.</div>}
             </section>
           </div>
-          <p className="demo-note">Les photos présentées proviennent du catalogue Style By Caro. Prix, tailles et disponibilités sont confirmés directement par la boutique.</p>
+          <p className="demo-note">Catalogue de présentation — les produits, prix et stocks définitifs seront renseignés dans l’administration de la boutique.</p>
         </div>
+        <div className="phone-preview" aria-hidden="true" />
       </main>
 
       <footer className="mobile-bottom">
@@ -224,7 +216,7 @@ function App() {
             <button onClick={() => setPanel(null)} aria-label="Fermer"><X /></button>
           </div>
           {panel === "account" ? (
-            <div className="panel-empty"><UserRound size={36} /><h3>Espace client</h3><p>La création de compte et la connexion sécurisée seront activées avec le système de gestion de la boutique.</p></div>
+            <div className="panel-empty"><UserRound size={36} /><h3>Espace client</h3><p>La création de compte et la connexion sécurisée seront activées avec le backend de la boutique.</p></div>
           ) : (panel === "cart" ? cartProducts : favoriteProducts).length === 0 ? (
             <div className="panel-empty"><ShoppingBag size={36} /><h3>{panel === "cart" ? "Votre panier est vide" : "Aucun favori pour le moment"}</h3><p>Parcourez les articles et ajoutez ceux qui vous intéressent.</p><button onClick={() => { setPanel(null); scrollTo("produits"); }}>Découvrir les articles</button></div>
           ) : (
@@ -232,13 +224,13 @@ function App() {
               <div className="panel-list">
                 {(panel === "cart" ? cartProducts : favoriteProducts).map((product, index) => (
                   <div className="panel-product" key={`${product.id}-${index}`}>
-                    <img src={product.image} alt="" />
-                    <div><strong>{product.name}</strong><b>Prix sur demande</b></div>
+                    <div className="mini-product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} />
+                    <div><strong>{product.name}</strong><b>{money(product.price)}</b></div>
                     <button aria-label="Retirer" onClick={() => panel === "cart" ? setCart((current) => current.filter((_, i) => i !== index)) : setFavorites((current) => current.filter((id) => id !== product.id))}><X size={17} /></button>
                   </div>
                 ))}
               </div>
-              {panel === "cart" && <a className="whatsapp-checkout" href={whatsappLink()} target="_blank" rel="noreferrer">Finaliser sur WhatsApp <ArrowRight size={17} /></a>}
+              {panel === "cart" && <div className="cart-total"><span>Total provisoire</span><strong>{money(cartTotal)}</strong><p>Panier de démonstration : aucune commande ni aucun paiement n’est encore enregistré.</p></div>}
             </>
           )}
         </aside>
