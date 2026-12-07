@@ -27,7 +27,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  try{
   if(action==="save_product"){
    const name=text(b.name,160); if(!name)return json({error:"Le nom de l'article est obligatoire."},400);
-   const productId=text(b.id,80)||id(); const sku=text(b.sku,80)||null; const barcode=text(b.barcode,100)||null;
+   const productId=text(b.id,80)||id(); const sku=text(b.sku,80)||("SBC-"+productId.slice(0,8).toUpperCase()); const barcode=text(b.barcode,100)||null;
    const exists=await env.AUTH_DB.prepare("SELECT id FROM products WHERE id=?").bind(productId).first<{id:string}>();
    if(exists){
     await env.AUTH_DB.prepare("UPDATE products SET name=?,sku=?,barcode=?,category=?,description=?,purchase_price=?,sale_price=?,promo_price=?,stock_alert=?,size=?,color=?,image_url=?,supplier=?,updated_at=CURRENT_TIMESTAMP WHERE id=?")
