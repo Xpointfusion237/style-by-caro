@@ -213,14 +213,19 @@ function App() {
           </div>
           <p className="demo-note">Catalogue de présentation — les produits, prix et stocks définitifs seront renseignés dans l’administration de la boutique.</p>
         </div>
-        <div className="device-promo" aria-label="Aperçu réel de la boutique sur téléphone">
-          <div className="phone-preview">
-            <iframe
-              src="/?phonePreview=1"
-              title="Boutique Style By Caro affichée sur smartphone"
-              loading="lazy"
-              scrolling="yes"
-            />
+        <div className="device-promo" aria-label="Mockup interactif du site Style By Caro sur smartphone">
+          <div className="phone-shell">
+            <div className="phone-screen">
+              <iframe
+                src="/?phonePreview=1"
+                title="Site Style By Caro interactif dans un smartphone"
+                loading="eager"
+                scrolling="yes"
+              />
+            </div>
+            <span className="phone-island" aria-hidden="true" />
+            <span className="phone-side-button phone-side-button-top" aria-hidden="true" />
+            <span className="phone-side-button phone-side-button-bottom" aria-hidden="true" />
           </div>
         </div>
         <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
