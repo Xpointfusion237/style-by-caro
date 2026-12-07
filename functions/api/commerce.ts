@@ -8,18 +8,20 @@ const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
 export const onRequestGet=async({env}:{env:Env})=>{
  try{
-  const [products,invoices,expenses,movements,customers,live]=await Promise.all([
+  const [products,invoices,expenses,movements,customers,live,items]=await Promise.all([
    env.AUTH_DB.prepare("SELECT * FROM products WHERE active=1 ORDER BY name").all(),
    env.AUTH_DB.prepare("SELECT * FROM invoices ORDER BY created_at DESC LIMIT 100").all(),
    env.AUTH_DB.prepare("SELECT * FROM expenses ORDER BY created_at DESC LIMIT 100").all(),
    env.AUTH_DB.prepare("SELECT m.*,p.name AS product_name FROM stock_movements m JOIN products p ON p.id=m.product_id ORDER BY m.created_at DESC LIMIT 100").all(),
    env.AUTH_DB.prepare("SELECT * FROM customers ORDER BY name").all(),
-   env.AUTH_DB.prepare("SELECT * FROM live_sessions ORDER BY created_at DESC LIMIT 20").all()
+   env.AUTH_DB.prepare("SELECT * FROM live_sessions ORDER BY created_at DESC LIMIT 20").all(),
+   env.AUTH_DB.prepare("SELECT * FROM invoice_items ORDER BY rowid").all()
   ]);
   const totals=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS invoice_count FROM invoices WHERE status='paid' AND date(created_at)=date('now','localtime')").first();
   const cost=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(amount),0) AS expenses FROM expenses WHERE date(created_at)=date('now','localtime')").first();
   const margin=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(ii.line_total-(ii.unit_cost*ii.quantity)),0) AS gross_profit FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)=date('now','localtime')").first();
-  return json({products:products.results,invoices:invoices.results,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,summary:{...totals,...cost,...margin}});
+  const invoicesWithItems=invoices.results.map((invoice:any)=>({...invoice,items:items.results.filter((item:any)=>item.invoice_id===invoice.id)}));
+  return json({products:products.results,invoices:invoicesWithItems,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,summary:{...totals,...cost,...margin}});
  }catch(e){return json({error:"Lecture des données impossible.",detail:String(e)},500)}
 };
 export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
