@@ -42,7 +42,7 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
   const [campaignIndex, setCampaignIndex] = useState(0);
-  const toastTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const toastTimer = useRef<number | null>(null);
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
   const visibleProducts = useMemo(() => products.filter((product) =>
@@ -197,6 +197,7 @@ function App() {
                     <div className="product-info">
                       <span className="product-name">Collection Style By Caro</span>
                       <span className="price-row"><strong>Prix sur demande</strong></span>
+                      <button className="add-cart" onClick={() => addToCart(product.id)}>Ajouter au panier</button>
                       <a className="product-contact" href={whatsappLink(product)} target="_blank" rel="noreferrer">Demander le prix <ArrowRight size={14} /></a>
                     </div>
                   </article>
