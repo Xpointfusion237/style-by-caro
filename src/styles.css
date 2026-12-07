@@ -490,3 +490,45 @@ body.phone-preview-mode .qr-download { display:none!important; }
 @media (max-width:760px) {
   .device-promo { display:none; }
 }
+
+
+/* Finitions du mockup : écran entièrement occupé, sans barres visibles */
+.phone-screen {
+  inset:7px;
+  border-radius:37px;
+  background:#fff;
+}
+.phone-screen iframe {
+  width:390px;
+  height:830px;
+  transform:scale(.72);
+  transform-origin:top left;
+  overflow:hidden;
+  scrollbar-width:none;
+}
+body.phone-preview-mode,
+body.phone-preview-mode * {
+  scrollbar-width:none!important;
+}
+body.phone-preview-mode::-webkit-scrollbar,
+body.phone-preview-mode *::-webkit-scrollbar {
+  display:none!important;
+  width:0!important;
+  height:0!important;
+}
+body.phone-preview-mode {
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
+body.phone-preview-mode .site {
+  overflow:visible!important;
+}
+body.phone-preview-mode .section-heading {
+  padding-right:0!important;
+}
+/* Le téléphone ne doit plus recouvrir l'action Voir tout */
+@media (min-width:761px) {
+  .section-heading {
+    padding-right:23cqw;
+  }
+}
