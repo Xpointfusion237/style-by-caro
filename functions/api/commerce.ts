@@ -68,15 +68,30 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     if(product&&num(product.stock)<qty)return json({error:"Stock insuffisant pour "+name+"."},409);
     const line=Math.round(price*qty); subtotal+=line; normalized.push({productId:product?text(product.id,80):null,name,qty,price,unitCost,line});
    }
-   const discount=Math.max(0,Math.min(subtotal,Math.round(num(b.discount))));
-   const total=subtotal-discount; const invoiceId=id(); const invoiceNo="SBC-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+invoiceId.slice(0,6).toUpperCase();
-   const stmts:Statement[]=[env.AUTH_DB.prepare("INSERT INTO invoices(id,invoice_number,customer_name,customer_phone,subtotal,discount,total,payment_method,status) VALUES(?,?,?,?,?,?,?,?, 'paid')").bind(invoiceId,invoiceNo,text(b.customer_name,160),text(b.customer_phone,40),subtotal,discount,total,text(b.payment_method,40)||"Espèces")];
+   const phone=text(b.customer_phone,40); const customerName=text(b.customer_name,160);
+   let customer=phone?await env.AUTH_DB.prepare("SELECT * FROM customers WHERE phone=? ORDER BY created_at LIMIT 1").bind(phone).first<Record<string,unknown>>():null;
+   if(!customer&&phone&&customerName){const customerId=id();await env.AUTH_DB.prepare("INSERT INTO customers(id,name,phone,email,notes) VALUES(?,?,?,'','')").bind(customerId,customerName,phone).run();customer={id:customerId,name:customerName,phone,loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle"};}
+   const manualDiscount=Math.max(0,Math.min(subtotal,Math.round(num(b.discount))));
+   const requestedPoints=Math.max(0,Math.floor(num(b.loyalty_points_to_redeem)));
+   const pointsBalance=customer?Math.max(0,num(customer.loyalty_points)):0;
+   const pointsRedeemed=customer?Math.min(requestedPoints,pointsBalance,Math.floor((subtotal-manualDiscount)/10)):0;
+   const discount=manualDiscount+(pointsRedeemed*10);
+   const total=subtotal-discount; const pointsEarned=customer?Math.floor(total/1000):0;
+   const invoiceId=id(); const invoiceNo="SBC-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+invoiceId.slice(0,6).toUpperCase();
+   const stmts:Statement[]=[env.AUTH_DB.prepare("INSERT INTO invoices(id,invoice_number,customer_name,customer_phone,subtotal,discount,total,payment_method,status,loyalty_points_earned,loyalty_points_redeemed) VALUES(?,?,?,?,?,?,?,?, 'paid',?,?)").bind(invoiceId,invoiceNo,customerName,phone,subtotal,discount,total,text(b.payment_method,40)||"Espèces",pointsEarned,pointsRedeemed)];
+   if(customer){
+    const lifetimeSpend=num(customer.lifetime_spend)+total;
+    const tier=lifetimeSpend>=500000?"VIP":lifetimeSpend>=250000?"Argent":lifetimeSpend>=100000?"Bronze":"Fidèle";
+    stmts.push(env.AUTH_DB.prepare("UPDATE customers SET name=CASE WHEN ?<>'' THEN ? ELSE name END,loyalty_points=loyalty_points-?+?,lifetime_spend=?,loyalty_tier=? WHERE id=?").bind(customerName,customerName,pointsRedeemed,pointsEarned,lifetimeSpend,tier,text(customer.id,80)));
+    if(pointsRedeemed)stmts.push(env.AUTH_DB.prepare("INSERT INTO loyalty_transactions(id,customer_id,invoice_id,points_delta,reason) VALUES(?,?,?,?,?)").bind(id(),text(customer.id,80),invoiceId,-pointsRedeemed,"Utilisation de points sur "+invoiceNo));
+    if(pointsEarned)stmts.push(env.AUTH_DB.prepare("INSERT INTO loyalty_transactions(id,customer_id,invoice_id,points_delta,reason) VALUES(?,?,?,?,?)").bind(id(),text(customer.id,80),invoiceId,pointsEarned,"Points gagnés sur "+invoiceNo));
+   }
    for(const it of normalized){
     stmts.push(env.AUTH_DB.prepare("INSERT INTO invoice_items(id,invoice_id,product_id,product_name,quantity,unit_price,line_total,unit_cost) VALUES(?,?,?,?,?,?,?,?)").bind(id(),invoiceId,it.productId,it.name,it.qty,it.price,it.line,it.unitCost));
     if(it.productId){stmts.push(env.AUTH_DB.prepare("UPDATE products SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(it.qty,it.productId));stmts.push(env.AUTH_DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity,note) VALUES(?,?,?,?,?)").bind(id(),it.productId,"out",it.qty,"Vente "+invoiceNo));}
    }
    await env.AUTH_DB.batch(stmts);
-   return json({success:true,invoice:{id:invoiceId,invoice_number:invoiceNo,customer_name:text(b.customer_name,160),customer_phone:text(b.customer_phone,40),subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",items:normalized,created_at:new Date().toISOString()}},201);
+   return json({success:true,invoice:{id:invoiceId,invoice_number:invoiceNo,customer_name:text(b.customer_name,160),customer_phone:text(b.customer_phone,40),subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",items:normalized,loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed,customer_tier:customer?(num(customer.lifetime_spend)+total>=500000?"VIP":num(customer.lifetime_spend)+total>=250000?"Argent":num(customer.lifetime_spend)+total>=100000?"Bronze":"Fidèle"):null,created_at:new Date().toISOString()}},201);
   }
   if(action==="expense"){
    const label=text(b.label,160),amount=Math.round(num(b.amount)); if(!label||amount<=0)return json({error:"Libellé et montant positif requis."},400);
@@ -84,7 +99,9 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
   if(action==="customer"){
    const name=text(b.name,160); if(!name)return json({error:"Le nom du client est obligatoire."},400);
-   const customerId=id(); await env.AUTH_DB.prepare("INSERT INTO customers(id,name,phone,email,notes) VALUES(?,?,?,?,?)").bind(customerId,name,text(b.phone,40),text(b.email,160),text(b.notes,500)).run(); return json({success:true,id:customerId},201);
+   const phone=text(b.phone,40); const existing=phone?await env.AUTH_DB.prepare("SELECT id FROM customers WHERE phone=? ORDER BY created_at LIMIT 1").bind(phone).first<{id:string}>():null;
+   if(existing){await env.AUTH_DB.prepare("UPDATE customers SET name=?,email=? WHERE id=?").bind(name,text(b.email,160),existing.id).run();return json({success:true,id:existing.id,updated:true});}
+   const customerId=id(); await env.AUTH_DB.prepare("INSERT INTO customers(id,name,phone,email,notes) VALUES(?,?,?,?,?)").bind(customerId,name,phone,text(b.email,160),text(b.notes,500)).run(); return json({success:true,id:customerId},201);
   }
   if(action==="live"){
    const title=text(b.title,160); if(!title)return json({error:"Le titre du direct est obligatoire."},400);
