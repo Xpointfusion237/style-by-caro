@@ -47,7 +47,7 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
 
-  const spriteStyle = { "--mockup": \`url("\${mockup}")\` } as CSSProperties;
+  const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
   const visibleProducts = useMemo(() => products.filter((product) => {
     const matchesQuery = product.name.toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"));
@@ -156,7 +156,7 @@ function App() {
               <button
                 className={category === item.name ? "category-tile selected" : "category-tile"}
                 key={item.name}
-                style={{ "--sprite-x": \`-\${item.x / 15.36}cqw\` } as CSSProperties}
+                style={{ "--sprite-x": `-${item.x / 15.36}cqw` } as CSSProperties}
                 onClick={() => { setCategory((current) => current === item.name ? "" : item.name); scrollTo("produits"); }}
                 aria-pressed={category === item.name}
                 aria-label={item.name}
@@ -176,7 +176,7 @@ function App() {
               <div className="product-grid">
                 {visibleProducts.map((product) => (
                   <article className="product-card" key={product.id}>
-                    <button className="product-image" style={{ "--product-x": \`-\${product.spriteX / 15.36}cqw\` } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={\`Ajouter \${product.name} au panier\`}>
+                    <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`}>
                       {product.discount && <span className="discount">{product.discount}</span>}
                     </button>
                     <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
@@ -218,8 +218,8 @@ function App() {
             <>
               <div className="panel-list">
                 {(panel === "cart" ? cartProducts : favoriteProducts).map((product, index) => (
-                  <div className="panel-product" key={\`\${product.id}-\${index}\`}>
-                    <div className="mini-product-image" style={{ "--product-x": \`-\${product.spriteX / 15.36}cqw\` } as CSSProperties} />
+                  <div className="panel-product" key={`${product.id}-${index}`}>
+                    <div className="mini-product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} />
                     <div><strong>{product.name}</strong><b>{money(product.price)}</b></div>
                     <button aria-label="Retirer" onClick={() => panel === "cart" ? setCart((current) => current.filter((_, i) => i !== index)) : setFavorites((current) => current.filter((id) => id !== product.id))}><X size={17} /></button>
                   </div>
