@@ -1,4 +1,4 @@
-import { Env, clientHash, derivePassword, isRateLimited, json, originAllowed, readBody, recordAttempt } from "./_auth";
+import { Env, clientHash, derivePassword, isRateLimited, json, originAllowed, readBody, recordAttempt, constantTimeEqual } from "./_auth";
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
   if (!originAllowed(request)) return json({ error: "Origine de requête refusée." }, 403);
@@ -17,7 +17,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const password = typeof body.password === "string" ? body.password : "";
   const setupToken = typeof body.setupToken === "string" ? body.setupToken : "";
 
-  if (email !== env.ADMIN_EMAIL.toLowerCase() || setupToken.length < 32 || setupToken !== env.ADMIN_SETUP_TOKEN) {
+  if (email !== env.ADMIN_EMAIL.toLowerCase() || setupToken.length < 32 || !constantTimeEqual(setupToken, env.ADMIN_SETUP_TOKEN)) {
     await recordAttempt(env, ipHash, false);
     return json({ error: "Code d'initialisation ou adresse administrateur incorrect." }, 401);
   }
