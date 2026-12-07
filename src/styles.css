@@ -390,3 +390,20 @@ a { text-decoration: none; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .campaign-image,.real-product-image img { animation: none!important; transition: none!important; }
 }
+
+.add-cart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 7px;
+  padding: 8px 6px;
+  border: 1px solid #bd9148;
+  border-radius: 2px;
+  color: #171614;
+  background: #f6f0e5;
+  font-size: 11px;
+  font-weight: 800;
+}
+.add-cart:hover { color: #fffaf0; background: #171614; }
+@media (max-width:760px) { .add-cart { padding: 9px 5px; font-size: 11px; } }
