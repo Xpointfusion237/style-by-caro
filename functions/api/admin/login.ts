@@ -7,7 +7,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
 
   const ipHash = await clientHash(request);
   if (await isRateLimited(env, ipHash)) {
-    return json({ error: "Trop de tentatives. Réessayez dans 15 minutes." }, 429, { "Retry-After": "900" });
+    return json({ error: "Trop de tentatives. Réessayez dans 5 minutes." }, 429, { "Retry-After": "300" });
   }
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
