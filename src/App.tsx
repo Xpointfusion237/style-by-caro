@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
   Heart, MapPin, Menu, Search, ShieldCheck, ShoppingBag, ShoppingCart,
-  Truck, UserRound, X, Instagram, Facebook, Youtube,
+  Truck, UserRound, X, Instagram, Facebook, Youtube, LockKeyhole,
 } from "lucide-react";
 import mockup from "../photo/Boutique mode élégante Style by Caro.png";
 
@@ -52,6 +52,9 @@ function App() {
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
+  const [adminOpen, setAdminOpen] = useState(false);
+  const adminSequence = useRef("");
+  const adminSequenceTime = useRef(0);
   const [campaignIndex, setCampaignIndex] = useState(0);
   const toastTimer = useRef<number | null>(null);
 
@@ -73,6 +76,32 @@ function App() {
     const previewMode = new URLSearchParams(window.location.search).has("phonePreview");
     document.body.classList.toggle("phone-preview-mode", previewMode);
     return () => document.body.classList.remove("phone-preview-mode");
+  }, []);
+
+  useEffect(() => {
+    const handleAdminShortcut = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1 || !/[a-z]/i.test(event.key)) return;
+      if ((event.target as HTMLElement | null)?.getAttribute("type") === "password") return;
+      const now = Date.now();
+      if (now - adminSequenceTime.current > 1800) adminSequence.current = "";
+      adminSequenceTime.current = now;
+      adminSequence.current = (adminSequence.current + event.key.toLocaleLowerCase()).slice(-4);
+      if (adminSequence.current === "caro") {
+        adminSequence.current = "";
+        setAdminOpen(true);
+        setPanel(null);
+        setMobileMenu(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAdminOpen(false);
+    };
+    window.addEventListener("keydown", handleAdminShortcut);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleAdminShortcut);
+      window.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
   useEffect(() => {
@@ -267,6 +296,23 @@ function App() {
             </>
           )}
         </aside>
+      </div>}
+
+      {adminOpen && <div className="admin-access-overlay" role="dialog" aria-modal="true" aria-labelledby="admin-access-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setAdminOpen(false); }}>
+        <section className="admin-access-card">
+          <button className="admin-access-close" onClick={() => setAdminOpen(false)} aria-label="Fermer"><X /></button>
+          <div className="admin-access-icon"><LockKeyhole size={27} /></div>
+          <span className="admin-access-kicker">STYLE BY CARO</span>
+          <h2 id="admin-access-title">Administration</h2>
+          <p className="admin-access-intro">Espace réservé à la gestion de la boutique.</p>
+          <div className="admin-access-notice"><ShieldCheck size={18} /><span>Connexion sécurisée à activer avant toute gestion des produits, prix, promotions et stocks.</span></div>
+          <label htmlFor="admin-email">Adresse administrateur</label>
+          <input id="admin-email" type="email" autoComplete="username" placeholder="Votre adresse e-mail" />
+          <label htmlFor="admin-password">Mot de passe</label>
+          <input id="admin-password" type="password" autoComplete="current-password" placeholder="Votre mot de passe" />
+          <button className="admin-access-submit" type="button" onClick={() => notify("La connexion sera activée après la configuration de l’authentification sécurisée.")}>Se connecter</button>
+          <small>Le mot-clé « caro » ouvre uniquement cette porte d’accès. Il ne remplace pas l’authentification.</small>
+        </section>
       </div>}
 
       {toast && <div className="toast" role="status">{toast}</div>}
