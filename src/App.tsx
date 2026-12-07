@@ -3,9 +3,10 @@ import type { CSSProperties } from "react";
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
   Heart, MapPin, Menu, Search, ShieldCheck, ShoppingBag, ShoppingCart,
-  Truck, UserRound, X, Instagram, Facebook, Youtube, LockKeyhole,
+  Truck, UserRound, X, Instagram, Facebook, Youtube,
 } from "lucide-react";
 import mockup from "../photo/Boutique mode élégante Style by Caro.png";
+import Admin from "./Admin";
 
 type Product = {
   id: number;
@@ -44,7 +45,7 @@ const campaignImages = Object.entries(import.meta.glob<string>(
 
 const money = (amount: number) => new Intl.NumberFormat("fr-FR").format(amount) + " F";
 
-function App() {
+function Shop() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [favorites, setFavorites] = useState<number[]>([]);
@@ -52,7 +53,6 @@ function App() {
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
-  const [adminOpen, setAdminOpen] = useState(false);
   const adminSequence = useRef("");
   const adminSequenceTime = useRef(0);
   const [campaignIndex, setCampaignIndex] = useState(0);
@@ -88,19 +88,14 @@ function App() {
       adminSequence.current = (adminSequence.current + event.key.toLocaleLowerCase()).slice(-4);
       if (adminSequence.current === "caro") {
         adminSequence.current = "";
-        setAdminOpen(true);
         setPanel(null);
         setMobileMenu(false);
+        window.location.assign("/admin");
       }
     };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAdminOpen(false);
-    };
     window.addEventListener("keydown", handleAdminShortcut);
-    window.addEventListener("keydown", handleEscape);
     return () => {
       window.removeEventListener("keydown", handleAdminShortcut);
-      window.removeEventListener("keydown", handleEscape);
     };
   }, []);
 
@@ -298,26 +293,13 @@ function App() {
         </aside>
       </div>}
 
-      {adminOpen && <div className="admin-access-overlay" role="dialog" aria-modal="true" aria-labelledby="admin-access-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setAdminOpen(false); }}>
-        <section className="admin-access-card">
-          <button className="admin-access-close" onClick={() => setAdminOpen(false)} aria-label="Fermer"><X /></button>
-          <div className="admin-access-icon"><LockKeyhole size={27} /></div>
-          <span className="admin-access-kicker">STYLE BY CARO</span>
-          <h2 id="admin-access-title">Administration</h2>
-          <p className="admin-access-intro">Espace réservé à la gestion de la boutique.</p>
-          <div className="admin-access-notice"><ShieldCheck size={18} /><span>Connexion sécurisée à activer avant toute gestion des produits, prix, promotions et stocks.</span></div>
-          <label htmlFor="admin-email">Adresse administrateur</label>
-          <input id="admin-email" type="email" autoComplete="username" placeholder="Votre adresse e-mail" />
-          <label htmlFor="admin-password">Mot de passe</label>
-          <input id="admin-password" type="password" autoComplete="current-password" placeholder="Votre mot de passe" />
-          <button className="admin-access-submit" type="button" onClick={() => notify("La connexion sera activée après la configuration de l’authentification sécurisée.")}>Se connecter</button>
-          <small>Le mot-clé « caro » ouvre uniquement cette porte d’accès. Il ne remplace pas l’authentification.</small>
-        </section>
-      </div>}
-
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
+}
+
+function App() {
+  return window.location.pathname.replace(/\\/+$/, "") === "/admin" ? <Admin /> : <Shop />;
 }
 
 export default App;
