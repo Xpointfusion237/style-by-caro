@@ -13,8 +13,8 @@ export interface Env {
 }
 const encoder = new TextEncoder();
 const SESSION_SECONDS = 8 * 60 * 60;
-const RATE_WINDOW_SECONDS = 15 * 60;
-const MAX_FAILED_ATTEMPTS = 5;
+const RATE_WINDOW_SECONDS = 5 * 60;
+const MAX_FAILED_ATTEMPTS = 10;
 
 export function json(data: unknown, status = 200, extraHeaders: Record<string, string> = {}) {
   return new Response(JSON.stringify(data), {
