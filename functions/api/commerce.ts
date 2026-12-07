@@ -18,7 +18,8 @@ export const onRequestGet=async({env}:{env:Env})=>{
   ]);
   const totals=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS invoice_count FROM invoices WHERE status='paid' AND date(created_at)=date('now','localtime')").first();
   const cost=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(amount),0) AS expenses FROM expenses WHERE date(created_at)=date('now','localtime')").first();
-  return json({products:products.results,invoices:invoices.results,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,summary:{...totals,...cost}});
+  const margin=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(ii.line_total-(ii.unit_cost*ii.quantity)),0) AS gross_profit FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)=date('now','localtime')").first();
+  return json({products:products.results,invoices:invoices.results,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,summary:{...totals,...cost,...margin}});
  }catch(e){return json({error:"Lecture des données impossible.",detail:String(e)},500)}
 };
 export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
@@ -46,7 +47,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const delta=type==="in"?qty:type==="out"?-qty:qty-num(product.stock);
    if(num(product.stock)+delta<0)return json({error:"Stock insuffisant."},409);
    await env.AUTH_DB.batch([
-    env.AUTH_DB.prepare("UPDATE products SET stock=stock+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(delta,productId),
+    env.AUTH_DB.prepare("UPDATE products SET stock=stock+?,purchase_price=CASE WHEN ?>0 THEN ? ELSE purchase_price END,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(delta,Math.round(num(b.unit_cost)),Math.round(num(b.unit_cost)),productId),
     env.AUTH_DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity,note) VALUES(?,?,?,?,?)").bind(id(),productId,type,qty,text(b.note,300))
    ]);
    return json({success:true});
@@ -60,15 +61,16 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const product=productId?await env.AUTH_DB.prepare("SELECT id,name,stock,sale_price,promo_price FROM products WHERE id=? AND active=1").bind(productId).first<Record<string,unknown>>():null;
     const name=product?text(product.name,160):text(item.name,160);
     const price=product?(product.promo_price!=null?num(product.promo_price):num(product.sale_price)):num(item.unit_price);
+    const unitCost=product?num(product.purchase_price):0;
     if(!name||qty<=0||price<0)return json({error:"Un article de la facture est invalide."},400);
     if(product&&num(product.stock)<qty)return json({error:"Stock insuffisant pour "+name+"."},409);
-    const line=Math.round(price*qty); subtotal+=line; normalized.push({productId:product?text(product.id,80):null,name,qty,price,line});
+    const line=Math.round(price*qty); subtotal+=line; normalized.push({productId:product?text(product.id,80):null,name,qty,price,unitCost,line});
    }
    const discount=Math.max(0,Math.min(subtotal,Math.round(num(b.discount))));
    const total=subtotal-discount; const invoiceId=id(); const invoiceNo="SBC-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+invoiceId.slice(0,6).toUpperCase();
    const stmts:Statement[]=[env.AUTH_DB.prepare("INSERT INTO invoices(id,invoice_number,customer_name,customer_phone,subtotal,discount,total,payment_method,status) VALUES(?,?,?,?,?,?,?,?, 'paid')").bind(invoiceId,invoiceNo,text(b.customer_name,160),text(b.customer_phone,40),subtotal,discount,total,text(b.payment_method,40)||"Espèces")];
    for(const it of normalized){
-    stmts.push(env.AUTH_DB.prepare("INSERT INTO invoice_items(id,invoice_id,product_id,product_name,quantity,unit_price,line_total) VALUES(?,?,?,?,?,?,?)").bind(id(),invoiceId,it.productId,it.name,it.qty,it.price,it.line));
+    stmts.push(env.AUTH_DB.prepare("INSERT INTO invoice_items(id,invoice_id,product_id,product_name,quantity,unit_price,line_total,unit_cost) VALUES(?,?,?,?,?,?,?,?)").bind(id(),invoiceId,it.productId,it.name,it.qty,it.price,it.line,it.unitCost));
     if(it.productId){stmts.push(env.AUTH_DB.prepare("UPDATE products SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(it.qty,it.productId));stmts.push(env.AUTH_DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity,note) VALUES(?,?,?,?,?)").bind(id(),it.productId,"out",it.qty,"Vente "+invoiceNo));}
    }
    await env.AUTH_DB.batch(stmts);
