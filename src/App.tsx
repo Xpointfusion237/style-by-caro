@@ -209,31 +209,64 @@ function App() {
         </div>
         <div className="device-promo" aria-label="Téléphone et accès mobile">
           <div className="phone-preview" aria-hidden="true">
-            <svg viewBox="0 0 240 490" role="img" aria-label="Smartphone avec coque bleue">
+            <svg viewBox="0 0 240 490" role="img" aria-label="iPhone 17 Pro Max bleu affichant la boutique Style By Caro">
               <defs>
-                <linearGradient id="blueCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4d8df2"/><stop offset=".42" stopColor="#1555bd"/><stop offset="1" stopColor="#082d72"/></linearGradient>
-                <linearGradient id="cameraGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#253b5d"/><stop offset="1" stopColor="#050d1b"/></linearGradient>
-                <filter id="phoneShadow" x="-30%" y="-20%" width="160%" height="150%"><feGaussianBlur stdDeviation="8"/></filter>
+                <linearGradient id="caseBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6aa7ff"/><stop offset=".45" stopColor="#1555bd"/><stop offset="1" stopColor="#082b68"/></linearGradient>
+                <linearGradient id="screenHero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8b987"/><stop offset="1" stopColor="#6c4350"/></linearGradient>
+                <clipPath id="screenClip"><rect x="31" y="18" width="178" height="454" rx="29"/></clipPath>
+                <filter id="phoneShadow" x="-35%" y="-20%" width="170%" height="155%"><feGaussianBlur stdDeviation="8"/></filter>
               </defs>
-              <ellipse cx="123" cy="466" rx="83" ry="12" fill="#091a36" opacity=".25" filter="url(#phoneShadow)"/>
-              <rect x="25" y="5" width="190" height="474" rx="38" fill="#061d4a" opacity=".95"/>
-              <rect x="20" y="3" width="190" height="474" rx="38" fill="url(#blueCase)" stroke="#78aaff" strokeWidth="2"/>
-              <rect x="26" y="9" width="178" height="462" rx="33" fill="none" stroke="#9bc1ff" strokeOpacity=".3" strokeWidth="1.5"/>
-              <rect x="35" y="20" width="104" height="112" rx="24" fill="#17417f" stroke="#78aaff" strokeWidth="2"/>
-              <rect x="42" y="27" width="90" height="98" rx="20" fill="#0b1d3b" stroke="#4f8ce0" strokeWidth="1.5"/>
-              <circle cx="68" cy="55" r="18" fill="url(#cameraGlass)" stroke="#a8c7ef" strokeWidth="3"/>
-              <circle cx="68" cy="55" r="8" fill="#101d36" stroke="#577cae" strokeWidth="1.5"/>
-              <circle cx="108" cy="55" r="18" fill="url(#cameraGlass)" stroke="#a8c7ef" strokeWidth="3"/>
-              <circle cx="108" cy="55" r="8" fill="#101d36" stroke="#577cae" strokeWidth="1.5"/>
-              <circle cx="68" cy="96" r="18" fill="url(#cameraGlass)" stroke="#a8c7ef" strokeWidth="3"/>
-              <circle cx="68" cy="96" r="8" fill="#101d36" stroke="#577cae" strokeWidth="1.5"/>
-              <circle cx="112" cy="98" r="6" fill="#f7e9c1" stroke="#fff" strokeWidth="2"/>
-              <circle cx="132" cy="98" r="3" fill="#111827"/>
-              <rect x="16" y="102" width="5" height="38" rx="2.5" fill="#8db8ff"/>
-              <rect x="16" y="154" width="5" height="57" rx="2.5" fill="#8db8ff"/>
-              <rect x="209" y="125" width="5" height="65" rx="2.5" fill="#0b2d69"/>
-              <path d="M153 19 Q198 22 202 66 L202 405" fill="none" stroke="#b9d5ff" strokeOpacity=".2" strokeWidth="3"/>
-              <text x="115" y="300" textAnchor="middle" fill="#d8e8ff" opacity=".78" fontSize="10" letterSpacing="2">STYLE BY CARO</text>
+              <ellipse cx="120" cy="474" rx="82" ry="10" fill="#091a36" opacity=".22" filter="url(#phoneShadow)"/>
+              <rect x="17" y="3" width="206" height="484" rx="43" fill="url(#caseBlue)" stroke="#8dbaff" strokeWidth="2"/>
+              <rect x="23" y="9" width="194" height="472" rx="37" fill="#07101e"/>
+              <g clipPath="url(#screenClip)">
+                <rect x="31" y="18" width="178" height="454" fill="#fff"/>
+                <rect x="31" y="18" width="178" height="20" fill="#fff"/>
+                <text x="43" y="31" fontSize="7" fill="#172033" fontWeight="700">9:41</text>
+                <rect x="91" y="23" width="58" height="12" rx="6" fill="#080b12"/>
+                <path d="M184 26h10m-10 3h10m-10 3h10" stroke="#172033" strokeWidth="1.3"/>
+                <rect x="31" y="39" width="178" height="39" fill="#17294b"/>
+                <circle cx="48" cy="58" r="12" fill="#0d1420" stroke="#d0ad6d" strokeWidth="1.4"/>
+                <text x="48" y="61" textAnchor="middle" fontSize="9" fill="#d0ad6d" fontWeight="700">SC</text>
+                <text x="65" y="57" fontSize="9" fill="#e6c27b" fontStyle="italic" fontWeight="700">Style By Caro</text>
+                <text x="65" y="67" fontSize="5.2" fill="#fff">Mode au féminin</text>
+                <circle cx="192" cy="58" r="7" fill="none" stroke="#fff" strokeWidth="1.2"/>
+                <rect x="31" y="78" width="178" height="105" fill="url(#screenHero)"/>
+                <path d="M31 158 Q74 120 105 146 T209 127 V183 H31Z" fill="#1d2942" opacity=".45"/>
+                <text x="42" y="103" fontSize="7" fill="#f4dfb8" fontWeight="700">NOUVELLE COLLECTION</text>
+                <text x="42" y="120" fontSize="12" fill="#fff" fontWeight="700">Élégance</text>
+                <text x="42" y="134" fontSize="12" fill="#fff" fontWeight="700">au quotidien</text>
+                <rect x="42" y="145" width="70" height="19" rx="9" fill="#b66b79"/>
+                <text x="77" y="157" textAnchor="middle" fontSize="6.5" fill="#fff" fontWeight="700">DÉCOUVRIR</text>
+                <text x="39" y="198" fontSize="9" fill="#17294b" fontWeight="700">Nos catégories</text>
+                <g fill="#f2eee9" stroke="#e5d9cc" strokeWidth=".7">
+                  <rect x="39" y="205" width="36" height="36" rx="5"/><rect x="80" y="205" width="36" height="36" rx="5"/><rect x="121" y="205" width="36" height="36" rx="5"/><rect x="162" y="205" width="36" height="36" rx="5"/>
+                </g>
+                <g fill="#c7a5a0">
+                  <path d="M51 211h12l5 24H47z"/><path d="M91 212h13l6 23H88z"/><path d="M132 211h13l5 24h-22z"/><path d="M174 212h12l6 23h-24z"/>
+                </g>
+                <text x="39" y="258" fontSize="9" fill="#17294b" fontWeight="700">Nos produits phares</text>
+                <g fill="#f5f2ef">
+                  <rect x="39" y="266" width="76" height="91" rx="5"/><rect x="122" y="266" width="76" height="91" rx="5"/>
+                </g>
+                <g fill="#c7a5a0">
+                  <path d="M63 276h27l8 54H55z"/><path d="M145 277h28l8 53h-44z"/>
+                </g>
+                <g fill="#17294b" fontSize="6.5" fontWeight="700">
+                  <text x="43" y="368">Robe élégante</text><text x="126" y="368">Ensemble chic</text>
+                  <text x="43" y="380" fill="#a65e70">25 000 F</text><text x="126" y="380" fill="#a65e70">28 000 F</text>
+                </g>
+                <rect x="39" y="395" width="159" height="28" rx="5" fill="#17294b"/>
+                <text x="118" y="412" textAnchor="middle" fontSize="8" fill="#fff" fontWeight="700">Voir toute la boutique</text>
+                <rect x="31" y="440" width="178" height="32" fill="#fff" stroke="#eee"/>
+                <g fill="#17294b" fontSize="6">
+                  <text x="50" y="458">Accueil</text><text x="91" y="458">Catégories</text><text x="151" y="458">Panier</text>
+                </g>
+              </g>
+              <rect x="17" y="3" width="206" height="484" rx="43" fill="none" stroke="#9fc4ff" strokeOpacity=".55" strokeWidth="1.5"/>
+              <rect x="13" y="111" width="5" height="39" rx="2.5" fill="#8db8ff"/>
+              <rect x="13" y="164" width="5" height="54" rx="2.5" fill="#8db8ff"/>
+              <rect x="222" y="143" width="5" height="65" rx="2.5" fill="#0b2d69"/>
             </svg>
           </div>
           <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
