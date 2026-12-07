@@ -22,7 +22,7 @@ const Input=(props:React.InputHTMLAttributes<HTMLInputElement>)=><input {...prop
 const moneyValue=(v:number)=>Math.round(Number(v)||0);
 export default function Admin(){
  const [tab,setTab]=useState<Tab>("overview"); const [data,setData]=useState<Data>({products:[],invoices:[],expenses:[],customers:[],movements:[],live:[],summary:{revenue:0,invoice_count:0,expenses:0}});
- const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [notice,setNotice]=useState(""); const [mobileNav,setMobileNav]=useState(false);
+ const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [notice,setNotice]=useState("");
  const [productForm,setProductForm]=useState(blankProduct); const [editing,setEditing]=useState<string|null>(null); const [productSearch,setProductSearch]=useState("");
  const [stockProduct,setStockProduct]=useState(""); const [stockQty,setStockQty]=useState("1"); const [stockNote,setStockNote]=useState("");
  const [cart,setCart]=useState<CartItem[]>([]); const [lookup,setLookup]=useState(""); const [discount,setDiscount]=useState("0"); const [customerName,setCustomerName]=useState(""); const [customerPhone,setCustomerPhone]=useState(""); const [payment,setPayment]=useState("Espèces"); const [lastInvoice,setLastInvoice]=useState<any>(null);
@@ -48,7 +48,7 @@ export default function Admin(){
     if(!videoRef.current)return;
     try {
      const codes=await detector.detect(videoRef.current);
-     if(codes.length&&codes[0].rawValue){setLookup(codes[0].rawValue);stopScanner();}
+     if(codes.length&&codes[0].rawValue){const value=codes[0].rawValue;const found=data.products.find(p=>p.id===value||p.sku===value||p.barcode===value||p.name.toLowerCase()===value.toLowerCase());if(found){addProduct(found);setNotice(found.name+" ajouté automatiquement à la facture.");setLookup("");}else{setLookup(value);setError("Code lu, mais article introuvable. Vérifie le code dans le catalogue.");}stopScanner();}
     } catch {}
    },350);
   } catch(e) {
