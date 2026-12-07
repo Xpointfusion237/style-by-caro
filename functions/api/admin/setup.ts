@@ -21,8 +21,8 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     await recordAttempt(env, ipHash, false);
     return json({ error: "Code d'initialisation ou adresse administrateur incorrect." }, 401);
   }
-  if (password.length < 14 || password.length > 128) {
-    return json({ error: "Choisissez un mot de passe de 14 à 128 caractères." }, 400);
+  if (password.length < 8 || password.length > 128) {
+    return json({ error: "Choisissez un mot de passe de 8 à 128 caractères." }, 400);
   }
 
   const salt = new Uint8Array(16);
