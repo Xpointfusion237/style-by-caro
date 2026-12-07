@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
@@ -36,6 +36,12 @@ const products: Product[] = [
   { id: 4, name: "Robe portefeuille", category: "Robes", price: 27000, oldPrice: 30000, discount: "-10%", spriteX: 1044 },
 ];
 
+const campaignImages = Object.entries(import.meta.glob<string>(
+  "../photo/hero pour campgne/*.{webp,jpg,jpeg,png}",
+  { eager: true, query: "?url", import: "default" }
+)).sort(([a], [b]) => a.localeCompare(b, "fr", { numeric: true }))
+ .map(([path, src]) => ({ src, name: path.split("/").pop() || "Campagne Style By Caro" }));
+
 const money = (amount: number) => new Intl.NumberFormat("fr-FR").format(amount) + " F";
 
 function App() {
@@ -46,6 +52,7 @@ function App() {
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
+  const [campaignIndex, setCampaignIndex] = useState(0);
   const toastTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
@@ -60,6 +67,13 @@ function App() {
   const cartProducts = cart.map((id) => products.find((product) => product.id === id)!).filter(Boolean);
   const favoriteProducts = favorites.map((id) => products.find((product) => product.id === id)!).filter(Boolean);
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
+  const campaign = campaignImages[campaignIndex];
+
+  useEffect(() => {
+    if (campaignImages.length < 2) return;
+    const timer = window.setInterval(() => setCampaignIndex((current) => (current + 1) % campaignImages.length), 5500);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const notify = (message: string) => {
     if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
@@ -101,12 +115,12 @@ function App() {
         </div>
         <div className="topbar-right">
           <div className="socials"><Facebook /><Instagram /><span className="tiktok">♪</span><Youtube /></div>
-          <span className="top-slogan">Mode&nbsp; • &nbsp;Élégance&nbsp; • &nbsp;Confiance</span>
+          <span className="top-slogan">Mode&nbsp; • &nbsp;Élégance&nbsp; • &nbsp;Confiance</span><span className="top-phones"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></span>
         </div>
       </div>
 
       <header className="main-header">
-        <a className="brand-sprite" href="#accueil" aria-label="Style By Caro, accueil" />
+        <a className="brand-lockup" href="#accueil" aria-label="Style By Caro, accueil"><span className="brand-monogram">SC</span><span className="brand-script">Style By Caro</span></a>
         <a className="mobile-brand" href="#accueil">STYLE BY <b>CARO</b><small>Mode au féminin, style à volonté !</small></a>
         <form className="search-box" onSubmit={(event) => { event.preventDefault(); scrollTo("produits"); }}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un article..." aria-label="Rechercher un article" />
@@ -202,7 +216,7 @@ function App() {
         <div className="phone-preview" aria-hidden="true" />
       </main>
 
-      <footer className="mobile-bottom">
+      <footer className="site-footer" id="contact"><div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div><p>Vente en gros et détails · Tee-shirts, polos, sacs, gaines amincissantes et divers</p><div className="footer-contacts"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></div><div className="footer-social">Facebook : <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">Style By Caro</a></div><small>© {new Date().getFullYear()} Style By Caro. Tous droits réservés.</small></footer>\n\n      <footer className="mobile-bottom">
         <button onClick={() => scrollTo("accueil")}><span>⌂</span>Accueil</button>
         <button onClick={() => scrollTo("collections")}><span>▦</span>Catégories</button>
         <button onClick={() => openPanel("cart")}><span>♧</span>Panier <i>{cart.length}</i></button>
