@@ -121,12 +121,27 @@ export default function Admin() {
             <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "14px", border: "1px solid #dce9df", borderRadius: "10px", background: "#f3faf5", color: "#245b38", fontSize: "13px", lineHeight: 1.5 }}>
               <ShieldCheck size={21} /> Session authentifiée pour <strong>{session.email}</strong>
             </div>
-            <p style={{ color: "#687386", fontSize: "13px", lineHeight: 1.6, margin: "18px 0" }}>
-              L'authentification est en place. Le tableau de bord et les outils de gestion seront construits après validation de cette première étape.
-            </p>
-            <button type="button" style={primary} onClick={() => void logout()} disabled={busy}>
-              <LogOut size={16} style={{ verticalAlign: "middle", marginRight: "8px" }} /> Se déconnecter
-            </button>
+            <div style={{ marginTop: "22px", display: "grid", gap: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+                <div><div style={{ color: "#a77c32", fontSize: "11px", fontWeight: 800, letterSpacing: ".14em" }}>ESPACE DE GESTION</div><h2 style={{ margin: "5px 0 0", color: "#14294b", fontSize: "21px" }}>Tableau de bord</h2></div>
+                <span style={{ padding: "6px 10px", borderRadius: "20px", background: "#edf7ef", color: "#276749", fontSize: "11px", fontWeight: 700 }}>Session sécurisée</span>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))", gap: "10px" }}>
+                {[
+                  ["Catalogue", "Produits et catégories", "À configurer"],
+                  ["Campagnes", "Visuels et promotions", "À configurer"],
+                  ["Commandes", "Suivi des commandes", "À connecter"],
+                  ["Clients", "Espace clientèle", "À connecter"],
+                ].map(([name, detail, status]) => <div key={name} style={{ padding: "15px", border: "1px solid #e7eaf0", borderRadius: "12px", background: "#fff" }}><strong style={{ display: "block", color: "#182b49", fontSize: "14px" }}>{name}</strong><span style={{ display: "block", margin: "6px 0 10px", color: "#687386", fontSize: "12px" }}>{detail}</span><span style={{ color: "#9a7130", fontSize: "10px", fontWeight: 800, textTransform: "uppercase", letterSpacing: ".06em" }}>{status}</span></div>)}
+              </div>
+              <div style={{ padding: "15px", borderRadius: "12px", background: "#f7f8fa", border: "1px solid #e7eaf0" }}>
+                <strong style={{ color: "#182b49", fontSize: "13px" }}>État de la boutique</strong>
+                <p style={{ margin: "7px 0 0", color: "#687386", fontSize: "12px", lineHeight: 1.6 }}>Le panneau d'administration est ouvert. Les données du catalogue, les commandes et les statistiques apparaîtront ici après connexion de leurs modules réels. Aucun chiffre fictif n'est affiché.</p>
+              </div>
+              <button type="button" style={primary} onClick={() => void logout()} disabled={busy}>
+                <LogOut size={16} style={{ verticalAlign: "middle", marginRight: "8px" }} /> Se déconnecter
+              </button>
+            </div>
           </div>
         ) : (
           <form onSubmit={submit}>
