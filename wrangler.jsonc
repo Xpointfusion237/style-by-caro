@@ -2,6 +2,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "style-by-caro",
   "compatibility_date": "2026-12-07",
+  "vars": {
+    "ADMIN_EMAIL": "xpointfusion.lhd@gmail.com"
+  },
   "pages_build_output_dir": "./dist",
   "d1_databases": [
     {
