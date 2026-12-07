@@ -8,20 +8,21 @@ const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
 export const onRequestGet=async({env}:{env:Env})=>{
  try{
-  const [products,invoices,expenses,movements,customers,live,items]=await Promise.all([
+  const [products,invoices,expenses,movements,customers,live,items,loyalty]=await Promise.all([
    env.AUTH_DB.prepare("SELECT * FROM products WHERE active=1 ORDER BY name").all(),
    env.AUTH_DB.prepare("SELECT * FROM invoices ORDER BY created_at DESC LIMIT 100").all(),
    env.AUTH_DB.prepare("SELECT * FROM expenses ORDER BY created_at DESC LIMIT 100").all(),
    env.AUTH_DB.prepare("SELECT m.*,p.name AS product_name FROM stock_movements m JOIN products p ON p.id=m.product_id ORDER BY m.created_at DESC LIMIT 100").all(),
    env.AUTH_DB.prepare("SELECT * FROM customers ORDER BY name").all(),
    env.AUTH_DB.prepare("SELECT * FROM live_sessions ORDER BY created_at DESC LIMIT 20").all(),
-   env.AUTH_DB.prepare("SELECT * FROM invoice_items ORDER BY rowid").all()
+   env.AUTH_DB.prepare("SELECT * FROM invoice_items ORDER BY rowid").all(),
+   env.AUTH_DB.prepare("SELECT t.*,c.name AS customer_name,c.phone FROM loyalty_transactions t JOIN customers c ON c.id=t.customer_id ORDER BY t.created_at DESC LIMIT 100").all()
   ]);
   const totals=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS invoice_count FROM invoices WHERE status='paid' AND date(created_at)=date('now','localtime')").first();
   const cost=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(amount),0) AS expenses FROM expenses WHERE date(created_at)=date('now','localtime')").first();
   const margin=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(ii.line_total-(ii.unit_cost*ii.quantity)),0) AS gross_profit FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)=date('now','localtime')").first();
   const invoicesWithItems=invoices.results.map((invoice:any)=>({...invoice,items:items.results.filter((item:any)=>item.invoice_id===invoice.id)}));
-  return json({products:products.results,invoices:invoicesWithItems,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,summary:{...totals,...cost,...margin}});
+  return json({products:products.results,invoices:invoicesWithItems,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,loyalty_transactions:loyalty.results,summary:{...totals,...cost,...margin}});
  }catch(e){return json({error:"Lecture des données impossible.",detail:String(e)},500)}
 };
 export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
@@ -60,7 +61,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const normalized=[]; let subtotal=0;
    for(const item of items){
     const productId=text(item.product_id,80), qty=num(item.quantity);
-    const product=productId?await env.AUTH_DB.prepare("SELECT id,name,stock,sale_price,promo_price FROM products WHERE id=? AND active=1").bind(productId).first<Record<string,unknown>>():null;
+    const product=productId?await env.AUTH_DB.prepare("SELECT id,name,stock,sale_price,promo_price,purchase_price FROM products WHERE id=? AND active=1").bind(productId).first<Record<string,unknown>>():null;
     const name=product?text(product.name,160):text(item.name,160);
     const price=product?(product.promo_price!=null?num(product.promo_price):num(product.sale_price)):num(item.unit_price);
     const unitCost=product?num(product.purchase_price):0;
