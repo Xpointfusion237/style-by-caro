@@ -151,11 +151,11 @@ export default function Admin() {
               <label htmlFor="setup-token" style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#26344b" }}>Code d'initialisation unique</label>
               <input id="setup-token" type="password" value={setupToken} onChange={event => setSetupToken(event.target.value)} autoComplete="off" required style={field} placeholder="Code reçu pour la première activation" />
             </>}
-            <label htmlFor="admin-password" style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#26344b" }}>{mode === "setup" ? "Créer un mot de passe (14 caractères minimum)" : "Mot de passe"}</label>
-            <input id="admin-password" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete={mode === "setup" ? "new-password" : "current-password"} minLength={mode === "setup" ? 14 : 1} maxLength={128} required style={field} placeholder={mode === "setup" ? "Choisissez un mot de passe robuste" : "Votre mot de passe"} />
+            <label htmlFor="admin-password" style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#26344b" }}>{mode === "setup" ? "Créer un mot de passe (8 caractères minimum)" : "Mot de passe"}</label>
+            <input id="admin-password" type="password" value={password} onChange={event => setPassword(event.target.value)} autoComplete={mode === "setup" ? "new-password" : "current-password"} minLength={mode === "setup" ? 8 : 1} maxLength={128} required style={field} placeholder={mode === "setup" ? "Choisissez un mot de passe robuste" : "Votre mot de passe"} />
             {mode === "setup" && <>
               <label htmlFor="admin-confirm" style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#26344b" }}>Confirmer le mot de passe</label>
-              <input id="admin-confirm" type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={14} maxLength={128} required style={field} placeholder="Répétez le mot de passe" />
+              <input id="admin-confirm" type="password" value={confirmPassword} onChange={event => setConfirmPassword(event.target.value)} autoComplete="new-password" minLength={8} maxLength={128} required style={field} placeholder="Répétez le mot de passe" />
             </>}
             {message && <p role="alert" style={{ margin: "0 0 15px", color: error ? "#b42318" : "#276749", fontSize: "13px", lineHeight: 1.5 }}>{message}</p>}
             <button type="submit" style={{ ...primary, opacity: busy ? .65 : 1 }} disabled={busy}>
