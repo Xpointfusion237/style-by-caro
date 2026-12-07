@@ -2,5 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "style-by-caro",
   "compatibility_date": "2026-12-07",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "style-by-caro-auth",
+      "database_id": "8bc235f4-46db-44a1-83bc-8d342610e53e"
+    }
+  ]
 }
