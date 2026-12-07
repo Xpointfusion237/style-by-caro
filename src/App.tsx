@@ -207,7 +207,41 @@ function App() {
           </div>
           <p className="demo-note">Catalogue de présentation — les produits, prix et stocks définitifs seront renseignés dans l’administration de la boutique.</p>
         </div>
-        <div className="phone-preview" aria-hidden="true" />
+        <div className="device-promo" aria-label="Téléphone et accès mobile">
+          <div className="phone-preview" aria-hidden="true">
+            <svg viewBox="0 0 240 490" role="img" aria-label="Smartphone avec coque bleue">
+              <defs>
+                <linearGradient id="blueCase" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4d8df2"/><stop offset=".42" stopColor="#1555bd"/><stop offset="1" stopColor="#082d72"/></linearGradient>
+                <linearGradient id="cameraGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#253b5d"/><stop offset="1" stopColor="#050d1b"/></linearGradient>
+                <filter id="phoneShadow" x="-30%" y="-20%" width="160%" height="150%"><feGaussianBlur stdDeviation="8"/></filter>
+              </defs>
+              <ellipse cx="123" cy="466" rx="83" ry="12" fill="#091a36" opacity=".25" filter="url(#phoneShadow)"/>
+              <rect x="25" y="5" width="190" height="474" rx="38" fill="#061d4a" opacity=".95"/>
+              <rect x="20" y="3" width="190" height="474" rx="38" fill="url(#blueCase)" stroke="#78aaff" strokeWidth="2"/>
+              <rect x="26" y="9" width="178" height="462" rx="33" fill="none" stroke="#9bc1ff" strokeOpacity=".3" strokeWidth="1.5"/>
+              <rect x="35" y="20" width="104" height="112" rx="24" fill="#17417f" stroke="#78aaff" strokeWidth="2"/>
+              <rect x="42" y="27" width="90" height="98" rx="20" fill="#0b1d3b" stroke="#4f8ce0" strokeWidth="1.5"/>
+              <circle cx="68" cy="55" r="18" fill="url(#cameraGlass)" stroke="#a8c7ef" strokeWidth="3"/>
+              <circle cx="68" cy="55" r="8" fill="#101d36" stroke="#577cae" strokeWidth="1.5"/>
+              <circle cx="108" cy="55" r="18" fill="url(#cameraGlass)" stroke="#a8c7ef" strokeWidth="3"/>
+              <circle cx="108" cy="55" r="8" fill="#101d36" stroke="#577cae" strokeWidth="1.5"/>
+              <circle cx="68" cy="96" r="18" fill="url(#cameraGlass)" stroke="#a8c7ef" strokeWidth="3"/>
+              <circle cx="68" cy="96" r="8" fill="#101d36" stroke="#577cae" strokeWidth="1.5"/>
+              <circle cx="112" cy="98" r="6" fill="#f7e9c1" stroke="#fff" strokeWidth="2"/>
+              <circle cx="132" cy="98" r="3" fill="#111827"/>
+              <rect x="16" y="102" width="5" height="38" rx="2.5" fill="#8db8ff"/>
+              <rect x="16" y="154" width="5" height="57" rx="2.5" fill="#8db8ff"/>
+              <rect x="209" y="125" width="5" height="65" rx="2.5" fill="#0b2d69"/>
+              <path d="M153 19 Q198 22 202 66 L202 405" fill="none" stroke="#b9d5ff" strokeOpacity=".2" strokeWidth="3"/>
+              <text x="115" y="300" textAnchor="middle" fill="#d8e8ff" opacity=".78" fontSize="10" letterSpacing="2">STYLE BY CARO</text>
+            </svg>
+          </div>
+          <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
+            <strong>SCANNER</strong>
+            <span>Accéder à la boutique</span>
+          </a>
+        </div>
       </main>
 
       <footer className="site-footer" id="contact"><div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div><p>Vente en gros et détails · Tee-shirts, polos, sacs, gaines amincissantes et divers</p><div className="footer-contacts"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></div><div className="footer-social">Facebook : <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">Style By Caro</a></div><small>© {new Date().getFullYear()} Style By Caro. Tous droits réservés.</small></footer>\n\n      <footer className="mobile-bottom">
