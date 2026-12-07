@@ -171,3 +171,165 @@ a { text-decoration: none; color: inherit; }
   .side-panel { padding:18px; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior:auto!important; transition:none!important; } }
+
+/* Ajustements stricts demandés : identité réelle, contacts, campagne et pied de page */
+.brand-sprite { display:none; }
+.brand-lockup {
+  width:100%;
+  height:100%;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  overflow:visible;
+}
+.brand-monogram,.footer-monogram {
+  width:clamp(46px,4.1cqw,64px);
+  height:clamp(46px,4.1cqw,64px);
+  flex:0 0 auto;
+  display:grid;
+  place-items:center;
+  border:2px solid #c69a48;
+  border-radius:50%;
+  color:#c69a48;
+  background:#111;
+  font-family:Georgia,serif;
+  font-size:clamp(20px,1.8cqw,28px);
+  font-weight:700;
+  letter-spacing:-.12em;
+  padding-right:.12em;
+  box-shadow:inset 0 0 0 2px #fff;
+}
+.brand-script,.footer-brand > span:last-child {
+  color:#c69a48;
+  font-family:"Brush Script MT","Segoe Script","URW Chancery L",cursive;
+  font-size:clamp(27px,3.0cqw,46px);
+  font-style:italic;
+  font-weight:700;
+  line-height:1;
+  white-space:nowrap;
+  -webkit-text-stroke:1px #fff;
+  paint-order:stroke fill;
+  text-shadow:1px 2px 0 #fff, 2px 3px 5px #0007;
+}
+.top-phones {
+  display:flex;
+  align-items:center;
+  gap:1.1cqw;
+  font-size:clamp(10px,.82cqw,13px);
+  white-space:nowrap;
+}
+.top-phones a { color:#fff; text-decoration:none; }
+.top-phones a:hover,.footer-contacts a:hover { text-decoration:underline; }
+.campaign-hero {
+  height:23.5cqw;
+  min-height:260px;
+  max-height:390px;
+  overflow:hidden;
+  isolation:isolate;
+  background:#17223a;
+}
+.campaign-image {
+  position:absolute;
+  z-index:-2;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center 34%;
+  animation:campaignFade .65s ease both;
+}
+.campaign-overlay {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  padding:0 0 0 39%;
+  color:#fff;
+  background:linear-gradient(90deg,transparent 25%,rgba(15,28,51,.2) 42%,rgba(15,28,51,.58) 100%);
+  text-shadow:0 2px 8px #0008;
+}
+.campaign-overlay > span {
+  color:#e4c27e;
+  font-size:clamp(11px,1cqw,15px);
+  font-weight:800;
+  letter-spacing:.2em;
+}
+.campaign-overlay h1 {
+  margin:10px 0 18px;
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(27px,3cqw,46px);
+  line-height:1.08;
+}
+.campaign-overlay h1 em { color:#e4c27e; font-style:italic; }
+.campaign-overlay > button {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:12px 19px;
+  border:0;
+  border-radius:999px;
+  color:white;
+  background:var(--pink);
+  font-weight:700;
+}
+.campaign-dots {
+  position:absolute;
+  z-index:3;
+  left:50%;
+  bottom:13px;
+  display:flex;
+  gap:8px;
+  transform:translateX(-50%);
+}
+.campaign-dots button {
+  width:9px;
+  height:9px;
+  padding:0;
+  border:1px solid white;
+  border-radius:50%;
+  background:#ffffff90;
+}
+.campaign-dots button.active { width:22px; border-radius:8px; background:var(--pink); }
+.site-footer {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  margin-top:32px;
+  padding:30px 18px 22px;
+  color:#f8f5ef;
+  background:#14294b;
+  text-align:center;
+}
+.footer-brand { display:flex; align-items:center; gap:12px; }
+.footer-monogram { width:48px; height:48px; font-size:21px; }
+.footer-brand > span:last-child { font-size:32px; }
+.site-footer p { max-width:720px; margin:0; color:#e5e8ef; font-size:13px; }
+.footer-contacts { display:flex; flex-wrap:wrap; justify-content:center; gap:18px; }
+.footer-contacts a { color:#e6c27b; font-weight:700; }
+.footer-social { font-size:12px; }
+.footer-social a { color:#e6c27b; }
+.site-footer small { margin-top:5px; color:#cbd2df; font-size:11px; }
+@keyframes campaignFade { from { opacity:.7; } to { opacity:1; } }
+@media (max-width:760px) {
+  .brand-lockup { gap:7px; }
+  .brand-monogram { width:40px; height:40px; font-size:18px; }
+  .brand-script { font-size:clamp(22px,6vw,29px); }
+  .top-phones { display:none; }
+  .campaign-hero { height:76vw; min-height:300px; max-height:430px; }
+  .campaign-image { object-position:center 25%; }
+  .campaign-overlay {
+    justify-content:flex-end;
+    padding:0 7% 35px;
+    background:linear-gradient(0deg,rgba(10,20,38,.84),rgba(10,20,38,.05) 75%);
+  }
+  .campaign-overlay h1 { margin:6px 0 12px; font-size:clamp(25px,7.5vw,36px); }
+  .campaign-overlay > span { font-size:10px; }
+  .campaign-overlay > button { padding:10px 15px; font-size:12px; }
+  .campaign-dots { bottom:10px; }
+  .mobile-hero-photo,.mobile-hero-copy { display:none!important; }
+  .site-footer { margin-top:20px; padding:25px 14px 88px; }
+  .footer-brand > span:last-child { font-size:26px; }
+}
