@@ -1,4 +1,4 @@
-import { Env, currentAdmin, getCookie, json, originAllowed, sessionCookie, sha256 } from "./_auth";
+import { Env, getCookie, json, originAllowed, sessionCookie, sha256 } from "./_auth";
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
   if (!originAllowed(request)) return json({ error: "Origine de requête refusée." }, 403);
