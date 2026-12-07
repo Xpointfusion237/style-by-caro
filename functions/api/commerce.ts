@@ -69,7 +69,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const stmts:Statement[]=[env.AUTH_DB.prepare("INSERT INTO invoices(id,invoice_number,customer_name,customer_phone,subtotal,discount,total,payment_method,status) VALUES(?,?,?,?,?,?,?,?, 'paid')").bind(invoiceId,invoiceNo,text(b.customer_name,160),text(b.customer_phone,40),subtotal,discount,total,text(b.payment_method,40)||"Espèces")];
    for(const it of normalized){
     stmts.push(env.AUTH_DB.prepare("INSERT INTO invoice_items(id,invoice_id,product_id,product_name,quantity,unit_price,line_total) VALUES(?,?,?,?,?,?,?)").bind(id(),invoiceId,it.productId,it.name,it.qty,it.price,it.line));
-    if(it.productId){stmts.push(env.AUTH_DB.prepare("UPDATE products SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND stock>=?").bind(it.qty,it.productId,it.qty));stmts.push(env.AUTH_DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity,note) VALUES(?,?,?,?,?)").bind(id(),it.productId,"out",it.qty,"Vente "+invoiceNo));}
+    if(it.productId){stmts.push(env.AUTH_DB.prepare("UPDATE products SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(it.qty,it.productId));stmts.push(env.AUTH_DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity,note) VALUES(?,?,?,?,?)").bind(id(),it.productId,"out",it.qty,"Vente "+invoiceNo));}
    }
    await env.AUTH_DB.batch(stmts);
    return json({success:true,invoice:{id:invoiceId,invoice_number:invoiceNo,customer_name:text(b.customer_name,160),customer_phone:text(b.customer_phone,40),subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",items:normalized,created_at:new Date().toISOString()}},201);
