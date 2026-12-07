@@ -53,7 +53,7 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
   const [campaignIndex, setCampaignIndex] = useState(0);
-  const toastTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+  const toastTimer = useRef<number | null>(null);
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
@@ -157,16 +157,10 @@ function App() {
       </nav>}
 
       <main id="accueil">
-        <section className="hero" aria-label="Style By Caro, mode au féminin">
-          <div className="mobile-hero-photo" />
-          <div className="mobile-hero-copy">
-            <h1>STYLE BY <em>CARO</em></h1>
-            <p>Mode au féminin, style à volonté !</p>
-            <button onClick={() => scrollTo("produits")}>Acheter maintenant <ArrowRight size={18} /></button>
-          </div>
-          <button className="hero-hotspot hero-prev" aria-label="Diapositive précédente" onClick={() => notify("Une seule campagne est disponible pour le moment.")}><ChevronLeft /></button>
-          <button className="hero-hotspot hero-next" aria-label="Diapositive suivante" onClick={() => notify("Une seule campagne est disponible pour le moment.")}><ChevronRight /></button>
-          <button className="hero-hotspot hero-cta" aria-label="Acheter maintenant" onClick={() => scrollTo("produits")} />
+        <section className="hero campaign-hero" aria-label="Campagne Style By Caro">
+          {campaign && <img key={campaign.src} className="campaign-image" src={campaign.src} alt="Campagne Style By Caro" fetchPriority="high" />}
+          <div className="campaign-overlay"><span>STYLE BY CARO</span><h1>Mode au féminin,<br /><em>style à volonté !</em></h1><button onClick={() => scrollTo("produits")}>Acheter maintenant <ArrowRight size={18} /></button></div>
+          {campaignImages.length > 1 && <><button className="hero-hotspot hero-prev" aria-label="Campagne précédente" onClick={() => setCampaignIndex((i) => (i - 1 + campaignImages.length) % campaignImages.length)}><ChevronLeft /></button><button className="hero-hotspot hero-next" aria-label="Campagne suivante" onClick={() => setCampaignIndex((i) => (i + 1) % campaignImages.length)}><ChevronRight /></button><div className="campaign-dots">{campaignImages.map((item, index) => <button key={item.src} className={index === campaignIndex ? "active" : ""} onClick={() => setCampaignIndex(index)} aria-label={`Campagne ${index + 1}`} />)}</div></>}
         </section>
 
         <div className="content-area">
