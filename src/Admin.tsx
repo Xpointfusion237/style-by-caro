@@ -34,7 +34,26 @@ export default function Admin(){
  const send=async(payload:Record<string,unknown>)=>{setError("");setNotice("");const r=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const j=await r.json();if(!r.ok)throw new Error(j.error||"Opération refusée");await load();return j};
  const stopScanner=()=>{if(scanTimer.current!==null)window.clearInterval(scanTimer.current);scanTimer.current=null;streamRef.current?.getTracks().forEach(t=>t.stop());streamRef.current=null;setScanner(false)};
  useEffect(()=>()=>{if(scanTimer.current!==null)window.clearInterval(scanTimer.current);streamRef.current?.getTracks().forEach(t=>t.stop())},[]);
- const startScanner=async()=>{try{const Detector=(window as any).BarcodeDetector;if(!Detector){setError("Le navigateur ne prend pas en charge le scan caméra. Utilise un lecteur USB/Bluetooth ou saisis le code.");return}const detector=new Detector({formats:["qr_code","ean_13","ean_8","code_128","upc_a","upc_e"]});const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});streamRef.current=stream;setScanner(true);if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play()}scanTimer.current=window.setInterval(async()=>{if(!videoRef.current)return;try{const codes=await detector.detect(videoRef.current);if(codes.length&&codes[0].rawValue){setLookup(codes[0].rawValue);stopScanner();}}catch{}},350)}catch(e){setError("Caméra inaccessible. Vérifie l'autorisation du navigateur.")}};
+ const startScanner=async()=>{
+  try {
+   const Detector=(window as any).BarcodeDetector;
+   if(!Detector){setError("Le navigateur ne prend pas en charge le scan caméra. Utilise un lecteur USB/Bluetooth ou saisis le code.");return}
+   const detector=new Detector({formats:["qr_code","ean_13","ean_8","code_128","upc_a","upc_e"]});
+   const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+   streamRef.current=stream;
+   setScanner(true);
+   if(videoRef.current){videoRef.current.srcObject=stream;await videoRef.current.play();}
+   scanTimer.current=window.setInterval(async()=>{
+    if(!videoRef.current)return;
+    try {
+     const codes=await detector.detect(videoRef.current);
+     if(codes.length&&codes[0].rawValue){setLookup(codes[0].rawValue);stopScanner();}
+    } catch {}
+   },350);
+  } catch(e) {
+   setError("Caméra inaccessible. Vérifie l'autorisation du navigateur.");
+  }
+ };
  const filteredProducts=useMemo(()=>data.products.filter(p=>[p.name,p.sku||"",p.barcode||"",p.category].join(" ").toLowerCase().includes(productSearch.toLowerCase())),[data.products,productSearch]);
  const cartTotal=cart.reduce((sum,i)=>sum+i.quantity*i.unit_price,0); const netTotal=Math.max(0,cartTotal-moneyValue(Number(discount)));
  const findProduct=(value:string)=>data.products.find(p=>p.id===value||p.barcode===value||p.sku===value||p.name.toLowerCase()===value.toLowerCase());
