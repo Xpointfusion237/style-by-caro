@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
@@ -46,6 +46,7 @@ function App() {
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
+  const toastTimer = useRef<ReturnType<typeof window.setTimeout> | null>(null);
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
@@ -61,8 +62,12 @@ function App() {
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
 
   const notify = (message: string) => {
+    if (toastTimer.current !== null) window.clearTimeout(toastTimer.current);
     setToast(message);
-    window.setTimeout(() => setToast(""), 2600);
+    toastTimer.current = window.setTimeout(() => {
+      setToast("");
+      toastTimer.current = null;
+    }, 2600);
   };
 
   const toggleFavorite = (id: number) => {
