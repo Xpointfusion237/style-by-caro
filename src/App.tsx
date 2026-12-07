@@ -299,7 +299,7 @@ function Shop() {
 }
 
 function App() {
-  return window.location.pathname.replace(/\\/+$/, "") === "/admin" ? <Admin /> : <Shop />;
+  return (window.location.pathname === "/admin" || window.location.pathname === "/admin/") ? <Admin /> : <Shop />;
 }
 
 export default App;
