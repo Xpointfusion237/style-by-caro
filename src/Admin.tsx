@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Barcode, Boxes, Camera, Check, ChevronRight, CircleDollarSign, ClipboardList, FileText, LayoutDashboard, Package, Plus, Printer, Radio, RefreshCw, Search, ShoppingCart, TrendingUp, Users, Wallet, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Barcode, Boxes, Camera, Check, ChevronRight, CircleDollarSign, ClipboardList, FileText, LayoutDashboard, Package, Plus, Printer, Radio, RefreshCw, Search, TrendingUp, Users, Wallet, X } from "lucide-react";
 
 type Product={id:string;name:string;sku:string|null;barcode:string|null;category:string;description:string;purchase_price:number;sale_price:number;promo_price:number|null;stock:number;stock_alert:number;size:string;color:string;image_url:string;supplier:string};
 type Invoice={id:string;invoice_number:string;customer_name:string;customer_phone:string;subtotal:number;discount:number;total:number;payment_method:string;created_at:string};
