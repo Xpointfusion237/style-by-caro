@@ -1,3 +1,4 @@
+import type * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, AlertTriangle, ArrowDownToLine, ArrowLeft, Barcode, Boxes, Camera, Check, ChevronRight, CircleDollarSign, ClipboardList, FileText, LayoutDashboard, Menu, Package, Plus, Printer, Radio, RefreshCw, Search, ShoppingCart, TrendingUp, Users, Wallet, X } from "lucide-react";
 
