@@ -416,3 +416,77 @@ body.phone-preview-mode .qr-download { display:none!important; }
   .qr-download span { font-size:8px; }
 }
 @media (prefers-reduced-motion:reduce) { .qr-download { animation:none!important; } }
+
+
+/* Nouveau mockup smartphone interactif : seule la coque est simulée,
+   l'écran charge la vraie boutique responsive. */
+.device-promo {
+  position:absolute;
+  z-index:4;
+  top:28.5cqw;
+  right:1.2%;
+  width:23cqw;
+  height:42cqw;
+  max-height:620px;
+  pointer-events:none;
+}
+.phone-shell {
+  position:absolute;
+  top:0;
+  right:0;
+  width:91%;
+  height:100%;
+  padding:8px;
+  overflow:visible;
+  border:2px solid #8dbaff;
+  border-radius:46px;
+  background:linear-gradient(145deg,#8fc0ff 0%,#286acb 34%,#0b3479 72%,#071f4c 100%);
+  box-shadow:0 22px 38px #071b3c45,inset 0 0 0 2px #ffffff55;
+}
+.phone-screen {
+  position:absolute;
+  inset:8px;
+  overflow:hidden;
+  border:1px solid #111827;
+  border-radius:36px;
+  background:#fff;
+}
+.phone-screen iframe {
+  display:block;
+  width:390px;
+  height:844px;
+  border:0;
+  border-radius:30px;
+  background:#fff;
+  transform:scale(.57);
+  transform-origin:top left;
+  pointer-events:auto;
+}
+.phone-island {
+  position:absolute;
+  z-index:3;
+  top:13px;
+  left:50%;
+  width:72px;
+  height:19px;
+  border-radius:20px;
+  background:#080d17;
+  transform:translateX(-50%);
+  pointer-events:none;
+}
+.phone-side-button {
+  position:absolute;
+  right:-5px;
+  width:4px;
+  border-radius:0 4px 4px 0;
+  background:#a9cfff;
+}
+.phone-side-button-top { top:112px; height:44px; }
+.phone-side-button-bottom { top:174px; height:58px; }
+body.phone-preview-mode { width:390px; min-width:390px; overflow-x:hidden; }
+body.phone-preview-mode .site { width:390px; max-width:none; margin:0; overflow:visible; }
+body.phone-preview-mode .device-promo,
+body.phone-preview-mode .qr-download { display:none!important; }
+@media (max-width:760px) {
+  .device-promo { display:none; }
+}
