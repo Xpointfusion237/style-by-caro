@@ -70,6 +70,12 @@ function App() {
   const campaign = campaignImages[campaignIndex];
 
   useEffect(() => {
+    const previewMode = new URLSearchParams(window.location.search).has("phonePreview");
+    document.body.classList.toggle("phone-preview-mode", previewMode);
+    return () => document.body.classList.remove("phone-preview-mode");
+  }, []);
+
+  useEffect(() => {
     if (campaignImages.length < 2) return;
     const timer = window.setInterval(() => setCampaignIndex((current) => (current + 1) % campaignImages.length), 5500);
     return () => window.clearInterval(timer);
@@ -207,74 +213,21 @@ function App() {
           </div>
           <p className="demo-note">Catalogue de présentation — les produits, prix et stocks définitifs seront renseignés dans l’administration de la boutique.</p>
         </div>
-        <div className="device-promo" aria-label="Téléphone et accès mobile">
-          <div className="phone-preview" aria-hidden="true">
-            <svg viewBox="0 0 240 490" role="img" aria-label="iPhone 17 Pro Max bleu affichant la boutique Style By Caro">
-              <defs>
-                <linearGradient id="caseBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#6aa7ff"/><stop offset=".45" stopColor="#1555bd"/><stop offset="1" stopColor="#082b68"/></linearGradient>
-                <linearGradient id="screenHero" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d8b987"/><stop offset="1" stopColor="#6c4350"/></linearGradient>
-                <clipPath id="screenClip"><rect x="31" y="18" width="178" height="454" rx="29"/></clipPath>
-                <filter id="phoneShadow" x="-35%" y="-20%" width="170%" height="155%"><feGaussianBlur stdDeviation="8"/></filter>
-              </defs>
-              <ellipse cx="120" cy="474" rx="82" ry="10" fill="#091a36" opacity=".22" filter="url(#phoneShadow)"/>
-              <rect x="17" y="3" width="206" height="484" rx="43" fill="url(#caseBlue)" stroke="#8dbaff" strokeWidth="2"/>
-              <rect x="23" y="9" width="194" height="472" rx="37" fill="#07101e"/>
-              <g clipPath="url(#screenClip)">
-                <rect x="31" y="18" width="178" height="454" fill="#fff"/>
-                <rect x="31" y="18" width="178" height="20" fill="#fff"/>
-                <text x="43" y="31" fontSize="7" fill="#172033" fontWeight="700">9:41</text>
-                <rect x="91" y="23" width="58" height="12" rx="6" fill="#080b12"/>
-                <path d="M184 26h10m-10 3h10m-10 3h10" stroke="#172033" strokeWidth="1.3"/>
-                <rect x="31" y="39" width="178" height="39" fill="#17294b"/>
-                <circle cx="48" cy="58" r="12" fill="#0d1420" stroke="#d0ad6d" strokeWidth="1.4"/>
-                <text x="48" y="61" textAnchor="middle" fontSize="9" fill="#d0ad6d" fontWeight="700">SC</text>
-                <text x="65" y="57" fontSize="9" fill="#e6c27b" fontStyle="italic" fontWeight="700">Style By Caro</text>
-                <text x="65" y="67" fontSize="5.2" fill="#fff">Mode au féminin</text>
-                <circle cx="192" cy="58" r="7" fill="none" stroke="#fff" strokeWidth="1.2"/>
-                <rect x="31" y="78" width="178" height="105" fill="url(#screenHero)"/>
-                <path d="M31 158 Q74 120 105 146 T209 127 V183 H31Z" fill="#1d2942" opacity=".45"/>
-                <text x="42" y="103" fontSize="7" fill="#f4dfb8" fontWeight="700">NOUVELLE COLLECTION</text>
-                <text x="42" y="120" fontSize="12" fill="#fff" fontWeight="700">Élégance</text>
-                <text x="42" y="134" fontSize="12" fill="#fff" fontWeight="700">au quotidien</text>
-                <rect x="42" y="145" width="70" height="19" rx="9" fill="#b66b79"/>
-                <text x="77" y="157" textAnchor="middle" fontSize="6.5" fill="#fff" fontWeight="700">DÉCOUVRIR</text>
-                <text x="39" y="198" fontSize="9" fill="#17294b" fontWeight="700">Nos catégories</text>
-                <g fill="#f2eee9" stroke="#e5d9cc" strokeWidth=".7">
-                  <rect x="39" y="205" width="36" height="36" rx="5"/><rect x="80" y="205" width="36" height="36" rx="5"/><rect x="121" y="205" width="36" height="36" rx="5"/><rect x="162" y="205" width="36" height="36" rx="5"/>
-                </g>
-                <g fill="#c7a5a0">
-                  <path d="M51 211h12l5 24H47z"/><path d="M91 212h13l6 23H88z"/><path d="M132 211h13l5 24h-22z"/><path d="M174 212h12l6 23h-24z"/>
-                </g>
-                <text x="39" y="258" fontSize="9" fill="#17294b" fontWeight="700">Nos produits phares</text>
-                <g fill="#f5f2ef">
-                  <rect x="39" y="266" width="76" height="91" rx="5"/><rect x="122" y="266" width="76" height="91" rx="5"/>
-                </g>
-                <g fill="#c7a5a0">
-                  <path d="M63 276h27l8 54H55z"/><path d="M145 277h28l8 53h-44z"/>
-                </g>
-                <g fill="#17294b" fontSize="6.5" fontWeight="700">
-                  <text x="43" y="368">Robe élégante</text><text x="126" y="368">Ensemble chic</text>
-                  <text x="43" y="380" fill="#a65e70">25 000 F</text><text x="126" y="380" fill="#a65e70">28 000 F</text>
-                </g>
-                <rect x="39" y="395" width="159" height="28" rx="5" fill="#17294b"/>
-                <text x="118" y="412" textAnchor="middle" fontSize="8" fill="#fff" fontWeight="700">Voir toute la boutique</text>
-                <rect x="31" y="440" width="178" height="32" fill="#fff" stroke="#eee"/>
-                <g fill="#17294b" fontSize="6">
-                  <text x="50" y="458">Accueil</text><text x="91" y="458">Catégories</text><text x="151" y="458">Panier</text>
-                </g>
-              </g>
-              <rect x="17" y="3" width="206" height="484" rx="43" fill="none" stroke="#9fc4ff" strokeOpacity=".55" strokeWidth="1.5"/>
-              <rect x="13" y="111" width="5" height="39" rx="2.5" fill="#8db8ff"/>
-              <rect x="13" y="164" width="5" height="54" rx="2.5" fill="#8db8ff"/>
-              <rect x="222" y="143" width="5" height="65" rx="2.5" fill="#0b2d69"/>
-            </svg>
+        <div className="device-promo" aria-label="Aperçu réel de la boutique sur téléphone">
+          <div className="phone-preview">
+            <iframe
+              src="/?phonePreview=1"
+              title="Boutique Style By Caro affichée sur smartphone"
+              loading="lazy"
+              scrolling="yes"
+            />
           </div>
-          <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
-            <strong>SCANNER</strong>
-            <span>Accéder à la boutique</span>
-          </a>
         </div>
+        <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
+          <strong>SCANNER</strong>
+          <span>Accéder à la boutique</span>
+        </a>
       </main>
 
       <footer className="site-footer" id="contact"><div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div><p>Vente en gros et détails · Tee-shirts, polos, sacs, gaines amincissantes et divers</p><div className="footer-contacts"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></div><div className="footer-social">Facebook : <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">Style By Caro</a></div><small>© {new Date().getFullYear()} Style By Caro. Tous droits réservés.</small></footer>\n\n      <footer className="mobile-bottom">
