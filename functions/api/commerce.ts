@@ -1,13 +1,60 @@
 import { currentAdmin, Env as AdminEnv, originAllowed } from "./admin/_auth";
+import { supabaseConfigured, supabaseSelect, SupabaseEnv } from "./_supabase";
 interface Statement { bind(...values: (string | number | null)[]): Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<{ success: boolean; meta?: { changes?: number } }> }
 interface DB { prepare(sql: string): Statement; batch<T = unknown>(statements: Statement[]): Promise<T[]> }
-interface Env { AUTH_DB: DB }
+interface Env extends SupabaseEnv { AUTH_DB: DB }
 const json=(data: unknown,status=200,extraHeaders:Record<string,string>={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...extraHeaders}});
 const id=()=>crypto.randomUUID();
 const text=(v:unknown,max=250)=>typeof v==="string"?v.trim().slice(0,max):"";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
 export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
+ if(supabaseConfigured(env)){
+  const admin=await currentAdmin(request,env as unknown as AdminEnv);
+  try{
+   const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc":"select=id,name,category,sale_price,promo_price,stock,image_url&active=eq.true&order=name.asc");
+   if(!admin)return json({products});
+   const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems]=await Promise.all([
+    supabaseSelect<any>(env,"invoices","select=*&order=created_at.desc&limit=100"),
+    supabaseSelect<any>(env,"invoice_items","select=*&order=created_at.asc"),
+    supabaseSelect<any>(env,"expenses","select=*&order=created_at.desc&limit=100"),
+    supabaseSelect<any>(env,"stock_movements","select=*&order=created_at.desc&limit=100"),
+    supabaseSelect<any>(env,"customers","select=*&order=name.asc"),
+    supabaseSelect<any>(env,"live_sessions","select=*&order=created_at.desc&limit=20"),
+    supabaseSelect<any>(env,"loyalty_transactions","select=*&order=created_at.desc&limit=100"),
+    supabaseSelect<any>(env,"orders","select=*&order=created_at.desc&limit=200"),
+    supabaseSelect<any>(env,"order_items","select=*")
+   ]);
+   const productById=new Map(products.map((p:any)=>[p.id,p]));
+   const customerById=new Map(customers.map((c:any)=>[c.id,c]));
+   const invoiceRows=invoices.map((invoice:any)=>({...invoice,items:invoiceItems.filter((it:any)=>it.invoice_id===invoice.id)}));
+   const orderRows=orders.map((order:any)=>({...order,items:orderItems.filter((it:any)=>it.order_id===order.id)}));
+   const movementRows=movements.map((m:any)=>({...m,product_name:productById.get(m.product_id)?.name||""}));
+   const loyaltyRows=loyalty.map((t:any)=>({...t,customer_name:customerById.get(t.customer_id)?.name||"",phone:customerById.get(t.customer_id)?.phone||""}));
+   const paid=invoices.filter((x:any)=>x.status==="paid");
+   const today=new Date().toISOString().slice(0,10);
+   const month=today.slice(0,7);
+   const sum=(rows:any[],field:string)=>rows.reduce((n,x)=>n+num(x[field]),0);
+   const todayInvoices=paid.filter((x:any)=>String(x.created_at||"").slice(0,10)===today);
+   const monthInvoices=paid.filter((x:any)=>String(x.created_at||"").slice(0,7)===month);
+   const monthExpenses=expenses.filter((x:any)=>String(x.created_at||"").slice(0,7)===month);
+   const gross=(rows:any[])=>rows.reduce((n,invoice)=>n+invoiceItems.filter((it:any)=>it.invoice_id===invoice.id).reduce((v,it)=>v+num(it.line_total)-num(it.unit_cost)*num(it.quantity),0),0);
+   const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setUTCDate(d.getUTCDate()-(6-i));return d.toISOString().slice(0,10)});
+   const salesByDay=days.map(day=>({day,total:sum(paid.filter((x:any)=>String(x.created_at||"").slice(0,10)===day),"total")}));
+   const paymentMap=new Map<string,number>();paid.forEach((x:any)=>paymentMap.set(x.payment_method||"Autre",(paymentMap.get(x.payment_method||"Autre")||0)+num(x.total)));
+   const topMap=new Map<string,{product_name:string;quantity:number;revenue:number}>();
+   monthInvoices.forEach((invoice:any)=>invoiceItems.filter((it:any)=>it.invoice_id===invoice.id).forEach((it:any)=>{const k=it.product_name;const v=topMap.get(k)||{product_name:k,quantity:0,revenue:0};v.quantity+=num(it.quantity);v.revenue+=num(it.line_total);topMap.set(k,v)}));
+   return json({
+    products,invoices:invoiceRows,orders:orderRows,expenses,movements:movementRows,customers,live,
+    loyalty_transactions:loyaltyRows,sales_by_day:salesByDay,
+    payment_summary:Array.from(paymentMap,([name,value])=>({name,value})).sort((a,b)=>b.value-a.value),
+    top_products:Array.from(topMap.values()).sort((a,b)=>b.revenue-a.revenue).slice(0,10),
+    month_summary:{revenue:sum(monthInvoices,"total"),invoice_count:monthInvoices.length,expenses:sum(monthExpenses,"amount"),gross_profit:gross(monthInvoices)},
+    summary:{revenue:sum(todayInvoices,"total"),invoice_count:todayInvoices.length,expenses:sum(expenses.filter((x:any)=>String(x.created_at||"").slice(0,10)===today),"amount"),gross_profit:gross(todayInvoices)}
+   });
+  }catch(e){return json({error:"Lecture Supabase impossible.",detail:String(e)},500)}
+ }
+
  const admin=await currentAdmin(request,env as unknown as AdminEnv);
  if(!admin){
   try{const products=await env.AUTH_DB.prepare("SELECT id,name,category,sale_price,promo_price,stock,image_url FROM products WHERE active=1 ORDER BY name").all();return json({products:products.results});}
