@@ -1,5 +1,6 @@
+import type * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CircleStop, Copy, ExternalLink, LoaderCircle, Radio, RefreshCw, Video, VideoOff } from "lucide-react";
+import { Camera, CircleStop, Copy, ExternalLink, LoaderCircle, Radio, RefreshCw, VideoOff } from "lucide-react";
 
 type Session = { id:string; title:string; status:string; stream_uid?:string|null; whip_url?:string|null; whep_url?:string|null; hls_url?:string|null; created_at?:string; started_at?:string|null };
 const panel:React.CSSProperties={background:"#fff",border:"1px solid #e7eaf0",borderRadius:14,padding:18};
@@ -40,6 +41,7 @@ export function LiveStudio(){
   peer?.close();peerRef.current=null;whipSessionRef.current="";
   media?.getTracks().forEach(track=>track.stop());mediaRef.current=null;setCameraOn(false);
   if(id){try{await fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"stop",id})});}catch{}}
+  if(selected)setSelected({...selected,status:"ended"});
   await load();
  };
  const start=async()=>{
@@ -57,7 +59,7 @@ export function LiveStudio(){
    const location=response.headers.get("Location");if(location)whipSessionRef.current=new URL(location,selected.whip_url).toString();
    const update=await fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",id:selected.id})});
    const updated=await update.json();if(!update.ok)throw new Error(updated.error||"Impossible de publier la session.");
-   setCameraOn(true);setMessage("Vous êtes en direct. La vidéo est envoyée à Cloudflare Stream.");await load();
+   setCameraOn(true);setSelected({...selected,status:"live"});setMessage("Vous êtes en direct. La vidéo est envoyée à Cloudflare Stream.");await load();
   }catch(e){mediaRef.current?.getTracks().forEach(track=>track.stop());mediaRef.current=null;peerRef.current?.close();peerRef.current=null;setError(e instanceof Error?e.message:"Impossible de démarrer le direct.");}
   finally{setBusy(false);}
  };
@@ -94,7 +96,7 @@ export function LivePage(){
     peer=new RTCPeerConnection();
     const stream=new MediaStream();
     if(videoRef.current)videoRef.current.srcObject=stream;
-    peer.ontrack=event=>{event.streams[0]?.getTracks().forEach(track=>stream.addTrack(track));if(videoRef.current)void videoRef.current.play().catch(()=>{});};
+    peer.ontrack=event=>{if(event.streams[0])event.streams[0].getTracks().forEach(track=>{if(!stream.getTracks().some(existing=>existing.id===track.id))stream.addTrack(track);});else if(!stream.getTracks().some(existing=>existing.id===event.track.id))stream.addTrack(event.track);if(videoRef.current)void videoRef.current.play().catch(()=>{});};
     peer.addTransceiver("video",{direction:"recvonly"});peer.addTransceiver("audio",{direction:"recvonly"});
     const offer=await peer.createOffer();await peer.setLocalDescription(offer);
     const answer=await fetch(data.live.whep_url,{method:"POST",headers:{"Content-Type":"application/sdp"},body:offer.sdp});
