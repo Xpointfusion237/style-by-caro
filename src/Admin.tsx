@@ -69,7 +69,6 @@ export default function Admin(){
  const createLive=async(e:React.FormEvent)=>{e.preventDefault();try{await send({action:"live",title:liveTitle});setNotice("Session préparée. La diffusion reste à configurer.")}catch(e){setError(e instanceof Error?e.message:"Erreur")}};
  const printInvoice=()=>window.print();
  const salesBars=useMemo(()=>Array.from({length:7},(_,idx)=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(6-idx));const key=d.toLocaleDateString("fr-CA");const total=Number(data.sales_by_day.find(x=>x.day===key)?.total)||0;return {label:d.toLocaleDateString("fr-FR",{weekday:"short"}).replace(".",""),total,key}}),[data.sales_by_day]);
- const salesMax=Math.max(1,...salesBars.map(x=>x.total));
  const paymentSlices=useMemo(()=>{const colors=["#14294b","#c59a50","#6b8f71","#9b82b7","#d28b6c","#6e9ca8"];const rows=data.payment_summary.map((x,i)=>({name:x.name,value:Number(x.value)||0,color:colors[i%colors.length]}));const sum=rows.reduce((s,x)=>s+x.value,0);let cursor=0;const gradient=sum?"conic-gradient("+rows.map(x=>{const start=cursor;cursor+=x.value/sum*100;return x.color+" "+start+"% "+cursor+"%"}).join(",")+")":"conic-gradient(#e8edf3 0% 100%)";return {rows,sum,gradient}},[data.payment_summary]);
  const loyaltyCounts=useMemo(()=>({vip:data.customers.filter(c=>c.loyalty_tier==="VIP").length,points:data.customers.reduce((s,c)=>s+(c.loyalty_points||0),0)}),[data.customers]);
  const illustrativeMode=data.invoices.length===0&&data.products.length===0&&data.customers.length===0;
