@@ -2,14 +2,14 @@ import { currentAdmin, Env as AdminEnv, originAllowed } from "./admin/_auth";
 import { supabaseConfigured, supabaseSelect, SupabaseEnv } from "./_supabase";
 interface Statement { bind(...values: (string | number | null)[]): Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<{ success: boolean; meta?: { changes?: number } }> }
 interface DB { prepare(sql: string): Statement; batch<T = unknown>(statements: Statement[]): Promise<T[]> }
-interface Env extends SupabaseEnv { AUTH_DB: DB }
+interface Env extends SupabaseEnv { AUTH_DB: DB; SUPABASE_COMMERCE_ENABLED?: string }
 const json=(data: unknown,status=200,extraHeaders:Record<string,string>={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...extraHeaders}});
 const id=()=>crypto.randomUUID();
 const text=(v:unknown,max=250)=>typeof v==="string"?v.trim().slice(0,max):"";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
 export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
- if(supabaseConfigured(env)){
+ if(supabaseConfigured(env) && env.SUPABASE_COMMERCE_ENABLED === "true"){
   const admin=await currentAdmin(request,env as unknown as AdminEnv);
   try{
    const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc":"select=id,name,category,sale_price,promo_price,stock,image_url&active=eq.true&order=name.asc");
