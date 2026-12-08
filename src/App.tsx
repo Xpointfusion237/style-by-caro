@@ -16,6 +16,9 @@ type Product = {
   oldPrice?: number;
   discount?: string;
   spriteX: number;
+  image_url?: string;
+  stock?: number;
+  real?: boolean;
 };
 
 const categories = [
@@ -30,11 +33,11 @@ const categories = [
   { name: "Promotions", x: 1112 },
 ];
 
-const products: Product[] = [
-  { id: 1, name: "Robe élégante midi", category: "Robes", price: 25000, oldPrice: 31000, discount: "-20%", spriteX: 464 },
-  { id: 2, name: "Ensemble chic", category: "Ensembles", price: 28000, oldPrice: 33000, discount: "-15%", spriteX: 658 },
-  { id: 3, name: "Pantalon taille haute", category: "Pantalons", price: 20000, spriteX: 854 },
-  { id: 4, name: "Robe portefeuille", category: "Robes", price: 27000, oldPrice: 30000, discount: "-10%", spriteX: 1044 },
+const demoProducts: Product[] = [
+  { id: "demo-1", name: "Robe élégante midi", category: "Robes", price: 25000, oldPrice: 31000, discount: "-20%", spriteX: 464 },
+  { id: "demo-2", name: "Ensemble chic", category: "Ensembles", price: 28000, oldPrice: 33000, discount: "-15%", spriteX: 658 },
+  { id: "demo-3", name: "Pantalon taille haute", category: "Pantalons", price: 20000, spriteX: 854 },
+  { id: "demo-4", name: "Robe portefeuille", category: "Robes", price: 27000, oldPrice: 30000, discount: "-10%", spriteX: 1044 },
 ];
 
 const campaignImages = Object.entries(import.meta.glob<string>(
@@ -49,7 +52,10 @@ function Shop() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [favorites, setFavorites] = useState<number[]>([]);
-  const [cart, setCart] = useState<number[]>([]);
+  const [cart, setCart] = useState<string[]>([]);
+  const [shopProducts, setShopProducts] = useState<Product[]>(demoProducts);
+  const [orderForm, setOrderForm] = useState({name:"",phone:"",email:"",zone:"",address:"",notes:""});
+  const [orderSending,setOrderSending] = useState(false);
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [toast, setToast] = useState("");
@@ -60,17 +66,19 @@ function Shop() {
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
-  const visibleProducts = useMemo(() => products.filter((product) => {
+  const visibleProducts = useMemo(() => shopProducts.filter((product) => {
     const matchesQuery = product.name.toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"));
     const matchesCategory = !category ||
       (category === "Promotions" ? Boolean(product.discount) : product.category === category);
     return matchesQuery && matchesCategory;
   }), [query, category]);
 
-  const cartProducts = cart.map((id) => products.find((product) => product.id === id)!).filter(Boolean);
-  const favoriteProducts = favorites.map((id) => products.find((product) => product.id === id)!).filter(Boolean);
+  const cartProducts = cart.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
+  const favoriteProducts = favorites.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
   const campaign = campaignImages[campaignIndex];
+
+  useEffect(() => { let active=true; fetch("/api/commerce",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(!active||!Array.isArray(data.products)||!data.products.length)return;setShopProducts(data.products.map((p:any)=>({id:String(p.id),name:p.name,category:p.category||"Autres",price:Number(p.promo_price??p.sale_price)||0,oldPrice:Number(p.promo_price&&p.sale_price>p.promo_price?p.sale_price:0)||undefined,discount:p.promo_price&&p.sale_price>p.promo_price?`-${Math.round((1-p.promo_price/p.sale_price)*100)}%`:undefined,spriteX:0,image_url:p.image_url||undefined,stock:Number(p.stock)||0,real:true})));}).catch(()=>{}); return ()=>{active=false}; },[]);
 
   useEffect(() => {
     const previewMode = new URLSearchParams(window.location.search).has("phonePreview");
@@ -114,16 +122,21 @@ function Shop() {
     }, 2600);
   };
 
-  const toggleFavorite = (id: number) => {
-    const exists = favorites.includes(id);
-    setFavorites((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
+  const toggleFavorite = (id: string) => {
+    const exists = favorites.includes(Number(id));
+    setFavorites((current) => exists ? current.filter((item) => item !== Number(id)) : [...current, Number(id)]);
     notify(exists ? "Article retiré des favoris" : "Article ajouté aux favoris");
   };
 
-  const addToCart = (id: number) => {
+  const addToCart = (id: string) => {
+    const product=shopProducts.find(p=>p.id===id); if(!product)return;
+    if(product.real&&Number(product.stock)<=cart.filter(x=>x===id).length){notify("Stock disponible insuffisant.");return;}
+    if(!product.real){notify("Catalogue de présentation : article non commandable en ligne.");return;}
     setCart((current) => [...current, id]);
-    notify("Article ajouté au panier de démonstration");
+    notify("Article ajouté au panier");
   };
+
+  const submitPublicOrder=async(event:React.FormEvent)=>{event.preventDefault();if(!cartProducts.length)return;setOrderSending(true);try{const items=cartProducts.map(p=>({product_id:p.id,quantity:cart.filter(id=>id===p.id).length}));const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create_order",customer_name:orderForm.name,customer_phone:orderForm.phone,customer_email:orderForm.email,delivery_zone:orderForm.zone,delivery_address:orderForm.address,notes:orderForm.notes,delivery_fee:0,items})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Commande impossible");setCart([]);setOrderForm({name:"",phone:"",email:"",zone:"",address:"",notes:""});notify("Commande "+result.order.order_number+" enregistrée. Nous vous contacterons pour confirmer la livraison.");}catch(error){notify(error instanceof Error?error.message:"Erreur lors de la commande");}finally{setOrderSending(false);}};
 
   const openPanel = (name: "cart" | "favorites" | "account") => {
     setPanel(name);
@@ -219,10 +232,10 @@ function Shop() {
               <div className="product-grid">
                 {visibleProducts.map((product) => (
                   <article className="product-card" key={product.id}>
-                    <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`}>
+                    <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`} style={product.image_url?{backgroundImage:`url("${product.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:undefined}>{product.image_url&&<span className="sr-only">{product.name}</span> }
                       {product.discount && <span className="discount">{product.discount}</span>}
                     </button>
-                    <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
+                    <button className={favorites.includes(Number(product.id)) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(Number(product.id))}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
                     <button className="product-info" onClick={() => addToCart(product.id)}>
@@ -287,7 +300,7 @@ function Shop() {
                   </div>
                 ))}
               </div>
-              {panel === "cart" && <div className="cart-total"><span>Total provisoire</span><strong>{money(cartTotal)}</strong><p>Panier de démonstration : aucune commande ni aucun paiement n’est encore enregistré.</p></div>}
+              {panel === "cart" && <div className="cart-total"><span>Total provisoire</span><strong>{money(cartTotal)}</strong>{cartProducts.some(p=>!p.real)&&<p>Les articles de présentation ne sont pas commandables. Le catalogue réel sera disponible après ajout des produits dans l’administration.</p>}{cartProducts.length>0&&cartProducts.every(p=>p.real)&&<form onSubmit={submitPublicOrder} className="public-order-form"><h3>Coordonnées et livraison</h3><label>Nom complet *<input required value={orderForm.name} onChange={e=>setOrderForm({...orderForm,name:e.target.value})}/></label><label>Téléphone *<input required type="tel" value={orderForm.phone} onChange={e=>setOrderForm({...orderForm,phone:e.target.value})} placeholder="+225..."/></label><label>E-mail<input type="email" value={orderForm.email} onChange={e=>setOrderForm({...orderForm,email:e.target.value})}/></label><label>Quartier / zone de livraison<input value={orderForm.zone} onChange={e=>setOrderForm({...orderForm,zone:e.target.value})}/></label><label>Adresse / repère<input value={orderForm.address} onChange={e=>setOrderForm({...orderForm,address:e.target.value})}/></label><label>Précisions<textarea value={orderForm.notes} onChange={e=>setOrderForm({...orderForm,notes:e.target.value})}/></label><button type="submit" disabled={orderSending}>{orderSending?"Enregistrement...":"Valider ma commande"}</button><small>Aucun paiement en ligne n’est demandé. La boutique vous contacte pour confirmer la commande.</small></form>}</div>}
             </>
           )}
         </aside>
