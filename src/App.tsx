@@ -71,7 +71,7 @@ function Shop() {
     const matchesCategory = !category ||
       (category === "Promotions" ? Boolean(product.discount) : product.category === category);
     return matchesQuery && matchesCategory;
-  }), [query, category]);
+  }), [shopProducts, query, category]);
 
   const cartProducts = cart.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const favoriteProducts = favorites.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
