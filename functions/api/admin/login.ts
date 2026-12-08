@@ -1,3 +1,4 @@
+import { supabaseConfigured, supabaseSelect } from "../_supabase";
 import { Env, clientHash, constantTimeEqual, createSession, derivePassword, fromBase64Url, isRateLimited, json, originAllowed, readBody, recordAttempt, sessionCookie } from "./_auth";
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
@@ -13,8 +14,10 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
   const admin = email === env.ADMIN_EMAIL.toLowerCase()
-    ? await env.AUTH_DB.prepare("SELECT email, password_hash, password_salt FROM admin_users WHERE email = ? LIMIT 1")
-        .bind(email).first<{ email: string; password_hash: string; password_salt: string }>()
+    ? (supabaseConfigured(env)
+      ? (await supabaseSelect<{ email: string; password_hash: string; password_salt: string }>(env, "admin_users", "select=email,password_hash,password_salt&email=eq." + encodeURIComponent(email) + "&limit=1"))[0] || null
+      : await env.AUTH_DB.prepare("SELECT email, password_hash, password_salt FROM admin_users WHERE email = ? LIMIT 1")
+          .bind(email).first<{ email: string; password_hash: string; password_salt: string }>())
     : null;
 
   let valid = false;
