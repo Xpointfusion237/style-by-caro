@@ -9,7 +9,7 @@ const cell = (value: unknown) => '"' + String(value ?? "").replace(/"/g, '""') +
 
 export function downloadCSV(filename: string, rows: unknown[][]) {
   const csv = rows.map(row => row.map(cell).join(";")).join("\r\n");
-  const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" });
+  const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -17,7 +17,7 @@ export function downloadCSV(filename: string, rows: unknown[][]) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function printOrderSlip(order: ExportOrder) {
