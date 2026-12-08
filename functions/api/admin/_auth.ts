@@ -10,7 +10,6 @@ export interface D1Binding {
 export interface Env extends SupabaseEnv {
   AUTH_DB: D1Binding;
   ADMIN_EMAIL: string;
-  ADMIN_SETUP_TOKEN: string;
 }
 const encoder = new TextEncoder();
 const SESSION_SECONDS = 8 * 60 * 60;
