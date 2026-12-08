@@ -104,12 +104,17 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     if (action === "start" || action === "stop") {
       const id = clean(body.id, 80);
       if (!id) return json({ error: "Session invalide." }, 400);
-      const session = await env.AUTH_DB.prepare("SELECT id,status,whip_url FROM live_sessions WHERE id=?").bind(id).first<{ id: string; status: string; whip_url: string | null }>();
+      const session = await env.AUTH_DB.prepare("SELECT id,status,whip_url,stream_uid FROM live_sessions WHERE id=?").bind(id).first<{ id: string; status: string; whip_url: string | null; stream_uid: string | null }>();
       if (!session) return json({ error: "Session introuvable." }, 404);
       if (action === "start") {
         if (!session.whip_url) return json({ error: "Cette session ne possède pas de point de diffusion." }, 409);
         await env.AUTH_DB.prepare("UPDATE live_sessions SET status='live',started_at=CURRENT_TIMESTAMP,ended_at=NULL WHERE id=?").bind(id).run();
       } else {
+        if (env.STREAM_API_TOKEN && env.STREAM_ACCOUNT_ID && session.stream_uid) {
+          const disablePath = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(env.STREAM_ACCOUNT_ID) + "/stream/live_inputs/" + encodeURIComponent(session.stream_uid) + "/disable";
+          const disabled = await fetch(disablePath, { method: "POST", headers: { Authorization: "Bearer " + env.STREAM_API_TOKEN } });
+          if (!disabled.ok) return json({ error: "Cloudflare n\u0027a pas confirmé l\u0027arrêt du flux. Réessayez." }, 502);
+        }
         await env.AUTH_DB.prepare("UPDATE live_sessions SET status='ended',ended_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
       }
       return json({ success: true, status: action === "start" ? "live" : "ended" });
