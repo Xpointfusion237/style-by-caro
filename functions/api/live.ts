@@ -31,6 +31,7 @@ async function ensureSchema(db:DB){
  )`).run();
  await db.prepare("CREATE INDEX IF NOT EXISTS idx_live_signals_recipient ON live_signals(session_id,to_id,id)").run();
  await db.prepare("CREATE INDEX IF NOT EXISTS idx_live_participants_session ON live_participants(session_id,last_seen)").run();
+ await db.prepare("UPDATE live_sessions SET status='ended',ended_at=CURRENT_TIMESTAMP WHERE provider!='webrtc_p2p' AND status='live'").run();
 }
 async function readBody(request:Request){try{return await request.json() as Record<string,unknown>}catch{return null}}
 
@@ -42,7 +43,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    const rows=await env.AUTH_DB.prepare("SELECT id,title,status,provider,created_at,started_at,ended_at FROM live_sessions ORDER BY created_at DESC LIMIT 30").all<LiveRow>();
    return json({sessions:rows.results});
   }
-  const row=await env.AUTH_DB.prepare("SELECT id,title,status,provider,created_at,started_at FROM live_sessions WHERE status='live' ORDER BY started_at DESC LIMIT 1").first<LiveRow>();
+  const row=await env.AUTH_DB.prepare("SELECT id,title,status,provider,created_at,started_at FROM live_sessions WHERE status='live' AND provider='webrtc_p2p' ORDER BY started_at DESC LIMIT 1").first<LiveRow>();
   return json({live:row||null});
  }catch{return json({error:"Le service LIVE est temporairement indisponible."},500)}
 };
@@ -102,7 +103,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     await env.AUTH_DB.prepare("DELETE FROM live_signals WHERE session_id=? AND (from_id=? OR to_id=?)").bind(id,viewerId,viewerId).run();
     return json({success:true});
    }
-   await env.AUTH_DB.prepare("UPDATE live_participants SET last_seen=CURRENT_TIMESTAMP WHERE id=?").bind(viewerId).run();
+   await env.AUTH_DB.prepare("UPDATE live_participants SET last_seen=CURRENT_TIMESTAMP WHERE id=? AND last_seen < datetime('now','-10 seconds')").bind(viewerId).run();
    if(action==="viewer_signal"){
     const payload=body.payload as Record<string,unknown>|undefined;
     const serialized=JSON.stringify(payload||{});
@@ -127,7 +128,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    const rows=await env.AUTH_DB.prepare("SELECT id,from_id,payload FROM live_signals WHERE session_id=? AND to_id='host' ORDER BY id LIMIT 50").bind(id).all<{id:number;from_id:string;payload:string}>();
    if(rows.results.length)await env.AUTH_DB.prepare("DELETE FROM live_signals WHERE id IN ("+rows.results.map(()=>"?").join(",")+")").bind(...rows.results.map(x=>x.id)).run();
-   await env.AUTH_DB.prepare("UPDATE live_participants SET last_seen=CURRENT_TIMESTAMP WHERE id='host' AND session_id=?").bind(id).run();
+   await env.AUTH_DB.prepare("UPDATE live_participants SET last_seen=CURRENT_TIMESTAMP WHERE id='host' AND session_id=? AND last_seen < datetime('now','-10 seconds')").bind(id).run();
    return json({messages:rows.results.map(x=>{try{return {from:x.from_id,...JSON.parse(x.payload)}}catch{return null}}).filter(Boolean)});
   }
   return json({error:"Action LIVE inconnue."},400);
