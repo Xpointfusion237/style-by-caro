@@ -31,6 +31,10 @@ async function ensureSchema(db:DB){
  )`).run();
  await db.prepare("CREATE INDEX IF NOT EXISTS idx_live_signals_recipient ON live_signals(session_id,to_id,id)").run();
  await db.prepare("CREATE INDEX IF NOT EXISTS idx_live_participants_session ON live_participants(session_id,last_seen)").run();
+ const columns=await db.prepare("PRAGMA table_info(live_sessions)").all<{name:string}>();
+ const existing=new Set(columns.results.map(column=>column.name));
+ if(!existing.has("started_at"))await db.prepare("ALTER TABLE live_sessions ADD COLUMN started_at TEXT").run();
+ if(!existing.has("ended_at"))await db.prepare("ALTER TABLE live_sessions ADD COLUMN ended_at TEXT").run();
  await db.prepare("UPDATE live_sessions SET status='ended',ended_at=CURRENT_TIMESTAMP WHERE provider!='webrtc_p2p' AND status='live'").run();
 }
 async function readBody(request:Request){try{return await request.json() as Record<string,unknown>}catch{return null}}
@@ -43,7 +47,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    const rows=await env.AUTH_DB.prepare("SELECT id,title,status,provider,created_at,started_at,ended_at FROM live_sessions ORDER BY created_at DESC LIMIT 30").all<LiveRow>();
    return json({sessions:rows.results});
   }
-  const row=await env.AUTH_DB.prepare("SELECT id,title,status,provider,created_at,started_at FROM live_sessions WHERE status='live' AND provider='webrtc_p2p' ORDER BY started_at DESC LIMIT 1").first<LiveRow>();
+  const row=await env.AUTH_DB.prepare("SELECT id,title,status,provider,created_at FROM live_sessions WHERE status='live' AND provider='webrtc_p2p' ORDER BY created_at DESC LIMIT 1").first<LiveRow>();
   return json({live:row||null});
  }catch{return json({error:"Le service LIVE est temporairement indisponible."},500)}
 };
