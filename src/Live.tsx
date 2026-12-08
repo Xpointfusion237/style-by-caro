@@ -31,7 +31,6 @@ export function LiveStudio(){
  const mediaRef=useRef<MediaStream|null>(null);
  const hostPeers=useRef<Map<string,RTCPeerConnection>>(new Map());
  const hostPollBusy=useRef(false);
- const activeId=useRef("");
 
  const load=useCallback(async()=>{
   setError("");
@@ -41,10 +40,11 @@ export function LiveStudio(){
  },[]);
  const sendHostSignal=useCallback((id:string,to:string,payload:Signal)=>api({action:"host_signal",id,to,payload}),[]);
  const closePeers=useCallback(()=>{hostPeers.current.forEach(peer=>peer.close());hostPeers.current.clear();},[]);
- useEffect(()=>{void load();return()=>{activeId.current="";closePeers();mediaRef.current?.getTracks().forEach(track=>track.stop());};},[load,closePeers]);
+ useEffect(()=>{void load();return()=>{closePeers();mediaRef.current?.getTracks().forEach(track=>track.stop());};},[load,closePeers]);
  useEffect(()=>{
   if(!cameraOn||!selected||selected.status!=="live")return;
   let running=true;
+  const pendingCandidates=new Map<string,RTCIceCandidateInit[]>();
   const poll=async()=>{
    if(hostPollBusy.current||!running)return;hostPollBusy.current=true;
    try{
@@ -58,11 +58,13 @@ export function LiveStudio(){
       mediaRef.current?.getTracks().forEach(track=>peer.addTrack(track,mediaRef.current!));
       peer.onicecandidate=event=>{if(event.candidate)void sendHostSignal(selected.id,viewerId,{type:"candidate",candidate:event.candidate.toJSON()}).catch(()=>{});};
       await peer.setRemoteDescription({type:"offer",sdp:signal.sdp});
+      for(const candidate of pendingCandidates.get(viewerId)||[])await peer.addIceCandidate(candidate).catch(()=>{});
+      pendingCandidates.delete(viewerId);
       const answer=await peer.createAnswer();await peer.setLocalDescription(answer);
       await sendHostSignal(selected.id,viewerId,{type:"answer",sdp:answer.sdp||""});
      }else{
       const peer=hostPeers.current.get(viewerId);
-      if(signal.type==="candidate"&&signal.candidate&&peer?.remoteDescription)await peer.addIceCandidate(signal.candidate).catch(()=>{});
+      if(signal.type==="candidate"&&signal.candidate){if(peer?.remoteDescription)await peer.addIceCandidate(signal.candidate).catch(()=>{});else pendingCandidates.set(viewerId,[...(pendingCandidates.get(viewerId)||[]),signal.candidate]);}
      }
     }
    }catch(e){if(running)setError(e instanceof Error?e.message:"Signalisation du direct interrompue");}
@@ -118,7 +120,7 @@ export function LivePage(){
  const videoRef=useRef<HTMLVideoElement>(null);
  useEffect(()=>{
   let active=true,peer:RTCPeerConnection|null=null,viewerId="",sessionId="";
-  let pollTimer=0,heartbeatTimer=0,pollBusy=false,remoteReady=false;
+  let pollTimer=0,pollBusy=false,remoteReady=false;
   const pending:RTCIceCandidateInit[]=[];
   const post=(payload:Record<string,unknown>)=>fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"Connexion spectateur impossible");return data;});
   const sendSignal=(signal:Signal)=>post({action:"viewer_signal",id:sessionId,viewer_id:viewerId,payload:signal});
@@ -150,12 +152,11 @@ export function LivePage(){
      finally{pollBusy=false;}
     };
     void poll();pollTimer=window.setInterval(()=>void poll(),700);
-    heartbeatTimer=window.setInterval(()=>{if(viewerId)void post({action:"viewer_poll",id:sessionId,viewer_id:viewerId}).catch(()=>{});},12000);
    }catch(e){if(active)setError(e instanceof Error?e.message:"Impossible de rejoindre le direct");}
    finally{if(active)setLoading(false);}
   };
   void load();
-  return()=>{active=false;window.clearInterval(pollTimer);window.clearInterval(heartbeatTimer);peer?.close();if(viewerId)void post({action:"leave",id:sessionId,viewer_id:viewerId}).catch(()=>{});};
+  return()=>{active=false;window.clearInterval(pollTimer);peer?.close();if(viewerId)void post({action:"leave",id:sessionId,viewer_id:viewerId}).catch(()=>{});};
  },[]);
  return <main style={{minHeight:"100vh",background:"#f5f3ef",padding:"clamp(18px,4vw,48px)",fontFamily:"Inter,Arial,sans-serif",color:"#172033"}}><div style={{maxWidth:1080,margin:"0 auto"}}><a href="/" style={{color:"#14294b",fontWeight:700,textDecoration:"none"}}>← Retour à la boutique</a><header style={{margin:"22px 0"}}><div style={{fontSize:11,letterSpacing:".2em",fontWeight:800,color:"#b48635"}}>STYLE BY CARO</div><h1 style={{fontFamily:"Georgia,serif",fontSize:"clamp(30px,5vw,48px)",margin:"8px 0",color:"#14294b"}}>Le LIVE de la boutique</h1><p style={{color:"#647187",fontSize:14}}>Présentations, nouveautés et événements en direct.</p></header><section style={{...panel,padding:12}}>{loading?<p style={{padding:24,textAlign:"center"}}>Recherche d'une diffusion en cours…</p>:live?<><div style={{display:"flex",justifyContent:"space-between",gap:10,padding:"8px 8px 14px",alignItems:"center"}}><h2 style={{fontSize:18,margin:0}}>{live.title}</h2><b style={{fontSize:11,color:"#c0392b"}}>● EN DIRECT</b></div><video ref={videoRef} autoPlay playsInline controls style={{width:"100%",aspectRatio:"16/9",background:"#111827",borderRadius:10}}/><p style={{fontSize:12,color:"#7b8797",padding:"0 8px"}}>{reconnecting?"Reconnexion au direct…":joined?"Connecté au direct. Si la lecture ne démarre pas, appuyez sur Lecture.":"Connexion au direct…"}</p></>:<div style={{textAlign:"center",padding:"50px 18px"}}><VideoOff size={42} color="#9aa4b2"/><h2 style={{fontSize:20,margin:"14px 0 6px"}}>Aucun direct en cours</h2><p style={{fontSize:13,color:"#788396"}}>Revenez pendant les prochaines présentations Style By Caro.</p><button type="button" onClick={()=>window.location.reload()} style={{...primary,marginTop:12}}>Actualiser</button></div>}{error&&<p role="alert" style={{...errorStyle,margin:12}}>{error}</p>}</section><p style={{fontSize:11,color:"#7b8797",marginTop:14}}>Version de test : maximum 4 spectateurs simultanés. La qualité dépend de la connexion Internet de la personne qui diffuse.</p></div></main>;
 }
