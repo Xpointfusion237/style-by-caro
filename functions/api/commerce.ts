@@ -137,6 +137,20 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    await env.AUTH_DB.batch(stmts);
    return json({success:true,order:{id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,subtotal,delivery_fee:deliveryFee,total,status:"pending",payment_status:"unpaid",items:normalized}},201);
   }
+  if(action==="track_order"){
+   const origin=request.headers.get("Origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"Origine de requête refusée."},403);
+   const orderNo=text(b.order_number,80).toUpperCase(), phone=text(b.customer_phone,40).replace(/[^0-9]/g,"");
+   if(!orderNo||phone.length<8)return json({error:"Numéro de commande et téléphone valides obligatoires."},400);
+   const ip=request.headers.get("CF-Connecting-IP")||"unknown";const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip));const ipHash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");const now=Math.floor(Date.now()/1000);
+   await env.AUTH_DB.prepare("CREATE TABLE IF NOT EXISTS public_order_attempts (ip_hash TEXT NOT NULL, attempted_at INTEGER NOT NULL)").run();
+   const recent=await env.AUTH_DB.prepare("SELECT COUNT(*) AS total FROM public_order_attempts WHERE ip_hash=? AND attempted_at>?").bind(ipHash,now-3600).first<{total:number}>();if(num(recent?.total)>=12)return json({error:"Trop de vérifications depuis cette connexion. Réessayez plus tard."},429,{"Retry-After":"3600"});
+   await env.AUTH_DB.prepare("INSERT INTO public_order_attempts(ip_hash,attempted_at) VALUES(?,?)").bind(ipHash,now).run();
+   const order=await env.AUTH_DB.prepare("SELECT id,order_number,customer_phone,status,payment_status,total,created_at FROM orders WHERE order_number=?").bind(orderNo).first<Record<string,unknown>>();
+   const savedPhone=String(order?.customer_phone||"").replace(/[^0-9]/g,"");
+   if(!order||savedPhone!==phone)return json({error:"Commande introuvable. Vérifiez le numéro de commande et le téléphone utilisés."},404);
+   const items=(await env.AUTH_DB.prepare("SELECT product_name,quantity FROM order_items WHERE order_id=?").bind(String(order.id)).all<Record<string,unknown>>()).results;
+   return json({success:true,order:{order_number:order.order_number,status:order.status,payment_status:order.payment_status,total:order.total,created_at:order.created_at,items}});
+  }
   if(action==="order_status"){
    const orderId=text(b.order_id,80), status=text(b.status,20), paymentStatus=text(b.payment_status,20);
    const order=await env.AUTH_DB.prepare("SELECT * FROM orders WHERE id=?").bind(orderId).first<Record<string,unknown>>();
