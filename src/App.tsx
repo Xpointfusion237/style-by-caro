@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import mockup from "../photo/Boutique mode élégante Style by Caro.png";
 import Admin from "./Admin";
+import { LivePage } from "./Live";
 
 type Product = {
   id: string;
@@ -194,6 +195,7 @@ function Shop() {
         <a href="#apropos">▦ <span>À propos</span></a>
         <a href="#livraison"><Truck size={21} /><span>Livraison</span></a>
         <a href="#contact">☎ <span>Contact</span></a>
+        <a href="/live" className="live-nav">● <span>LIVE</span></a>
         <a className="whatsapp" href="https://wa.me/?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">◉ <span>Commander sur WhatsApp</span></a>
       </nav>
 
@@ -202,6 +204,7 @@ function Shop() {
         <button onClick={() => scrollTo("collections")}>Nos collections</button>
         <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>Promotions</button>
         <button onClick={() => openPanel("account")}>Mon compte</button>
+        <a href="/live">Style By Caro LIVE</a>
         <a href="https://wa.me/?text=Bonjour%20Style%20By%20Caro" target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
       </nav>}
 
@@ -318,7 +321,7 @@ function Shop() {
 }
 
 function App() {
-  return (window.location.pathname === "/admin" || window.location.pathname === "/admin/") ? <Admin /> : <Shop />;
+  return (window.location.pathname === "/admin" || window.location.pathname === "/admin/") ? <Admin /> : (window.location.pathname === "/live" || window.location.pathname === "/live/") ? <LivePage /> : <Shop />;
 }
 
 export default App;
