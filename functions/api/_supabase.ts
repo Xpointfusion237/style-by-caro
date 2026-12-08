@@ -26,14 +26,13 @@ export async function supabaseRequest<T = unknown>(
 
   // Les chemins sont internes aux fonctions serveur, jamais fournis directement par le navigateur.
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const headers = new Headers(init.headers);
+  headers.set("apikey", key);
+  headers.set("Authorization", `Bearer ${key}`);
+  if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const response = await fetch(`${SUPABASE_URL}/rest/v1${normalizedPath}`, {
     ...init,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(init.headers || {}),
-    },
+    headers,
   });
 
   const raw = await response.text();
