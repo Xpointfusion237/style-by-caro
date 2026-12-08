@@ -1,3 +1,4 @@
+import { currentAdmin, Env as AdminEnv, originAllowed } from "./admin/_auth";
 interface Statement { bind(...values: (string | number | null)[]): Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<{ success: boolean; meta?: { changes?: number } }> }
 interface DB { prepare(sql: string): Statement; batch<T = unknown>(statements: Statement[]): Promise<T[]> }
 interface Env { AUTH_DB: DB }
@@ -6,7 +7,12 @@ const id=()=>crypto.randomUUID();
 const text=(v:unknown,max=250)=>typeof v==="string"?v.trim().slice(0,max):"";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
-export const onRequestGet=async({env}:{env:Env})=>{
+export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
+ const admin=await currentAdmin(request,env as unknown as AdminEnv);
+ if(!admin){
+  try{const products=await env.AUTH_DB.prepare("SELECT id,name,category,sale_price,promo_price,stock,image_url FROM products WHERE active=1 ORDER BY name").all();return json({products:products.results});}
+  catch(e){return json({error:"Catalogue indisponible."},500)}
+ }
  try{
   const [products,invoices,expenses,movements,customers,live,items,loyalty,salesByDay,paymentSummary,topProducts,monthSummary,monthExpenses,monthGrossProfit,orders,orderItems]=await Promise.all([
    env.AUTH_DB.prepare("SELECT * FROM products WHERE active=1 ORDER BY name").all(),
@@ -36,7 +42,9 @@ export const onRequestGet=async({env}:{env:Env})=>{
 };
 export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  const b=await bodyOf(request); if(!b)return json({error:"Données invalides."},400);
+ if(!originAllowed(request))return json({error:"Origine de requête refusée."},403);
  const action=text(b.action,40);
+ if(action!=="create_order" && !await currentAdmin(request,env as unknown as AdminEnv))return json({error:"Authentification administrateur requise."},401);
  try{
   if(action==="save_product"){
    const name=text(b.name,160); if(!name)return json({error:"Le nom de l'article est obligatoire."},400);
