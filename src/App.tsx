@@ -51,7 +51,7 @@ const money = (amount: number) => new Intl.NumberFormat("fr-FR").format(amount) 
 function Shop() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [favorites, setFavorites] = useState<number[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [cart, setCart] = useState<string[]>([]);
   const [shopProducts, setShopProducts] = useState<Product[]>(demoProducts);
   const [orderForm, setOrderForm] = useState({name:"",phone:"",email:"",zone:"",address:"",notes:""});
@@ -123,8 +123,8 @@ function Shop() {
   };
 
   const toggleFavorite = (id: string) => {
-    const exists = favorites.includes(Number(id));
-    setFavorites((current) => exists ? current.filter((item) => item !== Number(id)) : [...current, Number(id)]);
+    const exists = favorites.includes(id);
+    setFavorites((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
     notify(exists ? "Article retiré des favoris" : "Article ajouté aux favoris");
   };
 
@@ -235,7 +235,7 @@ function Shop() {
                     <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`} style={product.image_url?{backgroundImage:`url("${product.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:undefined}>{product.image_url&&<span className="sr-only">{product.name}</span> }
                       {product.discount && <span className="discount">{product.discount}</span>}
                     </button>
-                    <button className={favorites.includes(Number(product.id)) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(Number(product.id))}>
+                    <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(Number(product.id))}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
                     <button className="product-info" onClick={() => addToCart(product.id)}>
