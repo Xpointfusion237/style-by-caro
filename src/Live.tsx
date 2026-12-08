@@ -62,7 +62,7 @@ export function LiveStudio(){
    const update=await fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",id:selected.id})});
    const updated=await update.json();if(!update.ok)throw new Error(updated.error||"Impossible de publier la session.");
    liveSessionIdRef.current=selected.id;setCameraOn(true);setSelected({...selected,status:"live"});setMessage("Vous êtes en direct. La vidéo est envoyée à Cloudflare Stream.");await load();
-  }catch(e){mediaRef.current?.getTracks().forEach(track=>track.stop());mediaRef.current=null;peerRef.current?.close();peerRef.current=null;setError(e instanceof Error?e.message:"Impossible de démarrer le direct.");}
+  }catch(e){if(whipSessionRef.current)void fetch(whipSessionRef.current,{method:"DELETE"}).catch(()=>{});whipSessionRef.current="";mediaRef.current?.getTracks().forEach(track=>track.stop());mediaRef.current=null;peerRef.current?.close();peerRef.current=null;setError(e instanceof Error?e.message:"Impossible de démarrer le direct.");}
   finally{setBusy(false);}
  };
  const copy=(value:string)=>{void navigator.clipboard?.writeText(value).then(()=>setMessage("Adresse copiée."));};
