@@ -112,12 +112,18 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    return json({success:true,invoice:{id:invoiceId,invoice_number:invoiceNo,customer_name:text(b.customer_name,160),customer_phone:text(b.customer_phone,40),subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",items:normalized,loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed,customer_tier:customer?(num(customer.lifetime_spend)+total>=500000?"VIP":num(customer.lifetime_spend)+total>=250000?"Argent":num(customer.lifetime_spend)+total>=100000?"Bronze":"Fidèle"):null,created_at:new Date().toISOString()}},201);
   }
   if(action==="create_order"){
+   const origin=request.headers.get("Origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"Origine de commande refusée."},403);
+   const ip=request.headers.get("CF-Connecting-IP")||"unknown";const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ip));const ipHash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");const now=Math.floor(Date.now()/1000);
+   await env.AUTH_DB.prepare("CREATE TABLE IF NOT EXISTS public_order_attempts (ip_hash TEXT NOT NULL, attempted_at INTEGER NOT NULL)").run();
+   const recent=await env.AUTH_DB.prepare("SELECT COUNT(*) AS total FROM public_order_attempts WHERE ip_hash=? AND attempted_at>?").bind(ipHash,now-3600).first<{total:number}>();if(num(recent?.total)>=8)return json({error:"Trop de demandes depuis cette connexion. Réessayez plus tard."},429,{"Retry-After":"3600"});
+   await env.AUTH_DB.prepare("INSERT INTO public_order_attempts(ip_hash,attempted_at) VALUES(?,?)").bind(ipHash,now).run();
    const customerName=text(b.customer_name,160), phone=text(b.customer_phone,40), items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
    if(!customerName||!phone||!items.length)return json({error:"Nom, téléphone et au moins un article sont obligatoires."},400);
+   if(items.length>15)return json({error:"Une commande ne peut pas dépasser 15 références différentes."},400);
    const normalized=[] as {productId:string;name:string;sku:string;qty:number;price:number;line:number}[]; let subtotal=0;
    for(const item of items){
     const productId=text(item.product_id,80), qty=num(item.quantity);
-    if(!productId||qty<=0)return json({error:"Un article ou une quantité est invalide."},400);
+    if(!productId||!Number.isInteger(qty)||qty<=0||qty>20)return json({error:"Chaque quantité doit être un nombre entier entre 1 et 20."},400);
     const product=await env.AUTH_DB.prepare("SELECT id,name,sku,stock,sale_price,promo_price FROM products WHERE id=? AND active=1").bind(productId).first<Record<string,unknown>>();
     if(!product)return json({error:"Un article du panier n'existe plus."},404);
     if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
