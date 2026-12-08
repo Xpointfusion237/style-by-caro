@@ -1,9 +1,12 @@
-import { supabaseConfigured, supabaseInsert, supabaseSelect, SUPABASE_URL } from "../_supabase";
-import { Env, clientHash, derivePassword, isRateLimited, json, originAllowed, readBody, recordAttempt } from "./_auth";
+import { supabaseConfigured, supabaseInsert, supabaseSelect } from "../_supabase";
+import { Env, clientHash, constantTimeEqual, derivePassword, fromBase64Url, isRateLimited, json, originAllowed, readBody, recordAttempt } from "./_auth";
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
   if (!originAllowed(request)) return json({ error: "Origine de requête refusée." }, 403);
   if (!supabaseConfigured(env)) return json({ error: "Initialisation indisponible : la connexion serveur à Supabase n'est pas configurée." }, 503);
+  if (!env.ADMIN_SETUP_TOKEN || env.ADMIN_SETUP_TOKEN.length < 32) {
+    return json({ error: "Le code de configuration sécurisé n'est pas encore installé dans Cloudflare." }, 503);
+  }
   let body: Record<string, unknown>;
   try { body = await readBody(request); } catch { return json({ error: "Données invalides." }, 400); }
 
@@ -17,29 +20,15 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
-  const accessToken = typeof body.accessToken === "string" ? body.accessToken : "";
-  if (!email || email !== env.ADMIN_EMAIL.toLowerCase() || !accessToken || accessToken.length > 4096) {
+  const setupToken = typeof body.setupToken === "string" ? body.setupToken : "";
+  if (!email || email !== env.ADMIN_EMAIL.toLowerCase()) {
     await recordAttempt(env, ipHash, false);
-    return json({ error: "Vérification de l'adresse administrateur requise." }, 401);
+    return json({ error: "Adresse administrateur non autorisée." }, 403);
   }
-
-  // Supabase Auth confirme que le jeton appartient bien à une adresse e-mail vérifiée.
-  const verification = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: {
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY!,
-      Authorization: `Bearer ${accessToken}`,
-    },
-  });
-  if (!verification.ok) {
+  if (!setupToken || setupToken.length > 256 || !constantTimeEqual(setupToken, env.ADMIN_SETUP_TOKEN)) {
     await recordAttempt(env, ipHash, false);
-    return json({ error: "Code de vérification invalide ou expiré. Recommencez la vérification." }, 401);
+    return json({ error: "Code de configuration incorrect." }, 401);
   }
-  const verifiedUser = await verification.json() as { email?: string; email_confirmed_at?: string | null };
-  if (verifiedUser.email?.toLowerCase() !== email || !verifiedUser.email_confirmed_at) {
-    await recordAttempt(env, ipHash, false);
-    return json({ error: "L'adresse e-mail n'a pas été vérifiée." }, 403);
-  }
-
   if (password.length < 10 || password.length > 128) {
     return json({ error: "Choisissez un mot de passe de 10 à 128 caractères." }, 400);
   }
@@ -48,7 +37,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   crypto.getRandomValues(salt);
   let binary = "";
   for (const byte of salt) binary += String.fromCharCode(byte);
-  const saltEncoded = btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  const saltEncoded = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
   const passwordHash = await derivePassword(password, salt);
   try {
     await supabaseInsert(env, "admin_users", { email, password_hash: passwordHash, password_salt: saltEncoded });
