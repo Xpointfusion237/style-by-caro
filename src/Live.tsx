@@ -82,7 +82,7 @@ export function LiveStudio(){
  };
  const stopLocal=async()=>{
   const id=selected?.id;if(!id)return;
-  setBusy(true);closePeers();mediaRef.current?.getTracks().forEach(track=>track.stop());mediaRef.current=null;setCameraOn(false);activeId.current="";
+  setBusy(true);closePeers();mediaRef.current?.getTracks().forEach(track=>track.stop());mediaRef.current=null;setCameraOn(false);
   try{await api({action:"stop",id});setSelected({...selected,status:"ended"});setMessage("Le direct est terminé.");await load();}
   catch(e){setError(e instanceof Error?e.message:"Arrêt du direct impossible");}
   finally{setBusy(false);}
@@ -92,7 +92,7 @@ export function LiveStudio(){
   try{
    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}},audio:true});
    mediaRef.current=media;if(previewRef.current)previewRef.current.srcObject=media;
-   await api({action:"start",id:selected.id});activeId.current=selected.id;setCameraOn(true);setSelected({...selected,status:"live"});
+   await api({action:"start",id:selected.id});setCameraOn(true);setSelected({...selected,status:"live"});
    setMessage("Direct actif. Les spectateurs peuvent rejoindre la page publique.");await load();
   }catch(e){mediaRef.current?.getTracks().forEach(track=>track.stop());mediaRef.current=null;setError(e instanceof Error?e.message:"Impossible de démarrer la caméra.");}
   finally{setBusy(false);}
