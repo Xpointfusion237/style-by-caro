@@ -96,7 +96,7 @@ export async function recordAttempt(env: Env, ipHash: string, successful: boolea
     .bind(now - 86400).run();
 }
 export function sessionCookie(token: string, maxAge = SESSION_SECONDS) {
-  return `admin_session=${token}; Path=/api/admin; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+  return `admin_session=${token}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
 }
 export function getCookie(request: Request, name: string) {
   const cookie = request.headers.get("Cookie") || "";
