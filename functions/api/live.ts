@@ -113,7 +113,6 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
         if (env.STREAM_API_TOKEN && env.STREAM_ACCOUNT_ID && session.stream_uid) {
           const disablePath = "https://api.cloudflare.com/client/v4/accounts/" + encodeURIComponent(env.STREAM_ACCOUNT_ID) + "/stream/live_inputs/" + encodeURIComponent(session.stream_uid) + "/disable";
           const disabled = await fetch(disablePath, { method: "POST", headers: { Authorization: "Bearer " + env.STREAM_API_TOKEN } });
-          if (!disabled.ok) { /* La session locale est déjà fermée ; le statut public doit être clôturé. */ }
         }
         await env.AUTH_DB.prepare("UPDATE live_sessions SET status='ended',ended_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
       }
