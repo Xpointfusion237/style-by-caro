@@ -1,3 +1,4 @@
+import { supabaseConfigured, supabaseInsert, supabaseSelect, SupabaseEnv } from "../_supabase";
 export interface D1Statement {
   bind(...values: Array<string | number | null>): D1Statement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
@@ -6,7 +7,7 @@ export interface D1Statement {
 export interface D1Binding {
   prepare(sql: string): D1Statement;
 }
-export interface Env {
+export interface Env extends SupabaseEnv {
   AUTH_DB: D1Binding;
   ADMIN_EMAIL: string;
   ADMIN_SETUP_TOKEN: string;
@@ -82,6 +83,10 @@ export async function clientHash(request: Request) {
 }
 export async function isRateLimited(env: Env, ipHash: string) {
   const now = Math.floor(Date.now() / 1000);
+  if (supabaseConfigured(env)) {
+    const rows = await supabaseSelect<any>(env, "admin_auth_attempts", `select=id&ip_hash=eq.${ipHash}&successful=eq.false&attempted_at=gt.${now - RATE_WINDOW_SECONDS}`);
+    return rows.length >= MAX_FAILED_ATTEMPTS;
+  }
   const row = await env.AUTH_DB.prepare(
     "SELECT COUNT(*) AS total FROM admin_auth_attempts WHERE ip_hash = ? AND successful = 0 AND attempted_at > ?",
   ).bind(ipHash, now - RATE_WINDOW_SECONDS).first<{ total: number }>();
@@ -89,6 +94,10 @@ export async function isRateLimited(env: Env, ipHash: string) {
 }
 export async function recordAttempt(env: Env, ipHash: string, successful: boolean) {
   const now = Math.floor(Date.now() / 1000);
+  if (supabaseConfigured(env)) {
+    await supabaseInsert(env, "admin_auth_attempts", { ip_hash: ipHash, attempted_at: now, successful });
+    return;
+  }
   await env.AUTH_DB.prepare(
     "INSERT INTO admin_auth_attempts (ip_hash, attempted_at, successful) VALUES (?, ?, ?)",
   ).bind(ipHash, now, successful ? 1 : 0).run();
@@ -108,6 +117,10 @@ export async function currentAdmin(request: Request, env: Env) {
   if (!token) return null;
   const tokenHash = await sha256(token);
   const now = Math.floor(Date.now() / 1000);
+  if (supabaseConfigured(env)) {
+    const rows = await supabaseSelect<any>(env, "admin_sessions", `select=email&token_hash=eq.${tokenHash}&expires_at=gt.${now}&limit=1`);
+    return rows[0]?.email || null;
+  }
   const row = await env.AUTH_DB.prepare(
     "SELECT s.email FROM admin_sessions s INNER JOIN admin_users u ON u.email = s.email WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1",
   ).bind(tokenHash, now).first<{ email: string }>();
@@ -116,6 +129,10 @@ export async function currentAdmin(request: Request, env: Env) {
 export async function createSession(env: Env, email: string) {
   const token = randomToken();
   const now = Math.floor(Date.now() / 1000);
+  if (supabaseConfigured(env)) {
+    await supabaseInsert(env, "admin_sessions", { token_hash: await sha256(token), email, expires_at: now + SESSION_SECONDS, created_at: now });
+    return token;
+  }
   await env.AUTH_DB.prepare(
     "INSERT INTO admin_sessions (token_hash, email, expires_at, created_at) VALUES (?, ?, ?, ?)",
   ).bind(await sha256(token), email, now + SESSION_SECONDS, now).run();
