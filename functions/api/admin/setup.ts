@@ -1,5 +1,5 @@
 import { supabaseConfigured, supabaseInsert, supabaseSelect } from "../_supabase";
-import { Env, clientHash, constantTimeEqual, derivePassword, fromBase64Url, isRateLimited, json, originAllowed, readBody, recordAttempt } from "./_auth";
+import { Env, clientHash, constantTimeEqual, derivePassword, isRateLimited, json, originAllowed, readBody, recordAttempt } from "./_auth";
 
 export const onRequestPost = async ({ request, env }: { request: Request; env: Env }) => {
   if (!originAllowed(request)) return json({ error: "Origine de requête refusée." }, 403);
