@@ -185,10 +185,6 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(existing){await env.AUTH_DB.prepare("UPDATE customers SET name=?,email=? WHERE id=?").bind(name,text(b.email,160),existing.id).run();return json({success:true,id:existing.id,updated:true});}
    const customerId=id(); await env.AUTH_DB.prepare("INSERT INTO customers(id,name,phone,email,notes) VALUES(?,?,?,?,?)").bind(customerId,name,phone,text(b.email,160),text(b.notes,500)).run(); return json({success:true,id:customerId},201);
   }
-  if(action==="live"){
-   const title=text(b.title,160); if(!title)return json({error:"Le titre du direct est obligatoire."},400);
-   const liveId=id(); await env.AUTH_DB.prepare("INSERT INTO live_sessions(id,title,status,provider) VALUES(?,?,'planned','not_configured')").bind(liveId,title).run(); return json({success:true,id:liveId,status:"planned",message:"Session enregistrée. La diffusion vidéo nécessite encore la configuration du fournisseur."},201);
-  }
   return json({error:"Action inconnue."},400);
  }catch(e){return json({error:"Opération impossible.",detail:String(e)},500)}
 };
