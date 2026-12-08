@@ -8,7 +8,7 @@ const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
 export const onRequestGet=async({env}:{env:Env})=>{
  try{
-  const [products,invoices,expenses,movements,customers,live,items,loyalty,salesByDay,paymentSummary,topProducts,monthSummary,monthExpenses,monthGrossProfit]=await Promise.all([
+  const [products,invoices,expenses,movements,customers,live,items,loyalty,salesByDay,paymentSummary,topProducts,monthSummary,monthExpenses,monthGrossProfit,orders,orderItems]=await Promise.all([
    env.AUTH_DB.prepare("SELECT * FROM products WHERE active=1 ORDER BY name").all(),
    env.AUTH_DB.prepare("SELECT * FROM invoices ORDER BY created_at DESC LIMIT 100").all(),
    env.AUTH_DB.prepare("SELECT * FROM expenses ORDER BY created_at DESC LIMIT 100").all(),
@@ -22,13 +22,16 @@ export const onRequestGet=async({env}:{env:Env})=>{
    env.AUTH_DB.prepare("SELECT ii.product_name,COALESCE(SUM(ii.quantity),0) AS quantity,COALESCE(SUM(ii.line_total),0) AS revenue FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)>=date('now','-29 days') GROUP BY ii.product_name ORDER BY revenue DESC LIMIT 10").all(),
    env.AUTH_DB.prepare("SELECT COALESCE(SUM(total),0) AS revenue,COUNT(*) AS invoice_count FROM invoices WHERE status='paid' AND date(created_at)>=date('now','start of month')").first(),
    env.AUTH_DB.prepare("SELECT COALESCE(SUM(amount),0) AS expenses FROM expenses WHERE date(created_at)>=date('now','start of month')").first(),
-   env.AUTH_DB.prepare("SELECT COALESCE(SUM(ii.line_total-(ii.unit_cost*ii.quantity)),0) AS gross_profit FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)>=date('now','start of month')").first()
+   env.AUTH_DB.prepare("SELECT COALESCE(SUM(ii.line_total-(ii.unit_cost*ii.quantity)),0) AS gross_profit FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)>=date('now','start of month')").first(),
+   env.AUTH_DB.prepare("SELECT * FROM orders ORDER BY created_at DESC LIMIT 200").all(),
+   env.AUTH_DB.prepare("SELECT * FROM order_items ORDER BY rowid").all()
   ]);
   const totals=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(total),0) AS revenue, COUNT(*) AS invoice_count FROM invoices WHERE status='paid' AND date(created_at)=date('now','localtime')").first();
   const cost=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(amount),0) AS expenses FROM expenses WHERE date(created_at)=date('now','localtime')").first();
   const margin=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(ii.line_total-(ii.unit_cost*ii.quantity)),0) AS gross_profit FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)=date('now','localtime')").first();
   const invoicesWithItems=invoices.results.map((invoice:any)=>({...invoice,items:items.results.filter((item:any)=>item.invoice_id===invoice.id)}));
-  return json({products:products.results,invoices:invoicesWithItems,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,loyalty_transactions:loyalty.results,sales_by_day:salesByDay.results,payment_summary:paymentSummary.results,top_products:topProducts.results,month_summary:{...(monthSummary||{revenue:0,invoice_count:0}),expenses:num(monthExpenses?.expenses),gross_profit:num(monthGrossProfit?.gross_profit)},summary:{...totals,...cost,...margin}});
+  const ordersWithItems=orders.results.map((order:any)=>({...order,items:orderItems.results.filter((item:any)=>item.order_id===order.id)}));
+  return json({products:products.results,invoices:invoicesWithItems,orders:ordersWithItems,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,loyalty_transactions:loyalty.results,sales_by_day:salesByDay.results,payment_summary:paymentSummary.results,top_products:topProducts.results,month_summary:{...(monthSummary||{revenue:0,invoice_count:0}),expenses:num(monthExpenses?.expenses),gross_profit:num(monthGrossProfit?.gross_profit)},summary:{...totals,...cost,...margin}});
  }catch(e){return json({error:"Lecture des données impossible.",detail:String(e)},500)}
 };
 export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
@@ -99,6 +102,50 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    await env.AUTH_DB.batch(stmts);
    return json({success:true,invoice:{id:invoiceId,invoice_number:invoiceNo,customer_name:text(b.customer_name,160),customer_phone:text(b.customer_phone,40),subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",items:normalized,loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed,customer_tier:customer?(num(customer.lifetime_spend)+total>=500000?"VIP":num(customer.lifetime_spend)+total>=250000?"Argent":num(customer.lifetime_spend)+total>=100000?"Bronze":"Fidèle"):null,created_at:new Date().toISOString()}},201);
+  }
+  if(action==="create_order"){
+   const customerName=text(b.customer_name,160), phone=text(b.customer_phone,40), items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
+   if(!customerName||!phone||!items.length)return json({error:"Nom, téléphone et au moins un article sont obligatoires."},400);
+   const normalized=[] as {productId:string;name:string;sku:string;qty:number;price:number;line:number}[]; let subtotal=0;
+   for(const item of items){
+    const productId=text(item.product_id,80), qty=num(item.quantity);
+    if(!productId||qty<=0)return json({error:"Un article ou une quantité est invalide."},400);
+    const product=await env.AUTH_DB.prepare("SELECT id,name,sku,stock,sale_price,promo_price FROM products WHERE id=? AND active=1").bind(productId).first<Record<string,unknown>>();
+    if(!product)return json({error:"Un article du panier n'existe plus."},404);
+    if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
+    const price=product.promo_price!=null?num(product.promo_price):num(product.sale_price), line=Math.round(price*qty);
+    subtotal+=line; normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
+   }
+   const deliveryFee=Math.max(0,Math.round(num(b.delivery_fee))), total=subtotal+deliveryFee, orderId=id();
+   const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
+   const stmts:Statement[]=[env.AUTH_DB.prepare("INSERT INTO orders(id,order_number,customer_name,customer_phone,customer_email,delivery_address,delivery_zone,notes,status,payment_status,subtotal,delivery_fee,total) VALUES(?,?,?,?,?,?,?,?,'pending','unpaid',?,?,?)").bind(orderId,orderNo,customerName,phone,text(b.customer_email,160),text(b.delivery_address,500),text(b.delivery_zone,120),text(b.notes,1000),subtotal,deliveryFee,total)];
+   for(const item of normalized)stmts.push(env.AUTH_DB.prepare("INSERT INTO order_items(id,order_id,product_id,product_name,sku,quantity,unit_price,line_total) VALUES(?,?,?,?,?,?,?,?)").bind(id(),orderId,item.productId,item.name,item.sku,item.qty,item.price,item.line));
+   await env.AUTH_DB.batch(stmts);
+   return json({success:true,order:{id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,subtotal,delivery_fee:deliveryFee,total,status:"pending",payment_status:"unpaid",items:normalized}},201);
+  }
+  if(action==="order_status"){
+   const orderId=text(b.order_id,80), status=text(b.status,20), paymentStatus=text(b.payment_status,20);
+   const order=await env.AUTH_DB.prepare("SELECT * FROM orders WHERE id=?").bind(orderId).first<Record<string,unknown>>();
+   if(!order)return json({error:"Commande introuvable."},404);
+   const allowed:Record<string,string[]>={pending:["confirmed","cancelled"],confirmed:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["delivered","cancelled"],delivered:[],cancelled:[]};
+   const stmts:Statement[]=[];
+   if(status){
+    if(!allowed[String(order.status)]?.includes(status))return json({error:"Cette transition de statut n'est pas autorisée."},409);
+    const lines=(await env.AUTH_DB.prepare("SELECT * FROM order_items WHERE order_id=?").bind(orderId).all<Record<string,unknown>>()).results;
+    if(status==="confirmed"&&!Number(order.stock_reserved)){
+     for(const line of lines){if(!line.product_id)continue;const product=await env.AUTH_DB.prepare("SELECT name,stock FROM products WHERE id=? AND active=1").bind(String(line.product_id)).first<Record<string,unknown>>();if(!product||num(product.stock)<num(line.quantity))return json({error:"Stock insuffisant pour confirmer "+text(line.product_name,160)+"."},409);}
+     for(const line of lines){if(!line.product_id)continue;stmts.push(env.AUTH_DB.prepare("UPDATE products SET stock=stock-?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(num(line.quantity),String(line.product_id)));stmts.push(env.AUTH_DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity,note) VALUES(?,?,?,?,?)").bind(id(),String(line.product_id),"out",num(line.quantity),"Réservation commande "+String(order.order_number)));}
+     stmts.push(env.AUTH_DB.prepare("UPDATE orders SET stock_reserved=1 WHERE id=?").bind(orderId));
+    }
+    if(status==="cancelled"&&Number(order.stock_reserved)){
+     for(const line of lines){if(!line.product_id)continue;stmts.push(env.AUTH_DB.prepare("UPDATE products SET stock=stock+?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(num(line.quantity),String(line.product_id)));stmts.push(env.AUTH_DB.prepare("INSERT INTO stock_movements(id,product_id,movement_type,quantity,note) VALUES(?,?,?,?,?)").bind(id(),String(line.product_id),"in",num(line.quantity),"Libération commande "+String(order.order_number)));}
+     stmts.push(env.AUTH_DB.prepare("UPDATE orders SET stock_reserved=0 WHERE id=?").bind(orderId));
+    }
+    stmts.push(env.AUTH_DB.prepare("UPDATE orders SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(status,orderId));
+   }
+   if(paymentStatus){if(!["unpaid","paid"].includes(paymentStatus))return json({error:"État de paiement invalide."},400);stmts.push(env.AUTH_DB.prepare("UPDATE orders SET payment_status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(paymentStatus,orderId));}
+   if(!stmts.length)return json({error:"Aucune modification demandée."},400);
+   await env.AUTH_DB.batch(stmts);return json({success:true});
   }
   if(action==="expense"){
    const label=text(b.label,160),amount=Math.round(num(b.amount)); if(!label||amount<=0)return json({error:"Libellé et montant positif requis."},400);
