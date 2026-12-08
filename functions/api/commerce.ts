@@ -46,7 +46,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
   if(action==="stock"){
    const productId=text(b.product_id,80), qty=num(b.quantity), type=text(b.movement_type,20);
-   if(!productId||qty<=0||!["in","out","adjust"].includes(type))return json({error:"Mouvement de stock invalide."},400);
+   if(!productId||!Number.isFinite(qty)||qty<0||((type==="in"||type==="out")&&qty<=0)||!["in","out","adjust"].includes(type))return json({error:"Mouvement de stock invalide."},400);
    const product=await env.AUTH_DB.prepare("SELECT stock FROM products WHERE id=? AND active=1").bind(productId).first<{stock:number}>();
    if(!product)return json({error:"Article introuvable."},404);
    const delta=type==="in"?qty:type==="out"?-qty:qty-num(product.stock);
