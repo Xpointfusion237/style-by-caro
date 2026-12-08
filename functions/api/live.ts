@@ -45,14 +45,16 @@ async function readBody(request: Request) {
 
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }) => {
   try {
-    await ensureSchema(env.AUTH_DB);
     const admin = await currentAdmin(request, env);
     if (admin) {
+      await ensureSchema(env.AUTH_DB);
       const rows = await env.AUTH_DB.prepare("SELECT id,title,status,provider,stream_uid,whip_url,whep_url,hls_url,created_at,started_at,ended_at FROM live_sessions ORDER BY created_at DESC LIMIT 30").all<LiveRow>();
       return json({ sessions: rows.results });
     }
-    const row = await env.AUTH_DB.prepare("SELECT id,title,status,provider,stream_uid,whep_url,hls_url,created_at,started_at FROM live_sessions WHERE status='live' ORDER BY started_at DESC LIMIT 1").first<Omit<LiveRow, "whip_url" | "ended_at">>();
-    return json({ live: row || null });
+    try {
+      const row = await env.AUTH_DB.prepare("SELECT id,title,status,provider,stream_uid,whep_url,hls_url,created_at,started_at FROM live_sessions WHERE status='live' ORDER BY started_at DESC LIMIT 1").first<Omit<LiveRow, "whip_url" | "ended_at">>();
+      return json({ live: row || null });
+    } catch { return json({ live: null }); }
   } catch {
     return json({ error: "Le service LIVE est temporairement indisponible." }, 500);
   }
@@ -79,7 +81,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
         body: JSON.stringify({
           meta: { name: title, application: "Style By Caro" },
           preferLowLatency: true,
-          recording: { mode: "automatic", allowedOrigins: ["style-by-caro.pages.dev"] }
+          recording: { mode: "off" }
         })
       });
       const result = await response.json() as {
