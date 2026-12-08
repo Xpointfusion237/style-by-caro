@@ -232,10 +232,10 @@ function Shop() {
               <div className="product-grid">
                 {visibleProducts.map((product) => (
                   <article className="product-card" key={product.id}>
-                    <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`} style={product.image_url?{backgroundImage:`url("${product.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:undefined}>{product.image_url&&<span className="sr-only">{product.name}</span> }
+                    <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw`, ...(product.image_url?{backgroundImage:`url("${product.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
                       {product.discount && <span className="discount">{product.discount}</span>}
                     </button>
-                    <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(Number(product.id))}>
+                    <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
                     <button className="product-info" onClick={() => addToCart(product.id)}>
