@@ -2,7 +2,7 @@ import { currentAdmin, Env as AdminEnv, originAllowed } from "./admin/_auth";
 interface Statement { bind(...values: (string | number | null)[]): Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<{ success: boolean; meta?: { changes?: number } }> }
 interface DB { prepare(sql: string): Statement; batch<T = unknown>(statements: Statement[]): Promise<T[]> }
 interface Env { AUTH_DB: DB }
-const json=(data: unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
+const json=(data: unknown,status=200,extraHeaders:Record<string,string>={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...extraHeaders}});
 const id=()=>crypto.randomUUID();
 const text=(v:unknown,max=250)=>typeof v==="string"?v.trim().slice(0,max):"";
 const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
