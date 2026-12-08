@@ -9,7 +9,7 @@ import mockup from "../photo/Boutique mode élégante Style by Caro.png";
 import Admin from "./Admin";
 
 type Product = {
-  id: number;
+  id: string;
   name: string;
   category: string;
   price: number;
