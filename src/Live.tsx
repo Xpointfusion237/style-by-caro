@@ -25,6 +25,7 @@ export function LiveStudio(){
  const mediaRef=useRef<MediaStream|null>(null);
  const peerRef=useRef<RTCPeerConnection|null>(null);
  const whipSessionRef=useRef<string>("");
+ const liveSessionIdRef=useRef<string>("");
 
  const load=useCallback(async()=>{
   setError("");
@@ -32,7 +33,7 @@ export function LiveStudio(){
   catch(e){setError(e instanceof Error?e.message:"Service LIVE indisponible");}
   finally{setLoading(false);}
  },[]);
- useEffect(()=>{void load();return()=>{mediaRef.current?.getTracks().forEach(track=>track.stop());peerRef.current?.close();};},[load]);
+ useEffect(()=>{void load();return()=>{const id=liveSessionIdRef.current;const sessionUrl=whipSessionRef.current;if(sessionUrl)void fetch(sessionUrl,{method:"DELETE",keepalive:true}).catch(()=>{});if(id)void fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"stop",id}),keepalive:true}).catch(()=>{});mediaRef.current?.getTracks().forEach(track=>track.stop());peerRef.current?.close();};},[load]);
 
  const create=async(event:React.FormEvent)=>{event.preventDefault();setBusy(true);setError("");setMessage("");try{const response=await fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",title})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Création impossible");setSelected(data.session);setMessage("Session créée. Autorisez la caméra et le microphone pour lancer le direct.");await load();}catch(e){setError(e instanceof Error?e.message:"Création impossible");}finally{setBusy(false);}};
  const stopLocal=async()=>{
@@ -41,6 +42,7 @@ export function LiveStudio(){
   peer?.close();peerRef.current=null;whipSessionRef.current="";
   media?.getTracks().forEach(track=>track.stop());mediaRef.current=null;setCameraOn(false);
   if(id){try{await fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"stop",id})});}catch{}}
+  liveSessionIdRef.current="";
   if(selected)setSelected({...selected,status:"ended"});
   await load();
  };
@@ -59,7 +61,7 @@ export function LiveStudio(){
    const location=response.headers.get("Location");if(location)whipSessionRef.current=new URL(location,selected.whip_url).toString();
    const update=await fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"start",id:selected.id})});
    const updated=await update.json();if(!update.ok)throw new Error(updated.error||"Impossible de publier la session.");
-   setCameraOn(true);setSelected({...selected,status:"live"});setMessage("Vous êtes en direct. La vidéo est envoyée à Cloudflare Stream.");await load();
+   liveSessionIdRef.current=selected.id;setCameraOn(true);setSelected({...selected,status:"live"});setMessage("Vous êtes en direct. La vidéo est envoyée à Cloudflare Stream.");await load();
   }catch(e){mediaRef.current?.getTracks().forEach(track=>track.stop());mediaRef.current=null;peerRef.current?.close();peerRef.current=null;setError(e instanceof Error?e.message:"Impossible de démarrer le direct.");}
   finally{setBusy(false);}
  };
@@ -87,11 +89,11 @@ export function LivePage(){
  const [error,setError]=useState("");
  const videoRef=useRef<HTMLVideoElement>(null);
  useEffect(()=>{
-  let active=true;let peer:RTCPeerConnection|null=null;let sessionUrl="";
+  let active=true;let peer:RTCPeerConnection|null=null;let sessionUrl="";let currentId:string|null=null;
   const load=async()=>{
    try{
     const response=await fetch("/api/live",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Chargement impossible");
-    if(!active)return;setLive(data.live||null);
+    if(!active)return;currentId=data.live?.id||null;setLive(data.live||null);
     if(!data.live?.whep_url)return;
     peer=new RTCPeerConnection();
     const stream=new MediaStream();
