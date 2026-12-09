@@ -63,7 +63,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const role = (body.role === "admin" ? "admin" : "employee") as Role;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: "Adresse e-mail invalide." }, 400);
   if (!fullName) return json({ error: "Le nom complet est obligatoire." }, 400);
-  if (password.length < 10 || password.length > 128) return json({ error: "Le mot de passe doit contenir entre 10 et 128 caractères." }, 400);
+  if (password.length < 8 || password.length > 128) return json({ error: "Le mot de passe doit contenir entre 8 et 128 caractères." }, 400);
   if (!canManage(actor, role)) return json({ error: "Un administrateur ne peut créer que des comptes employés." }, 403);
 
   const permissions = role === "employee" ? cleanPermissions(body.permissions) : {};
@@ -116,7 +116,7 @@ export const onRequestPatch = async ({ request, env }: { request: Request; env: 
       values.permissions = permissions; actions.push("account.permissions_updated");
     }
     if (typeof body.password === "string" && body.password.length) {
-      if (body.password.length < 10 || body.password.length > 128) return json({ error: "Le nouveau mot de passe doit contenir entre 10 et 128 caractères." }, 400);
+      if (body.password.length < 8 || body.password.length > 128) return json({ error: "Le nouveau mot de passe doit contenir entre 8 et 128 caractères." }, 400);
       const salt = makeSalt();
       const saltBytes = Uint8Array.from(atob(salt), c => c.charCodeAt(0));
       values.password_salt = salt;
