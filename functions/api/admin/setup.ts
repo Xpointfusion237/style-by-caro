@@ -17,6 +17,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   let body: Record<string, unknown>;
   try { body = await readBody(request); } catch { return json({ error: "Données invalides." }, 400); }
   const ipHash = await clientHash(request);
+  let stage = "contrôles de sécurité";
   try {
     if (await isRateLimited(env, ipHash)) return json({ error: "Trop de tentatives. Réessayez dans 15 minutes." }, 429, { "Retry-After": "900" });
     if (!(await noAdminExists(env))) return json({ error: "Le compte administrateur est déjà initialisé." }, 409);
@@ -26,6 +27,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       return json({ error: "Adresse administrateur non autorisée." }, 403);
     }
     if (body.action === "send_link") {
+      stage = "envoi du lien Supabase";
       const response = await fetch(SUPABASE_URL + "/auth/v1/otp", {
         method: "POST",
         headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
@@ -46,6 +48,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       await recordAttempt(env, ipHash, false);
       return json({ error: "Le lien de vérification est absent ou expiré. Demandez un nouveau lien." }, 401);
     }
+    stage = "validation du lien e-mail";
     const verifiedResponse = await fetch(SUPABASE_URL + "/auth/v1/user", {
       headers: { apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + accessToken },
     });
@@ -53,24 +56,28 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       await recordAttempt(env, ipHash, false);
       return json({ error: "Le lien de vérification est invalide ou expiré. Demandez un nouveau lien." }, 401);
     }
+    stage = "lecture de la confirmation e-mail";
     const verifiedUser = await verifiedResponse.json() as { email?: string; email_confirmed_at?: string | null; confirmed_at?: string | null };
     if (typeof verifiedUser.email !== "string" || verifiedUser.email.trim().toLowerCase() !== email || !(verifiedUser.email_confirmed_at || verifiedUser.confirmed_at)) {
       await recordAttempt(env, ipHash, false);
       return json({ error: "L'adresse e-mail n'a pas été vérifiée ou ne correspond pas au compte développeur." }, 403);
     }
+    stage = "calcul du mot de passe sécurisé";
     const salt = new Uint8Array(16);
     crypto.getRandomValues(salt);
     let binary = "";
     for (const byte of salt) binary += String.fromCharCode(byte);
     const saltEncoded = btoa(binary);
     const passwordHash = await derivePassword(password, salt);
+    stage = "enregistrement du compte développeur";
     await supabaseInsert(env, "admin_users", {
       email, full_name: "", role: "developer", shop_id: null, permissions: {},
       is_active: true, created_by: null, password_hash: passwordHash, password_salt: saltEncoded,
     });
     await recordAttempt(env, ipHash, true);
     return json({ success: true, message: "Compte développeur créé. Vous pouvez vous connecter." }, 201);
-  } catch {
-    return json({ error: "L'initialisation n'a pas pu aboutir. Réessayez ou vérifiez la configuration Supabase Auth." }, 503);
+  } catch (error) {
+    console.error("admin_setup_failed", stage, error instanceof Error ? error.message : String(error));
+    return json({ error: "Échec pendant : " + stage + ". La vérification e-mail est conservée ; vous pouvez réessayer après correction." }, 503);
   }
 };
