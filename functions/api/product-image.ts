@@ -67,3 +67,24 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     return json({ error: "Impossible de traiter cette image." }, 400);
   }
 };
+
+export const onRequestDelete = async ({ request, env }: { request: Request; env: Env }) => {
+  if (!supabaseConfigured(env)) return json({ error: "Stockage indisponible." }, 503);
+  if (!originAllowed(request)) return json({ error: "Origine de requête refusée." }, 403);
+  const actor = await currentAdminIdentity(request, env);
+  if (!actor) return json({ error: "Authentification administrateur requise." }, 401);
+  if (actor.role === "employee" && actor.permissions?.products !== true) return json({ error: "Cette opération n'est pas autorisée pour ton compte." }, 403);
+  try {
+    const body = await request.json() as { image_url?: unknown };
+    if (typeof body.image_url !== "string") return json({ error: "Adresse de photo invalide." }, 400);
+    const prefix = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/products/`;
+    if (!body.image_url.startsWith(prefix)) return json({ success: true, skipped: true });
+    const path = body.image_url.slice(prefix.length);
+    if (!/^[a-f0-9-]{36}\\.(?:jpg|png|webp)$/i.test(path)) return json({ error: "Adresse de photo non autorisée." }, 400);
+    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/products/${path}`, {
+      method: "DELETE", headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY!}` }
+    });
+    if (!response.ok && response.status !== 404) return json({ error: "Suppression de la photo impossible." }, 502);
+    return json({ success: true });
+  } catch { return json({ error: "Impossible de supprimer cette photo." }, 400); }
+};
