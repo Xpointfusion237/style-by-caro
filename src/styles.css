@@ -731,3 +731,10 @@ body.phone-preview-mode .section-heading {
   .panel-list { min-height:0; flex:1 1 auto; }
   .cart-total { flex:0 0 auto; max-height:58vh; overflow-y:auto; }
 }
+
+
+/* Sur téléphone, afficher directement la boutique sans mockup ni QR flottant. */
+@media (max-width:760px) {
+  .device-promo,
+  .qr-download { display:none!important; }
+}
