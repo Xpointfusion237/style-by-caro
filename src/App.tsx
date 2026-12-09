@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import {
   ArrowRight, ChevronDown, ChevronLeft, ChevronRight,
   Heart, MapPin, Menu, Search, ShieldCheck, ShoppingBag, ShoppingCart,
-  Truck, UserRound, X, Instagram, Facebook, Youtube,
+  Truck, UserRound, X,
 } from "lucide-react";
 import mockup from "../photo/Boutique mode élégante Style by Caro.png";
 import Admin from "./Admin";
