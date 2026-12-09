@@ -118,8 +118,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
 
   if(action==="invoice"){
-   const items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
-   if(!items.length)return json({error:"La facture est vide."},400);
+   const rawItems=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
+   if(!rawItems.length)return json({error:"La facture est vide."},400);
+   const groupedItems=new Map<string,Record<string,unknown>>();
+   rawItems.forEach((item)=>{const key=text(item.product_id,80)||("custom:"+id());const previous=groupedItems.get(key);groupedItems.set(key,previous?{...previous,quantity:num(previous.quantity)+num(item.quantity)}:item);});
+   const items=Array.from(groupedItems.values());
    const normalized:any[]=[];let subtotal=0;
    for(const item of items){
     const productId=text(item.product_id,80);
@@ -163,10 +166,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const customerName=text(b.customer_name,160),phone=text(b.customer_phone,40),items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
    if(!customerName||!phone||!items.length)return json({error:"Nom, téléphone et au moins un article sont obligatoires."},400);
    if(items.length>15)return json({error:"Une commande ne peut pas dépasser 15 références différentes."},400);
+   const groupedOrderItems=new Map<string,number>();
+   for(const item of items){const productId=text(item.product_id,80),qty=num(item.quantity);if(!productId||!Number.isInteger(qty)||qty<=0)return json({error:"Chaque quantité doit être un nombre entier positif."},400);groupedOrderItems.set(productId,(groupedOrderItems.get(productId)||0)+qty);}
+   if(Array.from(groupedOrderItems.values()).some(qty=>qty>20))return json({error:"La quantité totale d’un même article ne peut pas dépasser 20."},400);
    const normalized:any[]=[];let subtotal=0;
-   for(const item of items){
-    const productId=text(item.product_id,80),qty=num(item.quantity);
-    if(!productId||!Number.isInteger(qty)||qty<=0||qty>20)return json({error:"Chaque quantité doit être un nombre entier entre 1 et 20."},400);
+   for(const [productId,qty] of groupedOrderItems){
     const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,sale_price,promo_price&id="+eq(productId)+"&active=eq.true&limit=1"))[0];
     if(!product)return json({error:"Un article du panier n'existe plus."},404);
     if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
