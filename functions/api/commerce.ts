@@ -56,7 +56,8 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   }catch(e){return json({error:"Lecture Supabase impossible.",detail:String(e)},500)}
  }
 
- const admin=await currentAdmin(request,env as unknown as AdminEnv);
+ const identity=await currentAdminIdentity(request,env as unknown as AdminEnv);
+ const admin=identity?.email || null;
  if(!admin){
   try{const products=await env.AUTH_DB.prepare("SELECT id,name,category,sale_price,promo_price,stock,image_url FROM products WHERE active=1 ORDER BY name").all();return json({products:products.results});}
   catch(e){return json({error:"Catalogue indisponible."},500)}
