@@ -1,4 +1,4 @@
-import { Env, currentAdmin, json } from "./_auth";
+import { Env, currentAdminIdentity, json } from "./_auth";
 
 export const onRequestGet = async ({ request, env }: { request: Request; env: Env }) => {
   const email = await currentAdmin(request, env);
