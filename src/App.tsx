@@ -54,6 +54,7 @@ function Shop() {
   const [shopProducts, setShopProducts] = useState<Product[]>([]);
   const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const [hoverVariantIndex, setHoverVariantIndex] = useState(0);
+  const [hoverGalleryIndex, setHoverGalleryIndex] = useState(0);
   const [orderForm, setOrderForm] = useState({name:"",phone:"",email:"",zone:"",address:"",notes:""});
   const [orderSending,setOrderSending] = useState(false);
   const [trackingForm,setTrackingForm]=useState({order_number:"",phone:""});
@@ -267,15 +268,16 @@ function Shop() {
                   const variants = product.variants || [];
                   const selectedVariant = variants.length ? variants[hoveredProductId === product.id ? hoverVariantIndex % variants.length : 0] : product;
                   return (
-                  <article className="product-card" key={product.id} style={{ position: "relative" }} onMouseEnter={() => { setHoveredProductId(product.id); setHoverVariantIndex(0); }} onMouseLeave={() => setHoveredProductId(null)}>
-                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...(selectedVariant.image_url?{backgroundImage:`url("${selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => addToCart(selectedVariant.id)} aria-label={`Ajouter ${product.name} au panier`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
+                  <article className="product-card" key={product.id} style={{ position: "relative" }} onMouseEnter={() => { setHoveredProductId(product.id); setHoverVariantIndex(0); setHoverGalleryIndex(0); }} onMouseLeave={() => setHoveredProductId(null)}>
+                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...((selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url)?{backgroundImage:`url("${selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => addToCart(selectedVariant.id)} aria-label={`Ajouter ${product.name} au panier`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
                       {product.discount && <span className="discount">{product.discount}</span>}
                     </button>
                     {hoveredProductId === product.id && variants.length > 1 && <div role="status" style={{ position: "absolute", zIndex: 20, top: 12, left: 12, right: 12, padding: 10, borderRadius: 12, background: "rgba(255,255,255,.97)", boxShadow: "0 10px 30px rgba(20,41,75,.2)", border: "1px solid #e7eaf0", pointerEvents: "auto" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                        {selectedVariant.image_url && <img src={selectedVariant.image_url} alt={selectedVariant.color || product.name} style={{ width: 58, height: 70, objectFit: "cover", borderRadius: 8 }} />}
+                        {(selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url) && <img src={selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url} alt={selectedVariant.color || product.name} style={{ width: 58, height: 70, objectFit: "cover", borderRadius: 8 }} />}
                         <div style={{ minWidth: 0 }}><b style={{ display: "block", fontSize: 12, color: "#14294b" }}>{selectedVariant.color}</b><span style={{ display: "block", fontSize: 10, color: "#748094", marginTop: 4 }}>Disponible · {selectedVariant.stock} en stock</span><strong style={{ display: "block", fontSize: 12, marginTop: 5 }}>{money(selectedVariant.price)}</strong></div>
                       </div>
+                      {(selectedVariant.images?.length||0)>1 && <div style={{display:"flex",gap:6,overflowX:"auto",marginTop:9,paddingBottom:2}}>{selectedVariant.images!.slice(0,8).map((url,index)=><button key={url} type="button" aria-label={"Afficher la photo "+(index+1)} onClick={(event)=>{event.stopPropagation();setHoverGalleryIndex(index);}} style={{padding:0,border:hoverGalleryIndex===index?"2px solid #14294b":"1px solid #dfe4eb",borderRadius:6,overflow:"hidden",background:"#fff",flex:"0 0 auto"}}><img src={url} alt="" style={{width:34,height:42,objectFit:"cover",display:"block"}}/></button>)}</div>}
                       <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 9 }}>{variants.map((variant, index) => <button key={variant.id} type="button" title={variant.color} aria-label={"Voir la couleur " + variant.color} onClick={(event) => { event.stopPropagation(); setHoverVariantIndex(index); }} style={{ width: 19, height: 19, borderRadius: "50%", border: index === (hoverVariantIndex % variants.length) ? "2px solid #14294b" : "1px solid #cbd2dc", background: ({noir:"#171717",blanc:"#fff",rouge:"#c62828",bleu:"#2463a6",vert:"#28734d",beige:"#d9c6a5",rose:"#d98fa8",marron:"#795548",gris:"#9299a3"} as Record<string,string>)[variant.color?.trim().toLocaleLowerCase("fr") || ""] || "linear-gradient(135deg,#ddd,#888)", cursor: "pointer" }} />)}</div>
                     </div>}
                     <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
