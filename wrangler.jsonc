@@ -5,12 +5,5 @@
   "vars": {
     "ADMIN_EMAIL": "xpointfusion.lhd@gmail.com"
   },
-  "pages_build_output_dir": "./dist",
-  "d1_databases": [
-    {
-      "binding": "AUTH_DB",
-      "database_name": "style-by-caro-auth",
-      "database_id": "8bc235f4-46db-44a1-83bc-8d342610e53e"
-    }
-  ]
+  "pages_build_output_dir": "./dist"
 }
