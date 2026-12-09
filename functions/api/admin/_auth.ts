@@ -119,10 +119,13 @@ export type AdminIdentity = { email: string; full_name: string; role: "developer
   const now = Math.floor(Date.now() / 1000);
   if (supabaseConfigured(env)) {
     const rows = await supabaseSelect<any>(env, "admin_sessions", `select=email&token_hash=eq.${tokenHash}&expires_at=gt.${now}&limit=1`);
-    return rows[0]?.email || null;
+    const email = rows[0]?.email;
+    if (!email) return null;
+    const active = await supabaseSelect<any>(env, "admin_users", "select=email&email=eq." + encodeURIComponent(email) + "&is_active=eq.true&limit=1");
+    return active[0]?.email || null;
   }
   const row = await env.AUTH_DB.prepare(
-    "SELECT s.email FROM admin_sessions s INNER JOIN admin_users u ON u.email = s.email WHERE s.token_hash = ? AND s.expires_at > ? LIMIT 1",
+    "SELECT s.email FROM admin_sessions s INNER JOIN admin_users u ON u.email = s.email WHERE s.token_hash = ? AND s.expires_at > ? AND u.is_active = 1 LIMIT 1",
   ).bind(tokenHash, now).first<{ email: string }>();
   return row?.email || null;
 }
