@@ -208,8 +208,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
      if(!reservation?.success)return json({error:reservation?.error||"Réservation du stock impossible."},409);
     }
     if(status==="cancelled"&&order.stock_reserved){
-     for(const line of items){if(!line.product_id)continue;const product=(await supabaseSelect<any>(env,"products","select=stock&id="+eq(line.product_id)+"&limit=1"))[0];await supabaseUpdate(env,"products","id="+eq(line.product_id),{stock:num(product?.stock)+num(line.quantity),updated_at:new Date().toISOString()});await supabaseInsert(env,"stock_movements",{id:id(),product_id:line.product_id,movement_type:"in",quantity:line.quantity,note:"Libération commande "+order.order_number});}
-     await supabaseUpdate(env,"orders","id="+eq(orderId),{stock_reserved:false});
+     const release=await supabaseRpc<any>(env,"release_order_stock",{p_order_id:orderId});
+     if(!release?.success)return json({error:release?.error||"Libération du stock impossible."},409);
     }
     await supabaseUpdate(env,"orders","id="+eq(orderId),{status,updated_at:new Date().toISOString()});
    }
