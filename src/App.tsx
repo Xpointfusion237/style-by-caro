@@ -74,8 +74,18 @@ function Shop() {
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
+  const availableCategories = useMemo(() => {
+    const known = new Set(categories.map((item) => item.name.toLocaleLowerCase("fr")));
+    const extra = [...new Set(shopProducts.map((product) => product.category.trim()).filter(Boolean))]
+      .filter((name) => !known.has(name.toLocaleLowerCase("fr")))
+      .sort((a, b) => a.localeCompare(b, "fr"))
+      .map((name) => ({ name, x: null as number | null }));
+    return [...categories, ...extra];
+  }, [shopProducts]);
+
   const visibleProducts = useMemo(() => shopProducts.filter((product) => {
-    const matchesQuery = product.name.toLocaleLowerCase("fr").includes(query.toLocaleLowerCase("fr"));
+    const searchableText = [product.name, product.category, product.color, product.size].filter(Boolean).join(" ").toLocaleLowerCase("fr");
+    const matchesQuery = searchableText.includes(query.toLocaleLowerCase("fr"));
     const matchesCategory = !category ||
       (category === "Promotions" ? Boolean(product.discount) : product.category === category);
     return matchesQuery && matchesCategory;
@@ -247,15 +257,15 @@ function Shop() {
 
         <div className="content-area">
           <section className="categories" id="collections" aria-label="Nos catégories">
-            {categories.map((item) => (
+            {availableCategories.map((item) => (
               <button
                 className={category === item.name ? "category-tile selected" : "category-tile"}
                 key={item.name}
-                style={{ "--sprite-x": `-${item.x / 15.36}cqw` } as CSSProperties}
+                style={item.x === null ? { backgroundImage: "none", backgroundColor: "#fff", border: "1px solid #e4e7ed", display: "grid", placeItems: "center", padding: "8px", color: "#14294b", fontWeight: 700, fontSize: "clamp(11px, .9cqw, 14px)" } as CSSProperties : { "--sprite-x": `-${item.x / 15.36}cqw` } as CSSProperties}
                 onClick={() => { setCategory((current) => current === item.name ? "" : item.name); scrollTo("produits"); }}
                 aria-pressed={category === item.name}
                 aria-label={item.name}
-              />
+              >{item.x === null ? item.name : null}</button>
             ))}
           </section>
 
@@ -344,7 +354,7 @@ function Shop() {
               <div className="panel-list">
                 {(panel === "cart" ? cartProducts : favoriteProducts).map((product, index) => (
                   <div className="panel-product" key={`${product.id}-${index}`}>
-                    <div className="mini-product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw` } as CSSProperties} />
+                    <div className="mini-product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw`, ...((product.images?.[0] || product.image_url) ? { backgroundImage: `url("${product.images?.[0] || product.image_url}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}) } as CSSProperties} />
                     <div><strong>{product.name}</strong><b>{money(product.price)}</b></div>
                     <button aria-label="Retirer" onClick={() => panel === "cart" ? setCart((current) => current.filter((_, i) => i !== index)) : setFavorites((current) => current.filter((id) => id !== product.id))}><X size={17} /></button>
                   </div>
