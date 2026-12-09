@@ -207,7 +207,7 @@ function Shop() {
           <button aria-label="Rechercher"><Search size={23} /></button>
         </form>
         <div className="header-actions">
-          <button onClick={() => openPanel("account")}><UserRound /><span>Mon compte <ChevronDown size={12} /></span></button>
+          <button onClick={() => openPanel("account")}><UserRound /><span>Suivi commande <ChevronDown size={12} /></span></button>
           <button onClick={() => openPanel("favorites")}><Heart /><span>Mes favoris</span></button>
           <button onClick={() => openPanel("cart")} className="cart-action"><ShoppingCart /><span>Mon panier <ChevronDown size={12} /></span><i>{cart.length}</i></button>
         </div>
@@ -233,7 +233,7 @@ function Shop() {
         <button onClick={() => scrollTo("accueil")}>Accueil</button>
         <button onClick={() => scrollTo("collections")}>Nos collections</button>
         <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>Promotions</button>
-        <button onClick={() => openPanel("account")}>Mon compte</button>
+        <button onClick={() => openPanel("account")}>Suivre ma commande</button>
         <a href="/live">Style By Caro LIVE</a>
         <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
       </nav>}
@@ -326,13 +326,13 @@ function Shop() {
         <button onClick={() => scrollTo("accueil")}><span>⌂</span>Accueil</button>
         <button onClick={() => scrollTo("collections")}><span>▦</span>Catégories</button>
         <button onClick={() => openPanel("cart")}><span>♧</span>Panier <i>{cart.length}</i></button>
-        <button onClick={() => openPanel("account")}><span>♙</span>Compte</button>
+        <button onClick={() => openPanel("account")}><span>♙</span>Suivi</button>
       </footer>
 
       {panel && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPanel(null); }}>
         <aside className="side-panel">
           <div className="panel-head">
-            <h2>{panel === "cart" ? "Mon panier" : panel === "favorites" ? "Mes favoris" : "Mon compte"}</h2>
+            <h2>{panel === "cart" ? "Mon panier" : panel === "favorites" ? "Mes favoris" : "Suivi de commande"}</h2>
             <button onClick={() => setPanel(null)} aria-label="Fermer"><X /></button>
           </div>
           {panel === "account" ? (
