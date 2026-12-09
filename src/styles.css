@@ -738,3 +738,14 @@ body.phone-preview-mode .section-heading {
   .device-promo,
   .qr-download { display:none!important; }
 }
+
+
+/* Menu mobile : placer le panneau sous l'en-tête complet, sans couvrir la recherche. */
+@media (max-width:760px) {
+  .mobile-menu {
+    top:142px;
+    max-height:calc(100dvh - 154px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+}
