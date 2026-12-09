@@ -20,6 +20,9 @@ type Product = {
   image_url?: string;
   stock?: number;
   real?: boolean;
+  color?: string;
+  size?: string;
+  variants?: Product[];
 };
 
 const categories = [
@@ -48,6 +51,8 @@ function Shop() {
   const [favorites, setFavorites] = useState<string[]>([]);
   const [cart, setCart] = useState<string[]>([]);
   const [shopProducts, setShopProducts] = useState<Product[]>([]);
+  const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
+  const [hoverVariantIndex, setHoverVariantIndex] = useState(0);
   const [orderForm, setOrderForm] = useState({name:"",phone:"",email:"",zone:"",address:"",notes:""});
   const [orderSending,setOrderSending] = useState(false);
   const [trackingForm,setTrackingForm]=useState({order_number:"",phone:""});
@@ -71,12 +76,37 @@ function Shop() {
     return matchesQuery && matchesCategory;
   }), [shopProducts, query, category]);
 
+  const displayProducts = useMemo(() => {
+    const groups = new Map<string, Product[]>();
+    visibleProducts.forEach((product) => {
+      const key = [product.name.trim().toLocaleLowerCase("fr"), product.category.trim().toLocaleLowerCase("fr"), (product.size || "").trim().toLocaleLowerCase("fr")].join("::");
+      groups.set(key, [...(groups.get(key) || []), product]);
+    });
+    const result: Product[] = [];
+    groups.forEach((items) => {
+      const available = items.filter((item) => Number(item.stock) > 0 && Boolean(item.color?.trim()));
+      const colors = [...new Set(available.map((item) => item.color!.trim().toLocaleLowerCase("fr")))];
+      if (colors.length > 1) {
+        const variants = colors.map((color) => available.find((item) => item.color!.trim().toLocaleLowerCase("fr") === color)!).filter(Boolean);
+        result.push({ ...variants[0], variants });
+      } else result.push(...items);
+    });
+    return result;
+  }, [visibleProducts]);
+
+  useEffect(() => {
+    const product = displayProducts.find((item) => item.id === hoveredProductId);
+    if (!product?.variants || product.variants.length < 2) return;
+    const timer = window.setInterval(() => setHoverVariantIndex((index) => (index + 1) % product.variants!.length), 1100);
+    return () => window.clearInterval(timer);
+  }, [hoveredProductId, displayProducts]);
+
   const cartProducts = cart.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const favoriteProducts = favorites.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
   const campaign = campaignImages[campaignIndex];
 
-  useEffect(() => { let active=true; fetch("/api/commerce",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(!active||!Array.isArray(data.products)||!data.products.length)return;setShopProducts(data.products.map((p:any)=>({id:String(p.id),name:p.name,category:p.category||"Autres",price:Number(p.promo_price??p.sale_price)||0,oldPrice:Number(p.promo_price&&p.sale_price>p.promo_price?p.sale_price:0)||undefined,discount:p.promo_price&&p.sale_price>p.promo_price?`-${Math.round((1-p.promo_price/p.sale_price)*100)}%`:undefined,spriteX:0,image_url:p.image_url||undefined,stock:Number(p.stock)||0,real:true})));}).catch(()=>{}); return ()=>{active=false}; },[]);
+  useEffect(() => { let active=true; fetch("/api/commerce",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(!active||!Array.isArray(data.products)||!data.products.length)return;setShopProducts(data.products.map((p:any)=>({id:String(p.id),name:p.name,category:p.category||"Autres",price:Number(p.promo_price??p.sale_price)||0,oldPrice:Number(p.promo_price&&p.sale_price>p.promo_price?p.sale_price:0)||undefined,discount:p.promo_price&&p.sale_price>p.promo_price?`-${Math.round((1-p.promo_price/p.sale_price)*100)}%`:undefined,spriteX:0,image_url:p.image_url||undefined,stock:Number(p.stock)||0,color:p.color||"",size:p.size||"",real:true})));}).catch(()=>{}); return ()=>{active=false}; },[]);
 
   useEffect(() => {
     const previewMode = new URLSearchParams(window.location.search).has("phonePreview");
@@ -232,20 +262,31 @@ function Shop() {
                 <button onClick={() => { setCategory(""); setQuery(""); }}>Voir tout <ArrowRight size={15} /></button>
               </div>
               <div className="product-grid">
-                {visibleProducts.map((product) => (
-                  <article className="product-card" key={product.id}>
-                    <button className="product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw`, ...(product.image_url?{backgroundImage:`url("${product.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => addToCart(product.id)} aria-label={`Ajouter ${product.name} au panier`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
+                {displayProducts.map((product) => {
+                  const variants = product.variants || [];
+                  const selectedVariant = variants.length ? variants[hoveredProductId === product.id ? hoverVariantIndex % variants.length : 0] : product;
+                  return (
+                  <article className="product-card" key={product.id} style={{ position: "relative" }} onMouseEnter={() => { setHoveredProductId(product.id); setHoverVariantIndex(0); }} onMouseLeave={() => setHoveredProductId(null)}>
+                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...(selectedVariant.image_url?{backgroundImage:`url("${selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => addToCart(selectedVariant.id)} aria-label={`Ajouter ${product.name} au panier`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
                       {product.discount && <span className="discount">{product.discount}</span>}
                     </button>
+                    {hoveredProductId === product.id && variants.length > 1 && <div role="status" style={{ position: "absolute", zIndex: 20, top: 12, left: 12, right: 12, padding: 10, borderRadius: 12, background: "rgba(255,255,255,.97)", boxShadow: "0 10px 30px rgba(20,41,75,.2)", border: "1px solid #e7eaf0", pointerEvents: "auto" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        {selectedVariant.image_url && <img src={selectedVariant.image_url} alt={selectedVariant.color || product.name} style={{ width: 58, height: 70, objectFit: "cover", borderRadius: 8 }} />}
+                        <div style={{ minWidth: 0 }}><b style={{ display: "block", fontSize: 12, color: "#14294b" }}>{selectedVariant.color}</b><span style={{ display: "block", fontSize: 10, color: "#748094", marginTop: 4 }}>Disponible · {selectedVariant.stock} en stock</span><strong style={{ display: "block", fontSize: 12, marginTop: 5 }}>{money(selectedVariant.price)}</strong></div>
+                      </div>
+                      <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 9 }}>{variants.map((variant, index) => <button key={variant.id} type="button" title={variant.color} aria-label={"Voir la couleur " + variant.color} onClick={(event) => { event.stopPropagation(); setHoverVariantIndex(index); }} style={{ width: 19, height: 19, borderRadius: "50%", border: index === (hoverVariantIndex % variants.length) ? "2px solid #14294b" : "1px solid #cbd2dc", background: ({noir:"#171717",blanc:"#fff",rouge:"#c62828",bleu:"#2463a6",vert:"#28734d",beige:"#d9c6a5",rose:"#d98fa8",marron:"#795548",gris:"#9299a3"} as Record<string,string>)[variant.color?.trim().toLocaleLowerCase("fr") || ""] || "linear-gradient(135deg,#ddd,#888)", cursor: "pointer" }} />)}</div>
+                    </div>}
                     <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
-                    <button className="product-info" onClick={() => addToCart(product.id)}>
-                      <span className="product-name">{product.name}</span>
+                    <button className="product-info" onClick={() => addToCart(selectedVariant.id)}>
+                      <span className="product-name">{product.name}{selectedVariant.color ? " · " + selectedVariant.color : ""}</span>
                       <span className="price-row"><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</span>
                     </button>
                   </article>
-                ))}
+                  );
+                })}
               </div>
               {visibleProducts.length === 0 && <div className="empty-state">{shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
             </section>
