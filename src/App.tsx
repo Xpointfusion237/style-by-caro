@@ -247,7 +247,7 @@ function Shop() {
                   </article>
                 ))}
               </div>
-              {visibleProducts.length === 0 && <div className="empty-state">Aucun article ne correspond à cette sélection.</div>}
+              {visibleProducts.length === 0 && <div className="empty-state">{shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
             </section>
           </div>
         </div>
