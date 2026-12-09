@@ -194,7 +194,7 @@ function Shop() {
           <span><ShieldCheck size={21} /> Paiement sécurisé</span>
         </div>
         <div className="topbar-right">
-          <div className="socials"><Facebook /><Instagram /><span className="tiktok">♪</span><Youtube /></div>
+          
           <span className="top-slogan">Mode&nbsp; • &nbsp;Élégance&nbsp; • &nbsp;Confiance</span><span className="top-phones"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></span>
         </div>
       </div>
@@ -226,7 +226,7 @@ function Shop() {
         <a href="#livraison"><Truck size={21} /><span>Livraison</span></a>
         <a href="#contact">☎ <span>Contact</span></a>
         <a href="/live" className="live-nav">● <span>LIVE</span></a>
-        <a className="whatsapp" href="https://wa.me/?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">◉ <span>Commander sur WhatsApp</span></a>
+        <a className="whatsapp" href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">◉ <span>Commander sur WhatsApp</span></a>
       </nav>
 
       {mobileMenu && <nav className="mobile-menu">
@@ -235,7 +235,7 @@ function Shop() {
         <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>Promotions</button>
         <button onClick={() => openPanel("account")}>Mon compte</button>
         <a href="/live">Style By Caro LIVE</a>
-        <a href="https://wa.me/?text=Bonjour%20Style%20By%20Caro" target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
+        <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
       </nav>}
 
       <main id="accueil">
@@ -322,7 +322,7 @@ function Shop() {
         </a>
       </main>
 
-      <footer className="site-footer" id="contact"><div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div><p>Vente en gros et détails · Tee-shirts, polos, sacs, gaines amincissantes et divers</p><div className="footer-contacts"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></div><div className="footer-social">Facebook : <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">Style By Caro</a></div><small>© {new Date().getFullYear()} Style By Caro. Tous droits réservés.</small></footer>\n\n      <footer className="mobile-bottom">
+      <footer className="site-footer" id="contact"><div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div><div className="footer-info-grid"><section id="apropos"><h3>À propos</h3><p>Style By Caro propose la vente en gros et au détail de vêtements et accessoires : tee-shirts, polos, sacs, gaines amincissantes et divers.</p></section><section id="livraison"><h3>Livraison</h3><p>Livraison annoncée partout en Côte d’Ivoire. Pour connaître les modalités et confirmer votre zone, contactez directement la boutique.</p></section></div><div className="footer-contacts"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></div><div className="footer-social">Facebook : </div><small>© {new Date().getFullYear()} Style By Caro. Tous droits réservés.</small></footer>\n\n      <footer className="mobile-bottom">
         <button onClick={() => scrollTo("accueil")}><span>⌂</span>Accueil</button>
         <button onClick={() => scrollTo("collections")}><span>▦</span>Catégories</button>
         <button onClick={() => openPanel("cart")}><span>♧</span>Panier <i>{cart.length}</i></button>
