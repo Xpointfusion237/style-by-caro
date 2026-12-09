@@ -37,7 +37,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   crypto.getRandomValues(salt);
   let binary = "";
   for (const byte of salt) binary += String.fromCharCode(byte);
-  const saltEncoded = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  const saltEncoded = btoa(binary);
   const passwordHash = await derivePassword(password, salt);
   try {
     await supabaseInsert(env, "admin_users", { email, full_name: "", role: "developer", shop_id: null, permissions: {}, is_active: true, created_by: null, password_hash: passwordHash, password_salt: saltEncoded });
