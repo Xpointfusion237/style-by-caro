@@ -21,7 +21,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     : null;
 
   let valid = false;
-  if (admin && password.length <= 128) {
+  if (admin && admin.is_active !== false && password.length <= 128) {
     const candidate = await derivePassword(password, fromBase64Url(admin.password_salt));
     valid = constantTimeEqual(candidate, admin.password_hash);
   }
