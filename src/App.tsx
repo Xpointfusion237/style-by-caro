@@ -20,6 +20,7 @@ type Product = {
   image_url?: string;
   stock?: number;
   real?: boolean;
+  images?: string[];
   color?: string;
   size?: string;
   variants?: Product[];
@@ -106,7 +107,7 @@ function Shop() {
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
   const campaign = campaignImages[campaignIndex];
 
-  useEffect(() => { let active=true; fetch("/api/commerce",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(!active||!Array.isArray(data.products)||!data.products.length)return;setShopProducts(data.products.map((p:any)=>({id:String(p.id),name:p.name,category:p.category||"Autres",price:Number(p.promo_price??p.sale_price)||0,oldPrice:Number(p.promo_price&&p.sale_price>p.promo_price?p.sale_price:0)||undefined,discount:p.promo_price&&p.sale_price>p.promo_price?`-${Math.round((1-p.promo_price/p.sale_price)*100)}%`:undefined,spriteX:0,image_url:p.image_url||undefined,stock:Number(p.stock)||0,color:p.color||"",size:p.size||"",real:true})));}).catch(()=>{}); return ()=>{active=false}; },[]);
+  useEffect(() => { let active=true; fetch("/api/commerce",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(!active||!Array.isArray(data.products)||!data.products.length)return;setShopProducts(data.products.map((p:any)=>({id:String(p.id),name:p.name,category:p.category||"Autres",price:Number(p.promo_price??p.sale_price)||0,oldPrice:Number(p.promo_price&&p.sale_price>p.promo_price?p.sale_price:0)||undefined,discount:p.promo_price&&p.sale_price>p.promo_price?`-${Math.round((1-p.promo_price/p.sale_price)*100)}%`:undefined,spriteX:0,image_url:p.image_url||undefined,images:Array.isArray(p.images)?p.images:[],stock:Number(p.stock)||0,color:p.color||"",size:p.size||"",real:true})));}).catch(()=>{}); return ()=>{active=false}; },[]);
 
   useEffect(() => {
     const previewMode = new URLSearchParams(window.location.search).has("phonePreview");
