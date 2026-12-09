@@ -45,13 +45,26 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    const paymentMap=new Map<string,number>();paid.forEach((x:any)=>paymentMap.set(x.payment_method||"Autre",(paymentMap.get(x.payment_method||"Autre")||0)+num(x.total)));
    const topMap=new Map<string,{product_name:string;quantity:number;revenue:number}>();
    monthInvoices.forEach((invoice:any)=>invoiceItems.filter((it:any)=>it.invoice_id===invoice.id).forEach((it:any)=>{const k=it.product_name;const v=topMap.get(k)||{product_name:k,quantity:0,revenue:0};v.quantity+=num(it.quantity);v.revenue+=num(it.line_total);topMap.set(k,v)}));
+   const employee=identity?.role==="employee";
+   const can=(key:string)=>!employee || identity?.permissions?.[key]===true;
+   const showProducts=can("products")||can("stock")||can("pos")||can("orders");
+   const showInvoices=can("invoices")||can("pos")||can("reports");
+   const showCustomers=can("customers")||can("pos")||can("loyalty");
+   const showFinance=can("finance")||can("reports");
    return json({
-    products,invoices:invoiceRows,orders:orderRows,expenses,movements:movementRows,customers,live,
-    loyalty_transactions:loyaltyRows,sales_by_day:salesByDay,
-    payment_summary:Array.from(paymentMap,([name,value])=>({name,value})).sort((a,b)=>b.value-a.value),
-    top_products:Array.from(topMap.values()).sort((a,b)=>b.revenue-a.revenue).slice(0,10),
-    month_summary:{revenue:sum(monthInvoices,"total"),invoice_count:monthInvoices.length,expenses:sum(monthExpenses,"amount"),gross_profit:gross(monthInvoices)},
-    summary:{revenue:sum(todayInvoices,"total"),invoice_count:todayInvoices.length,expenses:sum(expenses.filter((x:any)=>String(x.created_at||"").slice(0,10)===today),"amount"),gross_profit:gross(todayInvoices)}
+    products:showProducts?products:[],
+    invoices:showInvoices?invoiceRows:[],
+    orders:can("orders")?orderRows:[],
+    expenses:can("finance")?expenses:[],
+    movements:can("stock")?movementRows:[],
+    customers:showCustomers?customers:[],
+    live:can("live")?live:[],
+    loyalty_transactions:can("loyalty")?loyaltyRows:[],
+    sales_by_day:can("reports")?salesByDay:[],
+    payment_summary:can("reports")?Array.from(paymentMap,([name,value])=>({name,value})).sort((a,b)=>b.value-a.value):[],
+    top_products:can("reports")?Array.from(topMap.values()).sort((a,b)=>b.revenue-a.revenue).slice(0,10):[],
+    month_summary:showFinance?{revenue:sum(monthInvoices,"total"),invoice_count:monthInvoices.length,expenses:sum(monthExpenses,"amount"),gross_profit:gross(monthInvoices)}:{revenue:0,invoice_count:0,expenses:0,gross_profit:0},
+    summary:showFinance?{revenue:sum(todayInvoices,"total"),invoice_count:todayInvoices.length,expenses:sum(expenses.filter((x:any)=>String(x.created_at||"").slice(0,10)===today),"amount"),gross_profit:gross(todayInvoices)}:{revenue:0,invoice_count:0,expenses:0,gross_profit:0}
    });
   }catch(e){return json({error:"Lecture Supabase impossible.",detail:String(e)},500)}
  }
