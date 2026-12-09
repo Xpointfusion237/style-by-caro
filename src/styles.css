@@ -679,3 +679,55 @@ body.phone-preview-mode .section-heading {
   .promo-panel { display:none; }
   .products-section { width:100%; }
 }
+
+/* Adaptation tablette : navigation lisible et contenu non recouvert */
+@media (min-width:761px) and (max-width:1100px) {
+  .desktop-nav {
+    justify-content:flex-start;
+    gap:3px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:none;
+  }
+  .desktop-nav::-webkit-scrollbar { display:none; }
+  .desktop-nav > a,
+  .desktop-nav > button {
+    flex:0 0 auto;
+    gap:7px;
+    padding:0 11px;
+    font-size:12px;
+  }
+  .desktop-nav .active { min-width:auto; }
+  .desktop-nav .whatsapp { min-width:auto; padding:0 14px; }
+  .main-header {
+    grid-template-columns:minmax(175px,1fr) minmax(210px,1fr) auto;
+    gap:10px;
+    padding:0 2%;
+  }
+  .brand-lockup { gap:8px; }
+  .brand-monogram { width:44px; height:44px; font-size:19px; }
+  .brand-script { font-size:clamp(22px,2.6cqw,30px); }
+  .header-actions button { min-width:72px; padding:0 7px; font-size:11px; }
+  .header-actions button > svg { width:22px; height:22px; }
+  .device-promo,
+  .qr-download { display:none!important; }
+  .shop-layout { grid-template-columns:minmax(0,1fr); }
+  .promo-panel { display:none; }
+  .products-section { width:100%; }
+  .section-heading { padding-right:0; }
+  .product-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+
+/* Sur téléphone, le QR fixe ne doit pas masquer les articles ni les commandes */
+@media (max-width:760px) {
+  .qr-download { display:none!important; }
+  .campaign-overlay { align-items:center; text-align:center; }
+  .campaign-overlay h1 { max-width:100%; }
+  .side-panel {
+    min-height:0;
+    padding-top:max(16px,env(safe-area-inset-top));
+    padding-bottom:max(16px,env(safe-area-inset-bottom));
+  }
+  .panel-list { min-height:0; flex:1 1 auto; }
+  .cart-total { flex:0 0 auto; max-height:58vh; overflow-y:auto; }
+}
