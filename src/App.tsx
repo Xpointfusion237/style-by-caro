@@ -321,7 +321,8 @@ function Shop() {
 }
 
 function App() {
-  return (window.location.pathname === "/admin" || window.location.pathname === "/admin/") ? <Admin /> : (window.location.pathname === "/live" || window.location.pathname === "/live/") ? <LivePage /> : <Shop />;
+  const emailVerificationReturn = window.location.hash.includes("access_token=");
+  return (window.location.pathname === "/admin" || window.location.pathname === "/admin/" || emailVerificationReturn) ? <Admin /> : (window.location.pathname === "/live" || window.location.pathname === "/live/") ? <LivePage /> : <Shop />;
 }
 
 export default App;
