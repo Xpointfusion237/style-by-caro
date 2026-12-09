@@ -40,7 +40,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
   const saltEncoded = btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
   const passwordHash = await derivePassword(password, salt);
   try {
-    await supabaseInsert(env, "admin_users", { email, password_hash: passwordHash, password_salt: saltEncoded });
+    await supabaseInsert(env, "admin_users", { email, full_name: "", role: "developer", shop_id: null, permissions: {}, is_active: true, created_by: null, password_hash: passwordHash, password_salt: saltEncoded });
   } catch {
     return json({ error: "L'initialisation a déjà été effectuée ou n'a pas pu être enregistrée." }, 409);
   }
