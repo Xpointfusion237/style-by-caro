@@ -24,7 +24,10 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  try{
   const identity=await currentAdminIdentity(request,env),admin=identity?.email||null;
   const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc":"select=id,name,category,sale_price,promo_price,stock,image_url,color,size&active=eq.true&order=name.asc");
-  if(!admin)return json({products});
+  const galleryRows=await supabaseSelect<any>(env,"product_images","select=product_id,image_url,is_primary,sort_order&order=sort_order.asc");
+  const galleryByProduct=new Map<string,string[]>();galleryRows.forEach((row:any)=>galleryByProduct.set(row.product_id,[...(galleryByProduct.get(row.product_id)||[]),row.image_url]));
+  const productsWithImages=products.map((product:any)=>({...product,images:[...new Set([product.image_url,...(galleryByProduct.get(product.id)||[])].filter(Boolean))]}));
+  if(!admin)return json({products:productsWithImages});
   const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems]=await Promise.all([
    supabaseSelect<any>(env,"invoices","select=*&order=created_at.desc&limit=100"),
    supabaseSelect<any>(env,"invoice_items","select=*&order=created_at.asc"),
@@ -59,7 +62,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const showCustomers=can("customers")||can("pos")||can("loyalty");
   const showFinance=can("finance")||can("reports");
   return json({
-   products:showProducts?products:[],invoices:showInvoices?invoiceRows:[],orders:can("orders")?orderRows:[],
+   products:showProducts?productsWithImages:[],invoices:showInvoices?invoiceRows:[],orders:can("orders")?orderRows:[],
    expenses:can("finance")?expenses:[],movements:can("stock")?movementRows:[],customers:showCustomers?customers:[],
    live:can("live")?live:[],loyalty_transactions:can("loyalty")?loyaltyRows:[],
    sales_by_day:can("reports")?salesByDay:[],
@@ -95,7 +98,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const exists=await supabaseSelect<any>(env,"products","select=id&id="+eq(productId)+"&limit=1");
    if(exists.length)await supabaseUpdate(env,"products","id="+eq(productId),values);
    else await supabaseInsert(env,"products",{id:productId,...values,stock:0,active:true});
-   return json({success:true,id:productId});
+   const galleryUrls=Array.isArray(b.gallery_images)?(b.gallery_images as unknown[]).filter((value):value is string=>typeof value==="string").map(value=>value.trim()).filter(Boolean).filter((value,index,all)=>all.indexOf(value)===index).slice(0,8):[];
+   const finalGallery=[values.image_url,...galleryUrls].filter((value,index,all)=>Boolean(value)&&all.indexOf(value)===index).slice(0,8);
+   await supabaseDelete(env,"product_images","product_id="+eq(productId));
+   if(finalGallery.length)await supabaseInsert(env,"product_images",finalGallery.map((image_url,index)=>({id:id(),product_id:productId,image_url,is_primary:index===0,sort_order:index})));
+   return json({success:true,id:productId,images:finalGallery.length});
   }
 
   if(action==="stock"){
