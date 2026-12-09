@@ -13,11 +13,11 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
 
   const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body.password === "string" ? body.password : "";
-  const admin = email === env.ADMIN_EMAIL.toLowerCase()
+  const admin = email
     ? (supabaseConfigured(env)
-      ? (await supabaseSelect<{ email: string; password_hash: string; password_salt: string }>(env, "admin_users", "select=email,password_hash,password_salt&email=eq." + encodeURIComponent(email) + "&limit=1"))[0] || null
-      : await env.AUTH_DB.prepare("SELECT email, password_hash, password_salt FROM admin_users WHERE email = ? LIMIT 1")
-          .bind(email).first<{ email: string; password_hash: string; password_salt: string }>())
+      ? (await supabaseSelect<{ email: string; password_hash: string; password_salt: string; is_active?: boolean }>(env, "admin_users", "select=email,password_hash,password_salt,is_active&email=eq." + encodeURIComponent(email) + "&is_active=eq.true&limit=1"))[0] || null
+      : await env.AUTH_DB.prepare("SELECT email, password_hash, password_salt, is_active FROM admin_users WHERE email = ? AND is_active = 1 LIMIT 1")
+          .bind(email).first<{ email: string; password_hash: string; password_salt: string; is_active: number }>())
     : null;
 
   let valid = false;
