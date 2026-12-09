@@ -112,7 +112,9 @@ export function getCookie(request: Request, name: string) {
   const item = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
   return item ? item.slice(name.length + 1) : null;
 }
-export type AdminIdentity = { email: string; full_name: string; role: "developer" | "admin" | "employee"; shop_id: string | null; permissions: Record<string, boolean>; is_active: boolean };\n\nexport async function currentAdmin(request: Request, env: Env) {
+export type AdminIdentity = { email: string; full_name: string; role: "developer" | "admin" | "employee"; shop_id: string | null; permissions: Record<string, boolean>; is_active: boolean };
+
+export async function currentAdmin(request: Request, env: Env) {
   const token = getCookie(request, "admin_session");
   if (!token) return null;
   const tokenHash = await sha256(token);
