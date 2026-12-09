@@ -1,6 +1,7 @@
 import { SUPABASE_URL, supabaseConfigured, supabaseInsert, supabaseSelect } from "../_supabase";
-import { Env, clientHash, derivePassword, isRateLimited, json, originAllowed, readBody, recordAttempt } from "./_auth";
+import { Env, clientHash, isRateLimited, json, originAllowed, readBody, recordAttempt } from "./_auth";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_wCJkSrfrSoBu87r6DmxbNw_i4-U8Wcx";
+const encoder = new TextEncoder();
 
 async function noAdminExists(env: Env) {
   const existing = (await supabaseSelect<{email:string}>(env, "admin_users", "select=email&limit=1"))[0] || null;
@@ -62,13 +63,22 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
       await recordAttempt(env, ipHash, false);
       return json({ error: "L'adresse e-mail n'a pas été vérifiée ou ne correspond pas au compte développeur." }, 403);
     }
-    stage = "calcul du mot de passe sécurisé";
+    stage = "génération du sel cryptographique";
     const salt = new Uint8Array(16);
     crypto.getRandomValues(salt);
     let binary = "";
     for (const byte of salt) binary += String.fromCharCode(byte);
     const saltEncoded = btoa(binary);
-    const passwordHash = await derivePassword(password, salt);
+
+    stage = "importation de la clé PBKDF2";
+    const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+    stage = "dérivation PBKDF2-SHA-256";
+    const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, material, 256);
+    stage = "encodage du résultat cryptographique";
+    let hashBinary = "";
+    for (const byte of new Uint8Array(bits)) hashBinary += String.fromCharCode(byte);
+    const passwordHash = btoa(hashBinary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+
     stage = "enregistrement du compte développeur";
     await supabaseInsert(env, "admin_users", {
       email, full_name: "", role: "developer", shop_id: null, permissions: {},
