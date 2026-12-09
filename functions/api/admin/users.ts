@@ -74,7 +74,7 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     const existing = (await supabaseSelect(env, "admin_users", "select=email&email=eq." + encodeURIComponent(email) + "&limit=1"))[0];
     if (existing) return json({ error: "Cette adresse e-mail possède déjà un accès." }, 409);
     const salt = makeSalt();
-    const passwordHash = await derivePassword(password, Uint8Array.from(atob(salt.replace(/-/g, "+").replace(/_/g, "/") + "=="), c => c.charCodeAt(0)));
+    const passwordHash = await derivePassword(password, Uint8Array.from(atob(salt), c => c.charCodeAt(0)));
     await supabaseInsert(env, "admin_users", {
       email, full_name: fullName, role, shop_id: null, permissions, is_active: true,
       created_by: actor.email, password_hash: passwordHash, password_salt: salt,
