@@ -118,7 +118,7 @@ export const onRequestPatch = async ({ request, env }: { request: Request; env: 
     if (typeof body.password === "string" && body.password.length) {
       if (body.password.length < 10 || body.password.length > 128) return json({ error: "Le nouveau mot de passe doit contenir entre 10 et 128 caractères." }, 400);
       const salt = makeSalt();
-      const saltBytes = Uint8Array.from(atob(salt.replace(/-/g, "+").replace(/_/g, "/") + "=="), c => c.charCodeAt(0));
+      const saltBytes = Uint8Array.from(atob(salt), c => c.charCodeAt(0));
       values.password_salt = salt;
       values.password_hash = await derivePassword(body.password, saltBytes);
       actions.push("account.password_reset");
