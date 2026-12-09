@@ -34,13 +34,6 @@ const categories = [
   { name: "Promotions", x: 1112 },
 ];
 
-const demoProducts: Product[] = [
-  { id: "demo-1", name: "Robe élégante midi", category: "Robes", price: 25000, oldPrice: 31000, discount: "-20%", spriteX: 464 },
-  { id: "demo-2", name: "Ensemble chic", category: "Ensembles", price: 28000, oldPrice: 33000, discount: "-15%", spriteX: 658 },
-  { id: "demo-3", name: "Pantalon taille haute", category: "Pantalons", price: 20000, spriteX: 854 },
-  { id: "demo-4", name: "Robe portefeuille", category: "Robes", price: 27000, oldPrice: 30000, discount: "-10%", spriteX: 1044 },
-];
-
 const campaignImages = Object.entries(import.meta.glob<string>(
   "../photo/hero pour campgne/*.{webp,jpg,jpeg,png}",
   { eager: true, query: "?url", import: "default" }
@@ -54,7 +47,7 @@ function Shop() {
   const [category, setCategory] = useState("");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [cart, setCart] = useState<string[]>([]);
-  const [shopProducts, setShopProducts] = useState<Product[]>(demoProducts);
+  const [shopProducts, setShopProducts] = useState<Product[]>([]);
   const [orderForm, setOrderForm] = useState({name:"",phone:"",email:"",zone:"",address:"",notes:""});
   const [orderSending,setOrderSending] = useState(false);
   const [trackingForm,setTrackingForm]=useState({order_number:"",phone:""});
@@ -257,7 +250,6 @@ function Shop() {
               {visibleProducts.length === 0 && <div className="empty-state">Aucun article ne correspond à cette sélection.</div>}
             </section>
           </div>
-          <p className="demo-note">Catalogue de présentation — les produits, prix et stocks définitifs seront renseignés dans l’administration de la boutique.</p>
         </div>
         <div className="device-promo" aria-label="Mockup interactif du site Style By Caro sur smartphone">
           <div className="phone-shell">
