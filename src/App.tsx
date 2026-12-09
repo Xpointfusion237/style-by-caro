@@ -191,7 +191,7 @@ function Shop() {
         <div className="topbar-left">
           <span><MapPin size={18} fill="white" /> Bouaké, Côte d’Ivoire</span>
           <span><Truck size={21} /> Livraison partout en CI</span>
-          <span><ShieldCheck size={21} /> Suivi des commandes</span>
+          <span><ShieldCheck size={21} /> Paiement sécurisé</span>
         </div>
         <div className="topbar-right">
           
