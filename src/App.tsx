@@ -55,6 +55,9 @@ function Shop() {
   const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const [hoverVariantIndex, setHoverVariantIndex] = useState(0);
   const [hoverGalleryIndex, setHoverGalleryIndex] = useState(0);
+  const [detailProductId, setDetailProductId] = useState<string | null>(null);
+  const [detailVariantIndex, setDetailVariantIndex] = useState(0);
+  const [detailImageIndex, setDetailImageIndex] = useState(0);
   const [orderForm, setOrderForm] = useState({name:"",phone:"",email:"",zone:"",address:"",notes:""});
   const [orderSending,setOrderSending] = useState(false);
   const [trackingForm,setTrackingForm]=useState({order_number:"",phone:""});
@@ -157,6 +160,8 @@ function Shop() {
     setFavorites((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
     notify(exists ? "Article retiré des favoris" : "Article ajouté aux favoris");
   };
+
+  const openProductDetails = (product: Product) => { setDetailProductId(product.id); setDetailVariantIndex(0); setDetailImageIndex(0); };
 
   const addToCart = (id: string) => {
     const product=shopProducts.find(p=>p.id===id); if(!product)return;
@@ -269,7 +274,7 @@ function Shop() {
                   const selectedVariant = variants.length ? variants[hoveredProductId === product.id ? hoverVariantIndex % variants.length : 0] : product;
                   return (
                   <article className="product-card" key={product.id} style={{ position: "relative" }} onMouseEnter={() => { setHoveredProductId(product.id); setHoverVariantIndex(0); setHoverGalleryIndex(0); }} onMouseLeave={() => setHoveredProductId(null)}>
-                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...((selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url)?{backgroundImage:`url("${selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => addToCart(selectedVariant.id)} aria-label={`Ajouter ${product.name} au panier`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
+                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...((selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url)?{backgroundImage:`url("${selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => openProductDetails(product)} aria-label={`Voir les détails de ${product.name}`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
                       {product.discount && <span className="discount">{product.discount}</span>}
                     </button>
                     {hoveredProductId === product.id && variants.length > 1 && <div role="status" style={{ position: "absolute", zIndex: 20, top: 12, left: 12, right: 12, padding: 10, borderRadius: 12, background: "rgba(255,255,255,.97)", boxShadow: "0 10px 30px rgba(20,41,75,.2)", border: "1px solid #e7eaf0", pointerEvents: "auto" }}>
@@ -283,7 +288,7 @@ function Shop() {
                     <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
-                    <button className="product-info" onClick={() => addToCart(selectedVariant.id)}>
+                    <button className="product-info" onClick={() => openProductDetails(product)}>
                       <span className="product-name">{product.name}{selectedVariant.color ? " · " + selectedVariant.color : ""}</span>
                       <span className="price-row"><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</span>
                     </button>
@@ -351,6 +356,33 @@ function Shop() {
         </aside>
       </div>}
 
+      {detailProductId && (() => {
+        const base = shopProducts.find((item) => item.id === detailProductId);
+        if (!base) return null;
+        const detailVariants = base.variants || [base];
+        const detailProduct = detailVariants[Math.min(detailVariantIndex, detailVariants.length - 1)];
+        const detailImages = detailProduct.images?.length ? detailProduct.images : detailProduct.image_url ? [detailProduct.image_url] : [];
+        const detailImage = detailImages[Math.min(detailImageIndex, Math.max(0, detailImages.length - 1))];
+        return <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailProductId(null); }} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(12,20,34,.72)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}}>
+          <section role="dialog" aria-modal="true" aria-label={"Détails de "+base.name} style={{position:"relative",width:"min(920px,100%)",maxHeight:"min(92vh,900px)",overflowY:"auto",background:"#fff",borderRadius:18,display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,300px),1fr))",gap:24,padding:22,color:"#172033"}}>
+            <button type="button" onClick={() => setDetailProductId(null)} aria-label="Fermer les détails" style={{position:"absolute",right:12,top:12,zIndex:2,width:42,height:42,border:0,borderRadius:"50%",background:"#f1f3f6",cursor:"pointer",fontSize:24}}>×</button>
+            <div style={{minWidth:0}}>
+              <div style={{height:420,maxHeight:"55vh",borderRadius:12,background:"#f5f6f8",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>{detailImage ? <img src={detailImage} alt={detailProduct.name} style={{width:"100%",height:"100%",objectFit:"contain"}}/> : <span style={{color:"#7a8493"}}>Photo non disponible</span>}</div>
+              {detailImages.length>1 && <div style={{display:"flex",gap:8,overflowX:"auto",paddingTop:10}}>{detailImages.map((url,index)=><button key={url} type="button" onClick={()=>setDetailImageIndex(index)} aria-label={"Afficher la photo "+(index+1)} aria-pressed={detailImageIndex===index} style={{padding:2,border:detailImageIndex===index?"2px solid #14294b":"1px solid #d9dee7",borderRadius:8,background:"#fff",flex:"0 0 66px",height:78,cursor:"pointer"}}><img src={url} alt="" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:5}}/></button>)}</div>}
+            </div>
+            <div style={{padding:"28px 4px 8px",display:"flex",flexDirection:"column",gap:15,minWidth:0}}>
+              <small style={{color:"#748094",textTransform:"uppercase",letterSpacing:1}}>{detailProduct.category}</small>
+              <h2 style={{fontSize:26,lineHeight:1.2,margin:0}}>{detailProduct.name}</h2>
+              <div style={{display:"flex",alignItems:"baseline",gap:12,flexWrap:"wrap"}}><strong style={{fontSize:24,color:"#14294b"}}>{money(detailProduct.price)}</strong>{detailProduct.oldPrice&&<del style={{color:"#8993a3"}}>{money(detailProduct.oldPrice)}</del>}{detailProduct.discount&&<span style={{background:"#fff0ed",color:"#b43c2d",padding:"4px 8px",borderRadius:6,fontSize:12}}>{detailProduct.discount}</span>}</div>
+              {detailVariants.length>1&&<div><b style={{display:"block",marginBottom:9,fontSize:14}}>Couleur : {detailProduct.color||"Non précisée"}</b><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{detailVariants.map((variant,index)=><button key={variant.id} type="button" onClick={()=>{setDetailVariantIndex(index);setDetailImageIndex(0);}} aria-pressed={detailVariantIndex===index} style={{border:detailVariantIndex===index?"2px solid #14294b":"1px solid #d8dee8",borderRadius:20,padding:"8px 13px",background:detailVariantIndex===index?"#edf2f8":"#fff",cursor:"pointer",fontSize:13}}>{variant.color||"Variante "+(index+1)}</button>)}</div></div>}
+              {detailProduct.size&&<p style={{margin:0,fontSize:14}}>Taille : <b>{detailProduct.size}</b></p>}
+              <p style={{margin:0,fontSize:14,color:Number(detailProduct.stock)>0?"#237347":"#b43c2d"}}>{Number(detailProduct.stock)>0?"Disponible · "+detailProduct.stock+" en stock":"Rupture de stock"}</p>
+              <div style={{marginTop:"auto",display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" disabled={!detailProduct.real||Number(detailProduct.stock)<=0} onClick={()=>{addToCart(detailProduct.id);setDetailProductId(null);}} style={{minHeight:48,padding:"0 22px",border:0,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",opacity:(!detailProduct.real||Number(detailProduct.stock)<=0)?0.5:1}}>Ajouter au panier</button><button type="button" onClick={()=>toggleFavorite(detailProduct.id)} style={{minHeight:48,padding:"0 16px",border:"1px solid #d9dee7",borderRadius:9,background:"#fff",color:"#14294b",cursor:"pointer"}}>♡ Favoris</button></div>
+              <small style={{color:"#788396",lineHeight:1.5}}>Les disponibilités affichées correspondent au stock enregistré par la boutique.</small>
+            </div>
+          </section>
+        </div>;
+      })()}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
