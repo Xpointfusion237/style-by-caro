@@ -659,3 +659,23 @@ body.phone-preview-mode .section-heading {
 .footer-info-grid p { max-width:none; margin:0; color:#e5e8ef; font-size:13px; line-height:1.65; }
 @media (max-width:760px) { .footer-info-grid { grid-template-columns:1fr; gap:18px; } }
 @media (min-width:1800px) { .product-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(12px,.8cqw,22px); } }
+
+
+/* Occupation réelle de la largeur disponible sur les grands écrans */
+.content-area { width:100%; }
+.categories { width:100%; padding-right:4.1%; }
+.shop-layout { width:100%; grid-template-columns:minmax(240px,27.5%) minmax(0,1fr); }
+.products-section { width:100%; min-width:0; }
+.product-grid { width:100%; }
+@media (min-width:1500px) {
+  .categories { gap:clamp(10px,.7cqw,18px); }
+  .product-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:clamp(12px,.8cqw,22px); }
+}
+@media (min-width:2100px) {
+  .product-grid { grid-template-columns:repeat(6,minmax(0,1fr)); }
+}
+@media (max-width:1000px) {
+  .shop-layout { grid-template-columns:minmax(0,1fr); }
+  .promo-panel { display:none; }
+  .products-section { width:100%; }
+}
