@@ -112,7 +112,7 @@ export function getCookie(request: Request, name: string) {
   const item = cookie.split(";").map(part => part.trim()).find(part => part.startsWith(name + "="));
   return item ? item.slice(name.length + 1) : null;
 }
-export async function currentAdmin(request: Request, env: Env) {
+export type AdminIdentity = { email: string; full_name: string; role: "developer" | "admin" | "employee"; shop_id: string | null; permissions: Record<string, boolean>; is_active: boolean };\n\nexport async function currentAdmin(request: Request, env: Env) {
   const token = getCookie(request, "admin_session");
   if (!token) return null;
   const tokenHash = await sha256(token);
@@ -137,4 +137,12 @@ export async function createSession(env: Env, email: string) {
     "INSERT INTO admin_sessions (token_hash, email, expires_at, created_at) VALUES (?, ?, ?, ?)",
   ).bind(await sha256(token), email, now + SESSION_SECONDS, now).run();
   return token;
+}
+
+export async function currentAdminIdentity(request: Request, env: Env): Promise<AdminIdentity | null> {
+  const email = await currentAdmin(request, env);
+  if (!email || !supabaseConfigured(env)) return null;
+  const rows = await supabaseSelect<AdminIdentity>(env, "admin_users",
+    "select=email,full_name,role,shop_id,permissions,is_active&email=eq." + encodeURIComponent(email) + "&is_active=eq.true&limit=1");
+  return rows[0] || null;
 }
