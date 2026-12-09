@@ -1,4 +1,4 @@
-import { currentAdmin, Env as AdminEnv, originAllowed } from "./admin/_auth";
+import { currentAdminIdentity, Env as AdminEnv, originAllowed } from "./admin/_auth";
 import { supabaseConfigured, supabaseSelect, SupabaseEnv } from "./_supabase";
 interface Statement { bind(...values: (string | number | null)[]): Statement; first<T = Record<string, unknown>>(): Promise<T | null>; all<T = Record<string, unknown>>(): Promise<{ results: T[] }>; run(): Promise<{ success: boolean; meta?: { changes?: number } }> }
 interface DB { prepare(sql: string): Statement; batch<T = unknown>(statements: Statement[]): Promise<T[]> }
@@ -10,7 +10,8 @@ const num=(v:unknown)=>Number.isFinite(Number(v))?Number(v):0;
 async function bodyOf(req:Request){try{return await req.json() as Record<string,unknown>}catch{return null}}
 export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  if(supabaseConfigured(env) && env.SUPABASE_COMMERCE_ENABLED === "true"){
-  const admin=await currentAdmin(request,env as unknown as AdminEnv);
+  const identity=await currentAdminIdentity(request,env as unknown as AdminEnv);
+  const admin=identity?.email || null;
   try{
    const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc":"select=id,name,category,sale_price,promo_price,stock,image_url&active=eq.true&order=name.asc");
    if(!admin)return json({products});
@@ -84,14 +85,41 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const margin=await env.AUTH_DB.prepare("SELECT COALESCE(SUM(ii.line_total-(ii.unit_cost*ii.quantity)),0) AS gross_profit FROM invoice_items ii JOIN invoices i ON i.id=ii.invoice_id WHERE i.status='paid' AND date(i.created_at)=date('now','localtime')").first();
   const invoicesWithItems=invoices.results.map((invoice:any)=>({...invoice,items:items.results.filter((item:any)=>item.invoice_id===invoice.id)}));
   const ordersWithItems=orders.results.map((order:any)=>({...order,items:orderItems.results.filter((item:any)=>item.order_id===order.id)}));
-  return json({products:products.results,invoices:invoicesWithItems,orders:ordersWithItems,expenses:expenses.results,movements:movements.results,customers:customers.results,live:live.results,loyalty_transactions:loyalty.results,sales_by_day:salesByDay.results,payment_summary:paymentSummary.results,top_products:topProducts.results,month_summary:{...(monthSummary||{revenue:0,invoice_count:0}),expenses:num(monthExpenses?.expenses),gross_profit:num(monthGrossProfit?.gross_profit)},summary:{...totals,...cost,...margin}});
+  const employee=identity?.role==="employee";
+  const can=(key:string)=>!employee || identity?.permissions?.[key]===true;
+  const showProducts=can("products")||can("stock")||can("pos")||can("orders");
+  const showInvoices=can("invoices")||can("pos")||can("reports");
+  const showCustomers=can("customers")||can("pos")||can("loyalty");
+  const showFinance=can("finance")||can("reports");
+  return json({
+   products:showProducts?products.results:[],
+   invoices:showInvoices?invoicesWithItems:[],
+   orders:can("orders")?ordersWithItems:[],
+   expenses:can("finance")?expenses.results:[],
+   movements:can("stock")?movements.results:[],
+   customers:showCustomers?customers.results:[],
+   live:can("live")?live.results:[],
+   loyalty_transactions:can("loyalty")?loyalty.results:[],
+   sales_by_day:can("reports")?salesByDay.results:[],
+   payment_summary:can("reports")?paymentSummary.results:[],
+   top_products:can("reports")?topProducts.results:[],
+   month_summary:showFinance?{...(monthSummary||{revenue:0,invoice_count:0}),expenses:num(monthExpenses?.expenses),gross_profit:num(monthGrossProfit?.gross_profit)}:{revenue:0,invoice_count:0,expenses:0,gross_profit:0},
+   summary:showFinance?{...totals,...cost,...margin}:{revenue:0,invoice_count:0,expenses:0,gross_profit:0}
+  });
  }catch(e){return json({error:"Lecture des données impossible.",detail:String(e)},500)}
 };
 export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  const b=await bodyOf(request); if(!b)return json({error:"Données invalides."},400);
  if(!originAllowed(request))return json({error:"Origine de requête refusée."},403);
  const action=text(b.action,40);
- if(action!=="create_order" && !await currentAdmin(request,env as unknown as AdminEnv))return json({error:"Authentification administrateur requise."},401);
+ if(action!=="create_order"){
+  const actor=await currentAdminIdentity(request,env as unknown as AdminEnv);
+  if(!actor)return json({error:"Authentification administrateur requise."},401);
+  const requiredPermission:Record<string,string>={save_product:"products",stock:"stock",invoice:"pos",order_status:"orders",expense:"finance",customer:"customers"};
+  const required=requiredPermission[action];
+  if(!required)return json({error:"Action non autorisée."},403);
+  if(actor.role==="employee" && actor.permissions?.[required]!==true)return json({error:"Cette opération n'est pas autorisée pour ton compte."},403);
+ }
  try{
   if(action==="save_product"){
    const name=text(b.name,160); if(!name)return json({error:"Le nom de l'article est obligatoire."},400);
