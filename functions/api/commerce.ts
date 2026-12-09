@@ -23,7 +23,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  if(!supabaseConfigured(env))return json({error:"Connexion Supabase indisponible."},503);
  try{
   const identity=await currentAdminIdentity(request,env),admin=identity?.email||null;
-  const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc":"select=id,name,category,sale_price,promo_price,stock,image_url&active=eq.true&order=name.asc");
+  const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc":"select=id,name,category,sale_price,promo_price,stock,image_url,color,size&active=eq.true&order=name.asc");
   if(!admin)return json({products});
   const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems]=await Promise.all([
    supabaseSelect<any>(env,"invoices","select=*&order=created_at.desc&limit=100"),
