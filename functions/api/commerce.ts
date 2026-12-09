@@ -1,5 +1,5 @@
 import { currentAdminIdentity, Env, originAllowed } from "./admin/_auth";
-import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate } from "./_supabase";
+import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate, supabaseRpc } from "./_supabase";
 
 const json=(data:unknown,status=200,headers:Record<string,string>={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
 const id=()=>crypto.randomUUID();
@@ -204,9 +204,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(status){
     if(!allowed[String(order.status)]?.includes(status))return json({error:"Cette transition de statut n'est pas autorisée."},409);
     if(status==="confirmed"&&!order.stock_reserved){
-     for(const line of items){if(!line.product_id)continue;const product=(await supabaseSelect<any>(env,"products","select=id,name,stock&id="+eq(line.product_id)+"&active=eq.true&limit=1"))[0];if(!product||num(product.stock)<num(line.quantity))return json({error:"Stock insuffisant pour confirmer "+text(line.product_name,160)+"."},409);}
-     for(const line of items){if(!line.product_id)continue;const product=(await supabaseSelect<any>(env,"products","select=stock&id="+eq(line.product_id)+"&limit=1"))[0];await supabaseUpdate(env,"products","id="+eq(line.product_id),{stock:num(product?.stock)-num(line.quantity),updated_at:new Date().toISOString()});await supabaseInsert(env,"stock_movements",{id:id(),product_id:line.product_id,movement_type:"out",quantity:line.quantity,note:"Réservation commande "+order.order_number});}
-     await supabaseUpdate(env,"orders","id="+eq(orderId),{stock_reserved:true});
+     const reservation=await supabaseRpc<any>(env,"reserve_order_stock",{p_order_id:orderId});
+     if(!reservation?.success)return json({error:reservation?.error||"Réservation du stock impossible."},409);
     }
     if(status==="cancelled"&&order.stock_reserved){
      for(const line of items){if(!line.product_id)continue;const product=(await supabaseSelect<any>(env,"products","select=stock&id="+eq(line.product_id)+"&limit=1"))[0];await supabaseUpdate(env,"products","id="+eq(line.product_id),{stock:num(product?.stock)+num(line.quantity),updated_at:new Date().toISOString()});await supabaseInsert(env,"stock_movements",{id:id(),product_id:line.product_id,movement_type:"in",quantity:line.quantity,note:"Libération commande "+order.order_number});}
