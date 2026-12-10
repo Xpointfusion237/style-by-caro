@@ -1,4 +1,4 @@
-import { currentAdmin, Env, originAllowed } from "./admin/_auth";
+import { currentAdminIdentity, Env, originAllowed } from "./admin/_auth";
 import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate } from "./_supabase";
 
 type LiveRow = { id:string; title:string; status:string; provider:string; created_at:string; started_at:string|null; ended_at:string|null };
@@ -11,8 +11,9 @@ async function readBody(request:Request){try{return await request.json() as Reco
 export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  if(!supabaseConfigured(env))return json({error:"Service Supabase indisponible."},503);
  try{
-  const admin=await currentAdmin(request,env);
-  if(admin){const sessions=await supabaseSelect<LiveRow>(env,"live_sessions","select=*&order=created_at.desc&limit=30");return json({sessions});}
+  const actor=await currentAdminIdentity(request,env);
+  const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
+  if(canManage){const sessions=await supabaseSelect<LiveRow>(env,"live_sessions","select=*&order=created_at.desc&limit=30");return json({sessions});}
   const sessions=await supabaseSelect<LiveRow>(env,"live_sessions","select=id,title,status,provider,created_at&status=eq.live&provider=eq.webrtc_p2p&order=created_at.desc&limit=1");
   return json({live:sessions[0]||null});
  }catch{return json({error:"Le service LIVE Supabase est temporairement indisponible."},500)}
