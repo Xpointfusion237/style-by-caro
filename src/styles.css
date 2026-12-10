@@ -303,6 +303,10 @@ a { text-decoration: none; color: inherit; }
   background:#14294b;
   text-align:center;
 }
+.footer-tagline { margin:0; color:#e6c27b; font-family:Georgia,"Times New Roman",serif; font-size:16px; font-style:italic; letter-spacing:.04em; }
+.footer-trust-row { width:min(100%,1100px); display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:14px 34px; margin:8px auto 2px; padding:16px 18px; border-top:1px solid #ffffff25; border-bottom:1px solid #ffffff25; }
+.footer-trust-row span { display:flex; align-items:center; gap:9px; color:#f8f5ef; font-size:14px; font-weight:650; }
+.footer-trust-row svg { flex:0 0 auto; color:#e6c27b; }
 .footer-brand { display:flex; align-items:center; gap:12px; }
 .footer-monogram { width:48px; height:48px; font-size:21px; }
 .footer-brand > span:last-child { font-size:32px; }
