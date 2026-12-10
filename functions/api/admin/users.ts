@@ -1,4 +1,4 @@
-import { supabaseConfigured, supabaseInsert, supabaseSelect, supabaseUpdate } from "../_supabase";
+import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate } from "../_supabase";
 import { currentAdminIdentity, Env, json, originAllowed, readBody, derivePassword } from "./_auth";
 
 const PERMISSIONS = ["products","stock","pos","orders","invoices","finance","customers","loyalty","live","reports"] as const;
@@ -125,6 +125,9 @@ export const onRequestPatch = async ({ request, env }: { request: Request; env: 
     }
     if (!actions.length) return json({ error: "Aucune modification demandée." }, 400);
     await supabaseUpdate(env, "admin_users", "email=eq." + encodeURIComponent(email), values);
+    if (actions.includes("account.password_reset")) {
+      await supabaseDelete(env, "admin_sessions", "email=eq." + encodeURIComponent(email));
+    }
     for (const action of actions) await audit(env, actor.email, action, email, {});
     return json({ success: true, email, actions });
   } catch {
