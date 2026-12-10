@@ -61,8 +61,12 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const showInvoices=can("invoices")||can("pos")||can("reports");
   const showCustomers=can("customers")||can("pos")||can("loyalty");
   const showFinance=can("finance")||can("reports");
+  // Les employés sans droit de gestion du catalogue ne reçoivent pas les coûts ni les fournisseurs.
+  const visibleProducts=employee&&!can("products")?productsWithImages.map(({purchase_price,supplier,...product}:any)=>product):productsWithImages;
+  // Les coûts unitaires des factures restent réservés aux comptes ayant accès aux rapports.
+  const visibleInvoices=employee&&!can("reports")?invoiceRows.map((invoice:any)=>({...invoice,items:invoice.items.map(({unit_cost,...item}:any)=>item)})):invoiceRows;
   return json({
-   products:showProducts?productsWithImages:[],invoices:showInvoices?invoiceRows:[],orders:can("orders")?orderRows:[],
+   products:showProducts?visibleProducts:[],invoices:showInvoices?visibleInvoices:[],orders:can("orders")?orderRows:[],
    expenses:can("finance")?expenses:[],movements:can("stock")?movementRows:[],customers:showCustomers?customers:[],
    live:can("live")?live:[],loyalty_transactions:can("loyalty")?loyaltyRows:[],
    sales_by_day:can("reports")?salesByDay:[],
@@ -197,6 +201,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
 
   if(action==="order_status"){
    const orderId=text(b.order_id,80),status=text(b.status,20),paymentStatus=text(b.payment_status,20);
+   const actor=await currentAdminIdentity(request,env);
+   if(paymentStatus&&actor?.role==="employee"&&actor.permissions?.finance!==true)return json({error:"La modification du statut de paiement nécessite la permission Comptabilité."},403);
    const order=(await supabaseSelect<any>(env,"orders","select=*&id="+eq(orderId)+"&limit=1"))[0];
    if(!order)return json({error:"Commande introuvable."},404);
    const allowed:Record<string,string[]>={pending:["confirmed","cancelled"],confirmed:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["delivered","cancelled"],delivered:[],cancelled:[]};
