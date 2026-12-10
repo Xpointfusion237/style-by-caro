@@ -519,10 +519,6 @@ function Shop() {
           <span><Truck size={21} /> Livraison partout en CI</span>
           <span><ShieldCheck size={21} /> Paiement sécurisé</span>
         </div>
-        <div className="footer-info-grid">
-          <section id="apropos"><h3>À propos</h3><p>Style By Caro propose la vente en gros et au détail de vêtements et accessoires : tee-shirts, polos, sacs, gaines amincissantes et divers.</p></section>
-          <section id="livraison"><h3>Livraison</h3><p>Livraison annoncée partout en Côte d’Ivoire. Pour connaître les modalités et confirmer votre zone, contactez directement la boutique.</p></section>
-        </div>
         <div className="footer-qr">        <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
           <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
           <strong>SCANNER</strong>
