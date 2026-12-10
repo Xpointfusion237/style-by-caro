@@ -512,18 +512,22 @@ function Shop() {
       </div>}
 
       <footer className="site-footer" id="contact">
-        <div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div>
-        <p className="footer-tagline">Mode&nbsp; • &nbsp;Élégance&nbsp; • &nbsp;Confiance</p>
+        <div className="footer-heading-row">
+          <div className="footer-qr"><a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
+            <strong>SCANNER</strong>
+            <span>Accéder à la boutique</span>
+          </a></div>
+          <div className="footer-identity">
+            <div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div>
+            <p className="footer-tagline">Mode&nbsp; • &nbsp;Élégance&nbsp; • &nbsp;Confiance</p>
+          </div>
+        </div>
         <div className="footer-trust-row">
           <span><MapPin size={19} /> Bouaké, Côte d’Ivoire</span>
           <span><Truck size={21} /> Livraison partout en CI</span>
           <span><ShieldCheck size={21} /> Paiement sécurisé</span>
         </div>
-        <div className="footer-qr">        <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
-          <strong>SCANNER</strong>
-          <span>Accéder à la boutique</span>
-        </a></div>
         <div className="footer-partners-payments">
           <section className="footer-partner-section" aria-labelledby="footer-partners-title">
             <h3 id="footer-partners-title">Nos partenaires</h3>
