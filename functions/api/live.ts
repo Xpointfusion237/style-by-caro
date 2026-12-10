@@ -23,9 +23,10 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  if(!supabaseConfigured(env))return json({error:"Service Supabase indisponible."},503);
  if(!originAllowed(request))return json({error:"Origine de requête refusée."},403);
  const body=await readBody(request);if(!body)return json({error:"Données invalides."},400);
- const action=clean(body.action,30),admin=await currentAdmin(request,env),sessionId=clean(body.id,80);
+ const action=clean(body.action,30),actor=await currentAdminIdentity(request,env),sessionId=clean(body.id,80);
+ const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
  try{
-  if(["create","start","stop","host_poll","host_signal"].includes(action)&&!admin)return json({error:"Authentification administrateur requise."},401);
+  if(["create","start","stop","host_poll","host_signal"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
   if(action==="create"){
    const title=clean(body.title,160);if(!title)return json({error:"Le titre du direct est obligatoire."},400);
    const id=makeId();await supabaseInsert(env,"live_sessions",{id,title,status:"ready",provider:"webrtc_p2p"});
