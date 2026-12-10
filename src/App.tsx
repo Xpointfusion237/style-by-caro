@@ -252,7 +252,7 @@ function Shop() {
 
       {collectionsOpen && <div className="collections-dropdown" role="menu" aria-label="Choisir une collection">
         <div className="collections-dropdown-title">NOS COLLECTIONS</div>
-        {availableCategories.map((item) => <button type="button" role="menuitem" key={item.name} onClick={() => { setCategory(item.name); setSelectedCollection(item.name); setCollectionsOpen(false); }}><span>{item.name}</span><ChevronRight size={15} /></button>)}
+        {availableCategories.map((item) => <button type="button" role="menuitem" key={item.name} onClick={() => { setCategory(item.name); setQuery(""); setSelectedCollection(item.name); setCollectionsOpen(false); }}><span>{item.name}</span><ChevronRight size={15} /></button>)}
       </div>}
       {selectedCollection && <div className="collections-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCollection(null); }}>
         <section className="collections-dialog" role="dialog" aria-modal="true" aria-labelledby="collections-title">
