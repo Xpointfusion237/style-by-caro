@@ -90,6 +90,31 @@ function Shop() {
   const [campaignIndex, setCampaignIndex] = useState(0);
   const toastTimer = useRef<number | null>(null);
 
+  // Fermer les fenêtres ouvertes avec Échap et empêcher le défilement derrière une fenêtre.
+  useEffect(() => {
+    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || aboutOpen || panel);
+    const previousOverflow = document.body.style.overflow;
+    if (hasDialog) document.body.style.overflow = "hidden";
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (lastPublicOrder) setLastPublicOrder(null);
+      else if (detailProductId) setDetailProductId(null);
+      else if (selectedCollection) setSelectedCollection(null);
+      else if (aboutOpen) setAboutOpen(false);
+      else if (panel) setPanel(null);
+      else if (deliveryOpen) setDeliveryOpen(false);
+      else if (collectionsOpen) setCollectionsOpen(false);
+      else if (mobileMenu) setMobileMenu(false);
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [lastPublicOrder, detailProductId, selectedCollection, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu]);
+
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
   const availableCategories = useMemo(() => {
