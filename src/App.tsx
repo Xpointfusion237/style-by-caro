@@ -404,22 +404,12 @@ function Shop() {
           {campaign && <img key={campaign.src} className="campaign-image" src={campaign.src} alt="Campagne Style By Caro" fetchPriority="high" />}
           <div className="campaign-overlay"><span>STYLE BY CARO</span><h1>Mode au féminin,<br /><em>style à volonté !</em></h1><button type="button" onClick={() => scrollTo("produits")}>Acheter maintenant <ArrowRight size={18} /></button></div>
           {campaignImages.length > 1 && <div className="campaign-dots" aria-label="Défilement automatique des campagnes">{campaignImages.map((item, index) => <span key={item.src} className={index === campaignIndex ? "active" : ""} aria-hidden="true" />)}</div>}
-          <aside className="promo-panel" aria-label="Nouvelle collection">
-            <button type="button" className="promo-ad-trigger" onClick={() => { setPromoSlideIndex(0); setPromoModalOpen(true); }} aria-label="Découvrir la nouvelle collection">
-              <span className={promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original ? "promo-ad-art promo-ad-art-original" : "promo-ad-art"}>
-                {promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.image && !promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original
-                  ? <img src={promoSlides[promoSlideIndex % promoSlides.length].image} alt="" />
-                  : null}
-                <span className="promo-ad-shade" />
-                {!promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original && <span className="promo-ad-copy">
-                  <small>STYLE BY CARO · NOUVEAUTÉS</small>
-                  <strong>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.title || "Sélection du moment"}</strong>
-                  <em>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.subtitle || "L’élégance au quotidien"}</em>
-                  {promoSlideIndex !== 0 && <span className="promo-ad-cta">DÉCOUVRIR <ArrowRight size={13} /></span>}
-                </span>}
-              </span>
-              <span className="promo-ad-dots" aria-hidden="true">{[0,1,2].map((dot) => <i key={dot} className={dot === promoSlideIndex ? "active" : ""} />)}</span>
-            </button>
+          <aside className="promo-panel qr-promo-panel" aria-label="QR code de la boutique">
+            <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
+              <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
+              <strong>SCANNER</strong>
+              <span>Accéder à la boutique</span>
+            </a>
           </aside>
         </section>
 
@@ -474,11 +464,17 @@ function Shop() {
                 })}
               </div>
               {visibleProducts.length === 0 && <div className="empty-state">{shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
-        <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
-          <strong>SCANNER</strong>
-          <span>Accéder à la boutique</span>
-        </a>
+
+            <div className="device-promo" aria-label="Mockup interactif du site Style By Caro sur smartphone">
+              <div className="phone-shell">
+                <div className="phone-screen">
+                  <iframe src="/?phonePreview=1" title="Site Style By Caro interactif dans un smartphone" loading="eager" scrolling="yes" />
+                </div>
+                <span className="phone-island" aria-hidden="true" />
+                <span className="phone-side-button phone-side-button-top" aria-hidden="true" />
+                <span className="phone-side-button phone-side-button-bottom" aria-hidden="true" />
+              </div>
+            </div>
             </section>
           </div>
         </div>
