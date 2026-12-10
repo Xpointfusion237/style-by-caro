@@ -1315,3 +1315,75 @@ body.phone-preview-mode .section-heading {
   width:100%;
   height:auto;
 }
+
+
+/* Partenaires et moyens de paiement dans le footer */
+.footer-partners-payments {
+  width:min(100%,1100px);
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:24px;
+  margin:8px auto 4px;
+  padding:22px 18px;
+  border-bottom:1px solid #ffffff25;
+}
+.footer-partners-payments section { min-width:0; }
+.footer-partners-payments h3 {
+  margin:0 0 16px;
+  color:#e6c27b;
+  font:700 17px Georgia,"Times New Roman",serif;
+}
+.footer-brand-list,.footer-payment-list {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
+.footer-brand-chip,.payment-logo {
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:8px 14px;
+  border:1px solid #ffffff35;
+  border-radius:9px;
+  color:#14294b;
+  background:#fff;
+  font-size:17px;
+  font-weight:850;
+  text-decoration:none;
+  letter-spacing:-.03em;
+}
+.footer-glovo { color:#009e81; font-weight:900; }
+.footer-yango { color:#111; font-weight:900; }
+.footer-xpoint {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  max-width:280px;
+  min-height:54px;
+  padding:5px 10px;
+  border-radius:9px;
+  color:#14294b;
+  background:#fff;
+  text-decoration:none;
+}
+.footer-xpoint svg { width:48px; height:48px; flex:0 0 48px; }
+.footer-xpoint span { display:flex; flex-direction:column; align-items:flex-start; gap:2px; }
+.footer-xpoint b { font-size:15px; }
+.footer-xpoint small { color:#526078; font-size:9px; white-space:nowrap; }
+.payment-logo { min-width:92px; font-size:14px; letter-spacing:0; }
+.payment-logo b { margin-left:4px; }
+.payment-orange { color:#f36f21; }
+.payment-moov { color:#005ba4; }
+.payment-mtn { color:#14294b; background:#ffcc00; border-color:#ffcc00; }
+.payment-mtn b { color:#14294b; }
+.payment-wave { color:#fff; background:#1d9bf0; border-color:#1d9bf0; font-size:20px; }
+.payment-visa { color:#1434cb; font:italic 900 21px Arial,sans-serif; }
+@media (max-width:760px) {
+  .footer-partners-payments { grid-template-columns:1fr; gap:22px; padding:18px 8px; }
+  .footer-brand-list,.footer-payment-list { gap:9px; }
+  .footer-brand-chip,.payment-logo { min-height:40px; padding:7px 11px; }
+}
