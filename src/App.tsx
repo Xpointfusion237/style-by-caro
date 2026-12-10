@@ -247,6 +247,11 @@ function Shop() {
         <button onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>Promotions</button>
         <button onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>À propos</button>
         <button onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}>Livraison · {deliveryCountry}{deliveryCity ? `, ${deliveryCity}` : ""}</button>
+        {deliveryOpen && <div className="mobile-delivery-selectors">
+          <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
+          <label>Ville<select value={deliveryCity} onChange={(event) => setDeliveryCity(event.target.value)}><option value="">Choisir une ville</option>{(deliveryCountry === "Côte d’Ivoire" ? ["Abidjan","Bouaké","Yamoussoukro","Daloa","Korhogo","San-Pédro","Man","Gagnoa","Abengourou","Bondoukou","Odienné","Ferkessédougou"] : deliveryCountry === "Burkina Faso" ? ["Ouagadougou","Bobo-Dioulasso","Koudougou","Banfora"] : deliveryCountry === "Mali" ? ["Bamako","Sikasso","Ségou","Mopti"] : deliveryCountry === "Ghana" ? ["Accra","Kumasi","Tamale","Takoradi"] : deliveryCountry === "Sénégal" ? ["Dakar","Thiès","Saint-Louis","Kaolack"] : deliveryCountry === "Togo" ? ["Lomé","Sokodé","Kara"] : deliveryCountry === "Bénin" ? ["Cotonou","Porto-Novo","Parakou"] : deliveryCountry === "Guinée" ? ["Conakry","Kindia","Labé"] : ["Niamey","Maradi","Zinder"]).map((city) => <option key={city}>{city}</option>)}</select></label>
+          <small>La disponibilité et les frais sont confirmés par la boutique.</small>
+        </div>}
         <button onClick={() => openPanel("account")}>Suivre ma commande</button>
         <a href="/live">Style By Caro LIVE</a>
         <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
