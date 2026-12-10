@@ -1279,3 +1279,17 @@ body.phone-preview-mode .section-heading {
   .promo-modal-footer > button { justify-content:center; }
 }
 @media (prefers-reduced-motion:reduce) { .promo-ad-art,.promo-ad-copy,.promo-ad-art > img { animation:none!important; } }
+
+
+/* Catalogue pleine largeur ; QR code intégré juste après les produits, sans flottement. */
+@media (min-width:1101px) {
+  .shop-layout { display:block; }
+  .shop-layout > .products-section { grid-area:auto; width:100%; min-width:0; }
+}
+.shop-layout .qr-download {
+  position:static!important;
+  display:flex;
+  width:132px;
+  margin:28px auto 12px;
+  transform:none!important;
+}
