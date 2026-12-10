@@ -1187,11 +1187,12 @@ body.phone-preview-mode .section-heading {
     background-image:var(--mockup); background-repeat:no-repeat;
     background-size:100cqw 66.667cqw; background-position:-1.05cqw -45.5cqw;
   }
-  /* Masquer le bouton rose imprimé dans le visuel source, sans toucher au reste de la photo. */
+  /* Cache uniquement le bouton rose déjà imprimé dans l'image promotionnelle. */
   .campaign-hero > .promo-panel .promo-ad-art-original::after {
-    content:""; position:absolute; z-index:2; left:10%; bottom:13%; width:35%; height:16%;
-    background-image:var(--mockup); background-repeat:no-repeat;
-    background-size:100cqw 66.667cqw; background-position:-14.35cqw -59.15cqw;
+    content:""; position:absolute; z-index:3; left:10%; bottom:13%;
+    width:35%; height:16%; border-radius:999px;
+    background:linear-gradient(115deg,#111a32 0%,#17172d 55%,#17162b 100%);
+    box-shadow:0 0 0 2px rgba(17,26,50,.18);
     pointer-events:none;
   }
   .campaign-hero > .promo-panel .promo-ad-shade {
