@@ -203,25 +203,31 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const orderId=text(b.order_id,80),status=text(b.status,20),paymentStatus=text(b.payment_status,20);
    const actor=await currentAdminIdentity(request,env);
    if(paymentStatus&&actor?.role==="employee"&&actor.permissions?.finance!==true)return json({error:"La modification du statut de paiement nécessite la permission Comptabilité."},403);
+   if(paymentStatus&&!["unpaid","paid"].includes(paymentStatus))return json({error:"État de paiement invalide."},400);
+   if(!status&&!paymentStatus)return json({error:"Aucune modification demandée."},400);
    const order=(await supabaseSelect<any>(env,"orders","select=*&id="+eq(orderId)+"&limit=1"))[0];
    if(!order)return json({error:"Commande introuvable."},404);
    const allowed:Record<string,string[]>={pending:["confirmed","cancelled"],confirmed:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["delivered","cancelled"],delivered:[],cancelled:[]};
-   const items=await supabaseSelect<any>(env,"order_items","select=*&order_id="+eq(orderId));
-   if(status){
-    if(!allowed[String(order.status)]?.includes(status))return json({error:"Cette transition de statut n'est pas autorisée."},409);
-    if(status==="confirmed"&&!order.stock_reserved){
-     const reservation=await supabaseRpc<any>(env,"reserve_order_stock",{p_order_id:orderId});
-     if(!reservation?.success)return json({error:reservation?.error||"Réservation du stock impossible."},409);
-    }
-    if(status==="cancelled"&&order.stock_reserved){
-     const release=await supabaseRpc<any>(env,"release_order_stock",{p_order_id:orderId});
-     if(!release?.success)return json({error:release?.error||"Libération du stock impossible."},409);
-    }
-    await supabaseUpdate(env,"orders","id="+eq(orderId),{status,updated_at:new Date().toISOString()});
+   if(status&&!allowed[String(order.status)]?.includes(status))return json({error:"Cette transition de statut n'est pas autorisée."},409);
+   if(paymentStatus==="paid"&&(status==="cancelled"||(!status&&order.status==="cancelled")))return json({error:"Une commande annulée ne peut pas être marquée comme payée."},409);
+   if(status==="confirmed"&&!order.stock_reserved){
+    const reservation=await supabaseRpc<any>(env,"reserve_order_stock",{p_order_id:orderId});
+    if(!reservation?.success)return json({error:reservation?.error||"Réservation du stock impossible."},409);
    }
-   if(paymentStatus){if(!["unpaid","paid"].includes(paymentStatus))return json({error:"État de paiement invalide."},400);await supabaseUpdate(env,"orders","id="+eq(orderId),{payment_status:paymentStatus,updated_at:new Date().toISOString()});}
-   if(!status&&!paymentStatus)return json({error:"Aucune modification demandée."},400);
-   return json({success:true});
+   if(status==="cancelled"&&order.stock_reserved){
+    const release=await supabaseRpc<any>(env,"release_order_stock",{p_order_id:orderId});
+    if(!release?.success)return json({error:release?.error||"Libération du stock impossible."},409);
+   }
+   const changes:any={updated_at:new Date().toISOString()};
+   if(status)changes.status=status;
+   if(paymentStatus)changes.payment_status=paymentStatus;
+   await supabaseUpdate(env,"orders","id="+eq(orderId),changes);
+   let auditLogged=false;
+   try{
+    await supabaseInsert(env,"admin_audit_logs",{actor_email:actor?.email||"unknown",action:"order_status_update",shop_id:actor?.shop_id||null,details:{order_id:orderId,order_number:order.order_number,status_before:order.status,status_after:status||order.status,payment_before:order.payment_status,payment_after:paymentStatus||order.payment_status}});
+    auditLogged=true;
+   }catch{}
+   return json({success:true,audit_logged:auditLogged,audit_warning:auditLogged?undefined:"La modification est enregistrée, mais sa trace d'audit n'a pas pu être sauvegardée."});
   }
 
   if(action==="expense"){
