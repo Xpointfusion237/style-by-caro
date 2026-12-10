@@ -1189,8 +1189,8 @@ body.phone-preview-mode .section-heading {
   }
   /* Cache uniquement le bouton rose déjà imprimé dans l'image promotionnelle. */
   .campaign-hero > .promo-panel .promo-ad-art-original::after {
-    content:""; position:absolute; z-index:3; left:10%; bottom:13%;
-    width:35%; height:16%; border-radius:999px;
+    content:""; position:absolute; z-index:5; left:11%; bottom:25%;
+    width:31%; height:9%; border-radius:999px;
     background:linear-gradient(115deg,#111a32 0%,#17172d 55%,#17162b 100%);
     box-shadow:0 0 0 2px rgba(17,26,50,.18);
     pointer-events:none;
