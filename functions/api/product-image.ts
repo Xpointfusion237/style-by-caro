@@ -80,7 +80,7 @@ export const onRequestDelete = async ({ request, env }: { request: Request; env:
     const prefix = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/products/`;
     if (!body.image_url.startsWith(prefix)) return json({ success: true, skipped: true });
     const path = body.image_url.slice(prefix.length);
-    if (!/^[a-f0-9-]{36}\\.(?:jpg|png|webp)$/i.test(path)) return json({ error: "Adresse de photo non autorisée." }, 400);
+    if (!/^[a-f0-9-]{36}\.(?:jpg|png|webp)$/i.test(path)) return json({ error: "Adresse de photo non autorisée." }, 400);
     const response = await fetch(`${SUPABASE_URL}/storage/v1/object/${BUCKET}/products/${path}`, {
       method: "DELETE", headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY!, Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY!}` }
     });
