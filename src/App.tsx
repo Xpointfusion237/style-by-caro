@@ -186,8 +186,11 @@ function Shop() {
   const promoProducts = useMemo(() => {
     const candidates = displayProducts.flatMap((product) => {
       const variants = product.variants?.length ? product.variants : [product];
-      return variants.map((variant) => ({ ...variant, promoImage: variant.images?.[0] || variant.image_url || product.images?.[0] || product.image_url }));
-    }).filter((product) => Boolean(product.promoImage));
+      return variants.flatMap((variant) => {
+        const photos = [...new Set([...(variant.images || []), variant.image_url, ...(product.images || []), product.image_url].filter((url): url is string => Boolean(url)))];
+        return photos.map((promoImage, index) => ({ ...variant, id: variant.id + "-photo-" + index, promoImage }));
+      });
+    });
     const seed = [...promoDay].reduce((sum, char) => sum + char.charCodeAt(0), 0);
     const ordered = [...candidates].sort((a, b) => a.id.localeCompare(b.id));
     if (!ordered.length) return [];
@@ -217,7 +220,28 @@ function Shop() {
   }, [promoSlides.length]);
 
 
-  useEffect(() => { let active=true; fetch("/api/commerce",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(!active||!Array.isArray(data.products))return;setShopProducts(data.products.map((p:any)=>({id:String(p.id),name:p.name,category:p.category||"Autres",price:Number(p.promo_price??p.sale_price)||0,oldPrice:Number(p.promo_price&&p.sale_price>p.promo_price?p.sale_price:0)||undefined,discount:p.promo_price&&p.sale_price>p.promo_price?`-${Math.round((1-p.promo_price/p.sale_price)*100)}%`:undefined,spriteX:0,image_url:p.image_url||undefined,images:Array.isArray(p.images)?p.images:[],stock:Number(p.stock)||0,color:p.color||"",size:p.size||"",real:true})));setCatalogLoaded(true);}).catch(()=>{}); return ()=>{active=false}; },[]);
+  useEffect(() => {
+    let active = true;
+    const refreshCatalog = () => {
+      fetch("/api/commerce", { cache: "no-store" })
+        .then((response) => response.ok ? response.json() : Promise.reject())
+        .then((data) => {
+          if (!active || !Array.isArray(data.products)) return;
+          setShopProducts(data.products.map((p: any) => ({
+            id: String(p.id), name: p.name, category: p.category || "Autres",
+            price: Number(p.promo_price ?? p.sale_price) || 0,
+            oldPrice: Number(p.promo_price && p.sale_price > p.promo_price ? p.sale_price : 0) || undefined,
+            discount: p.promo_price && p.sale_price > p.promo_price ? `-${Math.round((1 - p.promo_price / p.sale_price) * 100)}%` : undefined,
+            spriteX: 0, image_url: p.image_url || undefined, images: Array.isArray(p.images) ? p.images : [],
+            stock: Number(p.stock) || 0, color: p.color || "", size: p.size || "", real: true
+          })));
+          setCatalogLoaded(true);
+        }).catch(() => {});
+    };
+    refreshCatalog();
+    const timer = window.setInterval(refreshCatalog, 10 * 60 * 1000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
 
   useEffect(() => {
     const previewMode = new URLSearchParams(window.location.search).has("phonePreview");
