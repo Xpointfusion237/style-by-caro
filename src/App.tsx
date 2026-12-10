@@ -408,7 +408,7 @@ function Shop() {
               </span>
               <span className="promo-ad-dots" aria-hidden="true">{[0,1,2].map((dot) => <i key={dot} className={dot === promoSlideIndex ? "active" : ""} />)}</span>
             </button>
-        
+          </aside>
         </section>
 
         <div className="content-area">
@@ -428,7 +428,6 @@ function Shop() {
           </section>
 
           <div className="shop-layout">
-    </aside>
             <section className="products-section" id="produits">
               <div className="section-heading">
                 <h2>{category || "Nos Produits Phares"}</h2>
