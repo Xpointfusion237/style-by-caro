@@ -474,11 +474,7 @@ function Shop() {
                 })}
               </div>
               {visibleProducts.length === 0 && <div className="empty-state">{shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
-        <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
-          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
-          <strong>SCANNER</strong>
-          <span>Accéder à la boutique</span>
-        </a>
+
             </section>
           </div>
         </div>
@@ -527,6 +523,11 @@ function Shop() {
           <section id="apropos"><h3>À propos</h3><p>Style By Caro propose la vente en gros et au détail de vêtements et accessoires : tee-shirts, polos, sacs, gaines amincissantes et divers.</p></section>
           <section id="livraison"><h3>Livraison</h3><p>Livraison annoncée partout en Côte d’Ivoire. Pour connaître les modalités et confirmer votre zone, contactez directement la boutique.</p></section>
         </div>
+        <div className="footer-qr">        <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=https%3A%2F%2Fstyle-by-caro.pages.dev" alt="QR code pour ouvrir la boutique Style By Caro" loading="lazy" />
+          <strong>SCANNER</strong>
+          <span>Accéder à la boutique</span>
+        </a></div>
         <div className="footer-contacts">
           <a href="tel:+2250789469620">07 89 46 96 20</a>
           <a href="tel:+2250554067171">05 54 06 71 71</a>
