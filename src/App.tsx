@@ -260,27 +260,27 @@ function Shop() {
         <a className="mobile-brand" href="#accueil">STYLE BY <b>CARO</b><small>Mode au féminin, style à volonté !</small></a>
         <form className="search-box" onSubmit={(event) => { event.preventDefault(); scrollTo("produits"); }}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un article..." aria-label="Rechercher un article" />
-          <button aria-label="Rechercher"><Search size={23} /></button>
+          <button type="submit" aria-label="Rechercher"><Search size={23} /></button>
         </form>
         <div className="header-actions">
-          <button onClick={() => openPanel("account")}><UserRound /><span>Suivi commande <ChevronDown size={12} /></span></button>
-          <button onClick={() => openPanel("favorites")}><Heart /><span>Mes favoris</span></button>
-          <button onClick={() => openPanel("cart")} className="cart-action"><ShoppingCart /><span>Mon panier <ChevronDown size={12} /></span><i>{cart.length}</i></button>
+          <button type="button" onClick={() => openPanel("account")}><UserRound /><span>Suivi commande <ChevronDown size={12} /></span></button>
+          <button type="button" onClick={() => openPanel("favorites")}><Heart /><span>Mes favoris</span></button>
+          <button type="button" onClick={() => openPanel("cart")} className="cart-action"><ShoppingCart /><span>Mon panier <ChevronDown size={12} /></span><i>{cart.length}</i></button>
         </div>
         <div className="mobile-actions">
-          <button aria-label="Favoris" onClick={() => openPanel("favorites")}><Heart /></button>
-          <button aria-label="Panier" onClick={() => openPanel("cart")}><ShoppingCart /><i>{cart.length}</i></button>
-          <button aria-label="Menu" onClick={() => setMobileMenu((open) => !open)}><Menu /></button>
+          <button type="button" aria-label="Favoris" onClick={() => openPanel("favorites")}><Heart /></button>
+          <button type="button" aria-label="Panier" onClick={() => openPanel("cart")}><ShoppingCart /><i>{cart.length}</i></button>
+          <button type="button" aria-label="Menu" onClick={() => setMobileMenu((open) => !open)}><Menu /></button>
         </div>
       </header>
 
       <nav className="desktop-nav">
         <a className="active" href="#accueil">⌂ <span>Accueil</span></a>
-        <button onClick={() => { setCollectionsOpen((open) => !open); setMobileMenu(false); }}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
-        <button onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
-        <button onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>▦ <span>À propos</span></button>
+        <button type="button" onClick={() => { setCollectionsOpen((open) => !open); setMobileMenu(false); }}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
+        <button type="button" onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
+        <button type="button" onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>▦ <span>À propos</span></button>
         <div className="delivery-nav-wrap">
-          <button aria-expanded={deliveryOpen} onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}><Truck size={21} /><span>Livraison</span><ChevronDown size={14} /></button>
+          <button type="button" aria-expanded={deliveryOpen} onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}><Truck size={21} /><span>Livraison</span><ChevronDown size={14} /></button>
           {deliveryOpen && <div className="delivery-dropdown">
             <strong>Zone de livraison</strong>
             <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); setOrderForm((current) => ({ ...current, zone: "" })); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
@@ -293,17 +293,17 @@ function Shop() {
       </nav>
 
       {mobileMenu && <nav className="mobile-menu">
-        <button onClick={() => scrollTo("accueil")}>Accueil</button>
-        <button onClick={() => { setCollectionsOpen((open) => !open); }}>Nos collections</button>
-        <button onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>Promotions</button>
-        <button onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>À propos</button>
-        <button onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}>Livraison · {deliveryCountry}{deliveryCity ? `, ${deliveryCity}` : ""}</button>
+        <button type="button" onClick={() => scrollTo("accueil")}>Accueil</button>
+        <button type="button" onClick={() => { setCollectionsOpen((open) => !open); }}>Nos collections</button>
+        <button type="button" onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>Promotions</button>
+        <button type="button" onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>À propos</button>
+        <button type="button" onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}>Livraison · {deliveryCountry}{deliveryCity ? `, ${deliveryCity}` : ""}</button>
         {deliveryOpen && <div className="mobile-delivery-selectors">
           <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
           <label>Ville<select value={deliveryCity} onChange={(event) => setDeliveryCity(event.target.value)}><option value="">Choisir une ville</option>{(deliveryCountry === "Côte d’Ivoire" ? ["Abidjan","Bouaké","Yamoussoukro","Daloa","Korhogo","San-Pédro","Man","Gagnoa","Abengourou","Bondoukou","Odienné","Ferkessédougou"] : deliveryCountry === "Burkina Faso" ? ["Ouagadougou","Bobo-Dioulasso","Koudougou","Banfora"] : deliveryCountry === "Mali" ? ["Bamako","Sikasso","Ségou","Mopti"] : deliveryCountry === "Ghana" ? ["Accra","Kumasi","Tamale","Takoradi"] : deliveryCountry === "Sénégal" ? ["Dakar","Thiès","Saint-Louis","Kaolack"] : deliveryCountry === "Togo" ? ["Lomé","Sokodé","Kara"] : deliveryCountry === "Bénin" ? ["Cotonou","Porto-Novo","Parakou"] : deliveryCountry === "Guinée" ? ["Conakry","Kindia","Labé"] : ["Niamey","Maradi","Zinder"]).map((city) => <option key={city}>{city}</option>)}</select></label>
           <small>La disponibilité et les frais sont confirmés par la boutique.</small>
         </div>}
-        <button onClick={() => openPanel("account")}>Suivre ma commande</button>
+        <button type="button" onClick={() => openPanel("account")}>Suivre ma commande</button>
         <a href="/live">Style By Caro LIVE</a>
         <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
       </nav>}
@@ -328,15 +328,15 @@ function Shop() {
       <main id="accueil">
         <section className="hero campaign-hero" aria-label="Campagne Style By Caro">
           {campaign && <img key={campaign.src} className="campaign-image" src={campaign.src} alt="Campagne Style By Caro" fetchPriority="high" />}
-          <div className="campaign-overlay"><span>STYLE BY CARO</span><h1>Mode au féminin,<br /><em>style à volonté !</em></h1><button onClick={() => scrollTo("produits")}>Acheter maintenant <ArrowRight size={18} /></button></div>
-          {campaignImages.length > 1 && <><button className="hero-hotspot hero-prev" aria-label="Campagne précédente" onClick={() => setCampaignIndex((i) => (i - 1 + campaignImages.length) % campaignImages.length)}><ChevronLeft /></button><button className="hero-hotspot hero-next" aria-label="Campagne suivante" onClick={() => setCampaignIndex((i) => (i + 1) % campaignImages.length)}><ChevronRight /></button><div className="campaign-dots">{campaignImages.map((item, index) => <button key={item.src} className={index === campaignIndex ? "active" : ""} onClick={() => setCampaignIndex(index)} aria-label={`Campagne ${index + 1}`} />)}</div></>}
+          <div className="campaign-overlay"><span>STYLE BY CARO</span><h1>Mode au féminin,<br /><em>style à volonté !</em></h1><button type="button" onClick={() => scrollTo("produits")}>Acheter maintenant <ArrowRight size={18} /></button></div>
+          {campaignImages.length > 1 && <><button type="button" className="hero-hotspot hero-prev" aria-label="Campagne précédente" onClick={() => setCampaignIndex((i) => (i - 1 + campaignImages.length) % campaignImages.length)}><ChevronLeft /></button><button type="button" className="hero-hotspot hero-next" aria-label="Campagne suivante" onClick={() => setCampaignIndex((i) => (i + 1) % campaignImages.length)}><ChevronRight /></button><div className="campaign-dots">{campaignImages.map((item, index) => <button type="button" key={item.src} className={index === campaignIndex ? "active" : ""} onClick={() => setCampaignIndex(index)} aria-label={`Campagne ${index + 1}`} />)}</div></>}
         </section>
 
         <div className="content-area">
           <section className="categories" id="collections" aria-label="Nos catégories">
             <div className="categories-track">
             {[0, 1].flatMap((copy) => availableCategories.map((item) => (
-              <button
+              <button type="button"
                 className={category === item.name ? "category-tile selected" : "category-tile"}
                 key={`${copy}-${item.name}`}
                 style={item.x === null ? { backgroundImage: "none", backgroundColor: "#fff", border: "1px solid #e4e7ed", display: "grid", placeItems: "center", padding: "8px", color: "#14294b", fontWeight: 700, fontSize: "clamp(11px, .9cqw, 14px)" } as CSSProperties : { "--sprite-x": `-${item.x / 15.36}cqw` } as CSSProperties}
@@ -350,12 +350,12 @@ function Shop() {
 
           <div className="shop-layout">
             <aside className="promo-panel" aria-label="Nouvelle collection">
-              <button onClick={() => scrollTo("produits")} aria-label="Découvrir la nouvelle collection" />
+              <button type="button" onClick={() => scrollTo("produits")} aria-label="Découvrir la nouvelle collection" />
             </aside>
             <section className="products-section" id="produits">
               <div className="section-heading">
                 <h2>{category || "Nos Produits Phares"}</h2>
-                <button onClick={() => { setCategory(""); setQuery(""); }}>Voir tout <ArrowRight size={15} /></button>
+                <button type="button" onClick={() => { setCategory(""); setQuery(""); }}>Voir tout <ArrowRight size={15} /></button>
               </div>
               <div className="product-grid">
                 {displayProducts.map((product) => {
@@ -363,7 +363,7 @@ function Shop() {
                   const selectedVariant = variants.length ? variants[hoveredProductId === product.id ? hoverVariantIndex % variants.length : 0] : product;
                   return (
                   <article className="product-card" key={product.id} style={{ position: "relative" }} onMouseEnter={() => { setHoveredProductId(product.id); setHoverVariantIndex(0); setHoverGalleryIndex(0); }} onMouseLeave={() => setHoveredProductId(null)}>
-                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...((selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url)?{backgroundImage:`url("${selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => openProductDetails(product, variants.length ? hoverVariantIndex % variants.length : 0)} aria-label={`Voir les détails de ${product.name}`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
+                    <button type="button" className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...((selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url)?{backgroundImage:`url("${selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => openProductDetails(product, variants.length ? hoverVariantIndex % variants.length : 0)} aria-label={`Voir les détails de ${product.name}`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
                       {selectedVariant.discount && <span className="discount">{selectedVariant.discount}</span>}
                     </button>
                     {hoveredProductId === product.id && variants.length > 1 && <div role="status" style={{ position: "absolute", zIndex: 20, top: 12, left: 12, right: 12, padding: 10, borderRadius: 12, background: "rgba(255,255,255,.97)", boxShadow: "0 10px 30px rgba(20,41,75,.2)", border: "1px solid #e7eaf0", pointerEvents: "auto" }}>
@@ -374,10 +374,10 @@ function Shop() {
                       {(selectedVariant.images?.length||0)>1 && <div style={{display:"flex",gap:6,overflowX:"auto",marginTop:9,paddingBottom:2}}>{selectedVariant.images!.slice(0,8).map((url,index)=><button key={url} type="button" aria-label={"Afficher la photo "+(index+1)} onClick={(event)=>{event.stopPropagation();setHoverGalleryIndex(index);}} style={{padding:0,border:hoverGalleryIndex===index?"2px solid #14294b":"1px solid #dfe4eb",borderRadius:6,overflow:"hidden",background:"#fff",flex:"0 0 auto"}}><img src={url} alt="" style={{width:34,height:42,objectFit:"cover",display:"block"}}/></button>)}</div>}
                       <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginTop: 9 }}>{variants.map((variant, index) => <button key={variant.id} type="button" title={variant.color} aria-label={"Voir la couleur " + variant.color} onClick={(event) => { event.stopPropagation(); setHoverVariantIndex(index); }} style={{ width: 19, height: 19, borderRadius: "50%", border: index === (hoverVariantIndex % variants.length) ? "2px solid #14294b" : "1px solid #cbd2dc", background: ({noir:"#171717",blanc:"#fff",rouge:"#c62828",bleu:"#2463a6",vert:"#28734d",beige:"#d9c6a5",rose:"#d98fa8",marron:"#795548",gris:"#9299a3"} as Record<string,string>)[variant.color?.trim().toLocaleLowerCase("fr") || ""] || "linear-gradient(135deg,#ddd,#888)", cursor: "pointer" }} />)}</div>
                     </div>}
-                    <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
+                    <button type="button" className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label={favorites.includes(product.id) ? "Retirer des favoris" : "Ajouter aux favoris"} aria-pressed={favorites.includes(product.id)}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
-                    <button className="product-info" onClick={() => openProductDetails(product, variants.length ? hoverVariantIndex % variants.length : 0)}>
+                    <button type="button" className="product-info" onClick={() => openProductDetails(product, variants.length ? hoverVariantIndex % variants.length : 0)}>
                       <span className="product-name">{product.name}{selectedVariant.color ? " · " + selectedVariant.color : ""}</span>
                       <span className="price-row"><strong>{money(selectedVariant.price)}</strong>{selectedVariant.oldPrice && <del>{money(selectedVariant.oldPrice)}</del>}</span>
                     </button>
@@ -439,10 +439,10 @@ function Shop() {
         </div>
         <small>© {new Date().getFullYear()} Style By Caro. Tous droits réservés.</small>
       </footer>\n\n      <footer className="mobile-bottom">
-        <button onClick={() => scrollTo("accueil")}><span>⌂</span>Accueil</button>
-        <button onClick={() => setCollectionsOpen((open) => !open)}><span>▦</span>Collections</button>
-        <button onClick={() => openPanel("cart")}><span>♧</span>Panier <i>{cart.length}</i></button>
-        <button onClick={() => openPanel("account")}><span>♙</span>Suivi</button>
+        <button type="button" onClick={() => scrollTo("accueil")}><span>⌂</span>Accueil</button>
+        <button type="button" onClick={() => setCollectionsOpen((open) => !open)}><span>▦</span>Collections</button>
+        <button type="button" onClick={() => openPanel("cart")}><span>♧</span>Panier <i>{cart.length}</i></button>
+        <button type="button" onClick={() => openPanel("account")}><span>♙</span>Suivi</button>
       </footer>
 
       {panel && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPanel(null); }}>
@@ -454,7 +454,7 @@ function Shop() {
           {panel === "account" ? (
             <div style={{padding:20,overflowY:"auto"}}><div style={{textAlign:"center",padding:"8px 0 18px"}}><UserRound size={34}/><h3 style={{margin:"10px 0 5px",color:"#172033"}}>Suivre ma commande</h3><p style={{margin:0,fontSize:13,color:"#788396"}}>Consultez l’avancement de votre commande sans créer de compte.</p></div><form onSubmit={trackOrder} className="public-order-form" style={{marginTop:0}}><label>Numéro de commande *<input required value={trackingForm.order_number} onChange={e=>setTrackingForm({...trackingForm,order_number:e.target.value.toUpperCase()})} placeholder="SBC-CMD-20261208-ABC123"/></label><label>Téléphone utilisé lors de la commande *<input required type="tel" value={trackingForm.phone} onChange={e=>setTrackingForm({...trackingForm,phone:e.target.value})} placeholder="+225..."/></label><button type="submit" disabled={trackingBusy}>{trackingBusy?"Vérification…":"Consulter ma commande"}</button></form>{trackingError&&<p role="alert" style={{marginTop:14,padding:12,borderRadius:9,background:"#fff1ef",color:"#a52a21",fontSize:13}}>{trackingError}</p>}{trackingResult&&<div style={{marginTop:18,padding:16,border:"1px solid #e4e8ef",borderRadius:12,background:"#fafbfc"}}><small style={{color:"#788396"}}>COMMANDE {trackingResult.order_number}</small><h3 style={{margin:"8px 0",fontSize:18,color:"#14294b"}}>{orderStatusLabel(trackingResult.status)}</h3><p style={{fontSize:13,color:"#536176",margin:"5px 0"}}>Paiement : <b>{trackingResult.payment_status==="paid"?"Payé":"À régler à la boutique"}</b></p><p style={{fontSize:11,color:"#788396",margin:"10px 0 3px"}}>Montant des articles · hors livraison</p><p style={{fontSize:16,fontWeight:800,color:"#14294b",margin:"0 0 4px"}}>{money(Number(trackingResult.total)||0)}</p><p style={{fontSize:11,color:"#7b8797",margin:"0 0 8px"}}>Frais de livraison : à confirmer par la boutique.</p><div style={{borderTop:"1px solid #e4e8ef",paddingTop:10,marginTop:10}}>{trackingResult.items?.map((item:any,index:number)=><div key={index} style={{display:"flex",justifyContent:"space-between",gap:10,fontSize:13,padding:"5px 0",color:"#536176"}}><span>{item.product_name}</span><b>× {item.quantity}</b></div>)}</div><button type="button" onClick={()=>{setTrackingResult(null);setTrackingForm({order_number:"",phone:""});}} style={{marginTop:12,width:"100%",padding:10,border:"1px solid #dfe4eb",borderRadius:8,background:"#fff",color:"#536176",cursor:"pointer"}}>Vérifier une autre commande</button></div>}<p style={{fontSize:11,color:"#8993a3",lineHeight:1.5,marginTop:16}}>Pour protéger vos informations, le suivi exige le numéro exact de commande et le téléphone associé.</p></div>
           ) : (panel === "cart" ? cartProducts : favoriteProducts).length === 0 ? (
-            <div className="panel-empty"><ShoppingBag size={36} /><h3>{panel === "cart" ? "Votre panier est vide" : "Aucun favori pour le moment"}</h3><p>Parcourez les articles et ajoutez ceux qui vous intéressent.</p><button onClick={() => { setPanel(null); scrollTo("produits"); }}>Découvrir les articles</button></div>
+            <div className="panel-empty"><ShoppingBag size={36} /><h3>{panel === "cart" ? "Votre panier est vide" : "Aucun favori pour le moment"}</h3><p>Parcourez les articles et ajoutez ceux qui vous intéressent.</p><button type="button" onClick={() => { setPanel(null); scrollTo("produits"); }}>Découvrir les articles</button></div>
           ) : (
             <>
               <div className="panel-list">
@@ -462,7 +462,7 @@ function Shop() {
                   <div className="panel-product" key={`${product.id}-${index}`}>
                     <div className="mini-product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw`, ...((product.images?.[0] || product.image_url) ? { backgroundImage: `url("${product.images?.[0] || product.image_url}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}) } as CSSProperties} />
                     <div><strong>{product.name}</strong><b>{money(product.price)}</b></div>
-                    <button aria-label="Retirer" onClick={() => panel === "cart" ? setCart((current) => current.filter((_, i) => i !== index)) : setFavorites((current) => current.filter((id) => id !== product.id))}><X size={17} /></button>
+                    <button type="button" aria-label="Retirer" onClick={() => panel === "cart" ? setCart((current) => current.filter((_, i) => i !== index)) : setFavorites((current) => current.filter((id) => id !== product.id))}><X size={17} /></button>
                   </div>
                 ))}
               </div>
