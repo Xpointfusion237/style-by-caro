@@ -68,6 +68,10 @@ function Shop() {
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [deliveryOpen, setDeliveryOpen] = useState(false);
+  const [deliveryCountry, setDeliveryCountry] = useState("Côte d’Ivoire");
+  const [deliveryCity, setDeliveryCity] = useState("Bouaké");
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const adminSequence = useRef("");
@@ -222,10 +226,17 @@ function Shop() {
       <nav className="desktop-nav">
         <a className="active" href="#accueil">⌂ <span>Accueil</span></a>
         <button onClick={() => { setCollectionsOpen((open) => !open); setMobileMenu(false); }}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
-        <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
-        <a href="#apropos">▦ <span>À propos</span></a>
-        <a href="#livraison"><Truck size={21} /><span>Livraison</span></a>
-        <a href="#contact">☎ <span>Contact</span></a>
+        <button onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
+        <button onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>▦ <span>À propos</span></button>
+        <div className="delivery-nav-wrap">
+          <button aria-expanded={deliveryOpen} onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}><Truck size={21} /><span>Livraison</span><ChevronDown size={14} /></button>
+          {deliveryOpen && <div className="delivery-dropdown">
+            <strong>Zone de livraison</strong>
+            <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
+            <label>Ville<select value={deliveryCity} onChange={(event) => setDeliveryCity(event.target.value)}><option value="">Choisir une ville</option>{(deliveryCountry === "Côte d’Ivoire" ? ["Abidjan","Bouaké","Yamoussoukro","Daloa","Korhogo","San-Pédro","Man","Gagnoa","Abengourou","Bondoukou","Odienné","Ferkessédougou"] : deliveryCountry === "Burkina Faso" ? ["Ouagadougou","Bobo-Dioulasso","Koudougou","Banfora"] : deliveryCountry === "Mali" ? ["Bamako","Sikasso","Ségou","Mopti"] : deliveryCountry === "Ghana" ? ["Accra","Kumasi","Tamale","Takoradi"] : deliveryCountry === "Sénégal" ? ["Dakar","Thiès","Saint-Louis","Kaolack"] : deliveryCountry === "Togo" ? ["Lomé","Sokodé","Kara"] : deliveryCountry === "Bénin" ? ["Cotonou","Porto-Novo","Parakou"] : deliveryCountry === "Guinée" ? ["Conakry","Kindia","Labé"] : ["Niamey","Maradi","Zinder"]).map((city) => <option key={city}>{city}</option>)}</select></label>
+            <small>La disponibilité et les frais sont confirmés par la boutique avant validation.</small>
+          </div>}
+        </div>
         <a href="/live" className="live-nav">● <span>LIVE</span></a>
         <a className="whatsapp" href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">◉ <span>Commander sur WhatsApp</span></a>
       </nav>
@@ -233,7 +244,9 @@ function Shop() {
       {mobileMenu && <nav className="mobile-menu">
         <button onClick={() => scrollTo("accueil")}>Accueil</button>
         <button onClick={() => { setCollectionsOpen((open) => !open); }}>Nos collections</button>
-        <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>Promotions</button>
+        <button onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>Promotions</button>
+        <button onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>À propos</button>
+        <button onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}>Livraison · {deliveryCountry}{deliveryCity ? `, ${deliveryCity}` : ""}</button>
         <button onClick={() => openPanel("account")}>Suivre ma commande</button>
         <a href="/live">Style By Caro LIVE</a>
         <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
@@ -265,7 +278,8 @@ function Shop() {
 
         <div className="content-area">
           <section className="categories" id="collections" aria-label="Nos catégories">
-            {availableCategories.map((item) => (
+            <div className="categories-track">
+            {[0, 1].flatMap((copy) => availableCategories.map((item) => (
               <button
                 className={category === item.name ? "category-tile selected" : "category-tile"}
                 key={item.name}
@@ -274,7 +288,8 @@ function Shop() {
                 aria-pressed={category === item.name}
                 aria-label={item.name}
               >{item.x === null ? item.name : null}</button>
-            ))}
+            )))}
+            </div>
           </section>
 
           <div className="shop-layout">
@@ -339,6 +354,16 @@ function Shop() {
           <span>Accéder à la boutique</span>
         </a>
       </main>
+
+      {aboutOpen && <div className="info-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setAboutOpen(false); }}>
+        <section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
+          <button className="info-modal-close" onClick={() => setAboutOpen(false)} aria-label="Fermer"><X /></button>
+          <span className="info-modal-kicker">STYLE BY CARO</span><h2 id="about-title">À propos de la boutique</h2>
+          <p>Style By Caro propose la vente en gros et au détail de vêtements et accessoires : tee-shirts, polos, sacs, gaines amincissantes et divers.</p>
+          <p>Notre ambition : rendre la mode féminine accessible, avec un service de proximité depuis Bouaké et des commandes dans toute la Côte d’Ivoire.</p>
+          <div className="info-modal-contact"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></div>
+        </section>
+      </div>}
 
       <footer className="site-footer" id="contact">
         <div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div>
