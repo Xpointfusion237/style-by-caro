@@ -201,7 +201,6 @@ function Shop() {
         return photos.map((promoImage, index) => ({ ...variant, promoKey: variant.id + "-photo-" + index, promoImage }));
       });
     });
-    const seed = [...promoDay].reduce((sum, char) => sum + char.charCodeAt(0), 0);
     const ordered = [...candidates].sort((a, b) => {
       const rank = (value: string) => [...(value + promoDay)].reduce(
         (sum, char, index) => (sum + char.charCodeAt(0) * (index + 29)) % 2147483647, 0
