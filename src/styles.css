@@ -1151,10 +1151,18 @@ body.phone-preview-mode .section-heading {
 /* Bloc publicitaire remonté au niveau de la bannière principale. */
 @media (min-width:1101px) {
   .campaign-hero { position:relative; }
-  .campaign-hero .campaign-overlay { max-width:calc(100% - clamp(250px,25vw,350px)); }
+  .campaign-hero .hero-hotspot { display:none!important; }
+  .campaign-hero .campaign-overlay {
+    box-sizing:border-box;
+    width:100%;
+    max-width:none;
+    padding-left:39%;
+    padding-right:clamp(260px,25vw,370px);
+    background:linear-gradient(90deg,transparent 25%,rgba(15,28,51,.2) 42%,rgba(15,28,51,.58) 100%);
+  }
   .campaign-hero > .promo-panel {
     position:absolute; z-index:4; top:50%; right:clamp(22px,3.2vw,58px);
-    width:clamp(205px,20vw,292px); height:auto; aspect-ratio:1.12;
+    width:clamp(225px,22vw,320px); height:auto; aspect-ratio:1.12;
     min-height:0; max-height:none; display:block; overflow:hidden;
     border-radius:14px; transform:translateY(-50%);
     box-shadow:0 18px 48px rgba(10,19,35,.28);
