@@ -287,7 +287,7 @@ function Shop() {
             {[0, 1].flatMap((copy) => availableCategories.map((item) => (
               <button
                 className={category === item.name ? "category-tile selected" : "category-tile"}
-                key={item.name}
+                key={`${copy}-${item.name}`}
                 style={item.x === null ? { backgroundImage: "none", backgroundColor: "#fff", border: "1px solid #e4e7ed", display: "grid", placeItems: "center", padding: "8px", color: "#14294b", fontWeight: 700, fontSize: "clamp(11px, .9cqw, 14px)" } as CSSProperties : { "--sprite-x": `-${item.x / 15.36}cqw` } as CSSProperties}
                 onClick={() => { setCategory((current) => current === item.name ? "" : item.name); }}
                 aria-pressed={category === item.name}
