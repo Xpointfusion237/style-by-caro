@@ -26,7 +26,8 @@ a { text-decoration: none; color: inherit; }
 .socials svg { width: 17px; height: 17px; stroke-width: 2.6; }
 .tiktok { font-size: 21px; font-weight: 800; line-height: 1; }
 .top-slogan { font-family: Georgia, "Times New Roman", serif; font-size: 1.45em; font-style: italic; white-space: nowrap; }
-.main-header { height: 6.65cqw; min-height: 76px; padding: 0 3.4%; display: grid; grid-template-columns: 34% 32% 34%; align-items: center; background: white; }
+.main-header { position: sticky; top: 0; z-index: 40; height: 6.65cqw; min-height: 76px; padding: 0 3.4%; display: grid; grid-template-columns: 34% 32% 34%; align-items: center; background: white; }
+.desktop-nav { position: sticky; top: max(6.65cqw, 76px); z-index: 39; }
 .brand-sprite { width: 27.5cqw; height: 5.25cqw; min-height: 54px; background-image: var(--mockup); background-size: 100cqw 66.667cqw; background-position: -3.05cqw -3.25cqw; background-repeat: no-repeat; }
 .search-box { height: 3.15cqw; min-height: 42px; max-height: 52px; display:flex; border: 1px solid #e1e3e9; border-radius: 999px; overflow: hidden; }
 .search-box input { flex:1; min-width:0; border:0; outline:0; padding:0 1.55cqw; color:#273143; font-size:clamp(12px,.95cqw,15px); }
