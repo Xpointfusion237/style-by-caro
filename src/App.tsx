@@ -171,7 +171,7 @@ function Shop() {
     notify(exists ? "Article retiré des favoris" : "Article ajouté aux favoris");
   };
 
-  const openProductDetails = (product: Product) => { setDetailProductId(product.id); setDetailVariantIndex(0); setDetailImageIndex(0); };
+  const openProductDetails = (product: Product, variantIndex = 0) => { setDetailProductId(product.id); setDetailVariantIndex(variantIndex); setDetailImageIndex(0); };
 
   const addToCart = (id: string) => {
     const product=shopProducts.find(p=>p.id===id); if(!product)return;
@@ -284,8 +284,8 @@ function Shop() {
                   const selectedVariant = variants.length ? variants[hoveredProductId === product.id ? hoverVariantIndex % variants.length : 0] : product;
                   return (
                   <article className="product-card" key={product.id} style={{ position: "relative" }} onMouseEnter={() => { setHoveredProductId(product.id); setHoverVariantIndex(0); setHoverGalleryIndex(0); }} onMouseLeave={() => setHoveredProductId(null)}>
-                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...((selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url)?{backgroundImage:`url("${selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => openProductDetails(product)} aria-label={`Voir les détails de ${product.name}`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
-                      {product.discount && <span className="discount">{product.discount}</span>}
+                    <button className="product-image" style={{ "--product-x": `-${selectedVariant.spriteX / 15.36}cqw`, ...((selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url)?{backgroundImage:`url("${selectedVariant.images?.[hoverGalleryIndex]||selectedVariant.image_url}")`,backgroundSize:"cover",backgroundPosition:"center"}:{}) } as CSSProperties} onClick={() => openProductDetails(product, variants.length ? hoverVariantIndex % variants.length : 0)} aria-label={`Voir les détails de ${product.name}`}>{product.image_url&&<span className="sr-only">{product.name}</span> }
+                      {selectedVariant.discount && <span className="discount">{selectedVariant.discount}</span>}
                     </button>
                     {hoveredProductId === product.id && variants.length > 1 && <div role="status" style={{ position: "absolute", zIndex: 20, top: 12, left: 12, right: 12, padding: 10, borderRadius: 12, background: "rgba(255,255,255,.97)", boxShadow: "0 10px 30px rgba(20,41,75,.2)", border: "1px solid #e7eaf0", pointerEvents: "auto" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -298,9 +298,9 @@ function Shop() {
                     <button className={favorites.includes(product.id) ? "favorite active" : "favorite"} onClick={() => toggleFavorite(product.id)} aria-label="Ajouter aux favoris" aria-pressed={favorites.includes(product.id)}>
                       <Heart size={19} fill={favorites.includes(product.id) ? "currentColor" : "none"} />
                     </button>
-                    <button className="product-info" onClick={() => openProductDetails(product)}>
+                    <button className="product-info" onClick={() => openProductDetails(product, variants.length ? hoverVariantIndex % variants.length : 0)}>
                       <span className="product-name">{product.name}{selectedVariant.color ? " · " + selectedVariant.color : ""}</span>
-                      <span className="price-row"><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</span>
+                      <span className="price-row"><strong>{money(selectedVariant.price)}</strong>{selectedVariant.oldPrice && <del>{money(selectedVariant.oldPrice)}</del>}</span>
                     </button>
                   </article>
                   );
