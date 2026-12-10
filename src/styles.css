@@ -1293,3 +1293,25 @@ body.phone-preview-mode .section-heading {
   margin:28px auto 12px;
   transform:none!important;
 }
+
+
+/* QR code intégré au pied de page, sans position flottante. */
+.site-footer .footer-qr {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  margin:24px auto;
+  width:100%;
+}
+.site-footer .footer-qr .qr-download {
+  position:static!important;
+  display:flex;
+  width:132px;
+  margin:0 auto;
+  transform:none!important;
+}
+.site-footer .footer-qr .qr-download img {
+  display:block;
+  width:100%;
+  height:auto;
+}
