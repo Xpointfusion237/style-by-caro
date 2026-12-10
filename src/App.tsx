@@ -524,6 +524,34 @@ function Shop() {
           <strong>SCANNER</strong>
           <span>Accéder à la boutique</span>
         </a></div>
+        <div className="footer-partners-payments">
+          <section className="footer-partner-section" aria-labelledby="footer-partners-title">
+            <h3 id="footer-partners-title">Nos partenaires</h3>
+            <div className="footer-brand-list">
+              <a className="footer-brand-chip footer-glovo" href="https://glovoapp.com/" target="_blank" rel="noreferrer" aria-label="Glovo">Glovo</a>
+              <a className="footer-brand-chip footer-yango" href="https://yango.com/" target="_blank" rel="noreferrer" aria-label="Yango">Yango</a>
+              <a className="footer-xpoint" href="https://xpointfusion.org/" target="_blank" rel="noreferrer" aria-label="XpointFusion.org">
+                <svg viewBox="0 0 70 70" role="img" aria-label="Emblème XpointFusion">
+                  <circle cx="35" cy="35" r="31" fill="none" stroke="#14294b" strokeWidth="7"/>
+                  <path d="M13 20 C27 8 42 18 56 50 C45 63 30 55 15 30" fill="none" stroke="#1476bd" strokeWidth="9" strokeLinecap="round"/>
+                  <path d="M20 13 C35 2 52 12 59 25 L44 42 C38 30 29 23 20 13" fill="#f28c00"/>
+                  <path d="M15 47 C25 58 42 65 55 51" fill="none" stroke="#14294b" strokeWidth="9" strokeLinecap="round"/>
+                </svg>
+                <span><b>Xpointfusion.org</b><small>La technologie au service de vos idées</small></span>
+              </a>
+            </div>
+          </section>
+          <section className="footer-payment-section" aria-labelledby="footer-payments-title">
+            <h3 id="footer-payments-title">Moyens de paiement</h3>
+            <div className="footer-payment-list">
+              <span className="payment-logo payment-orange">Orange <b>Money</b></span>
+              <span className="payment-logo payment-moov">MOOV <b>Money</b></span>
+              <span className="payment-logo payment-mtn"><b>MTN</b> MoMo</span>
+              <span className="payment-logo payment-wave">wave</span>
+              <span className="payment-logo payment-visa">VISA</span>
+            </div>
+          </section>
+        </div>
         <div className="footer-contacts">
           <a href="tel:+2250789469620">07 89 46 96 20</a>
           <a href="tel:+2250554067171">05 54 06 71 71</a>
