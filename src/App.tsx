@@ -88,11 +88,14 @@ function Shop() {
   const adminSequence = useRef("");
   const adminSequenceTime = useRef(0);
   const [campaignIndex, setCampaignIndex] = useState(0);
+  const [promoModalOpen, setPromoModalOpen] = useState(false);
+  const [promoSlideIndex, setPromoSlideIndex] = useState(0);
+  const [promoDay, setPromoDay] = useState(() => new Date().toLocaleDateString("fr-CA"));
   const toastTimer = useRef<number | null>(null);
 
   // Fermer les fenêtres ouvertes avec Échap et empêcher le défilement derrière une fenêtre.
   useEffect(() => {
-    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || aboutOpen || panel);
+    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || promoModalOpen || aboutOpen || panel);
     const previousOverflow = document.body.style.overflow;
     if (hasDialog) document.body.style.overflow = "hidden";
 
@@ -101,6 +104,7 @@ function Shop() {
       if (lastPublicOrder) setLastPublicOrder(null);
       else if (detailProductId) setDetailProductId(null);
       else if (selectedCollection) setSelectedCollection(null);
+      else if (promoModalOpen) setPromoModalOpen(false);
       else if (aboutOpen) setAboutOpen(false);
       else if (panel) setPanel(null);
       else if (deliveryOpen) setDeliveryOpen(false);
@@ -113,7 +117,7 @@ function Shop() {
       window.removeEventListener("keydown", handleEscape);
       document.body.style.overflow = previousOverflow;
     };
-  }, [lastPublicOrder, detailProductId, selectedCollection, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu]);
+  }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu]);
 
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
@@ -178,6 +182,40 @@ function Shop() {
   const favoriteProducts = favorites.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
   const campaign = campaignImages[campaignIndex];
+
+  const promoProducts = useMemo(() => {
+    const candidates = displayProducts.flatMap((product) => {
+      const variants = product.variants?.length ? product.variants : [product];
+      return variants.map((variant) => ({ ...variant, promoImage: variant.images?.[0] || variant.image_url || product.images?.[0] || product.image_url }));
+    }).filter((product) => Boolean(product.promoImage));
+    const seed = [...promoDay].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const ordered = [...candidates].sort((a, b) => a.id.localeCompare(b.id));
+    if (!ordered.length) return [];
+    const offset = seed % ordered.length;
+    return [...ordered.slice(offset), ...ordered.slice(0, offset)].slice(0, 2);
+  }, [displayProducts, promoDay]);
+
+  const promoSlides = useMemo(() => {
+    const slides: Array<{ id: string; title: string; subtitle: string; image?: string; product?: Product; original?: boolean }> = [
+      { id: "signature", title: "Nouvelle collection", subtitle: "L’élégance au quotidien", original: true }
+    ];
+    promoProducts.forEach((product) => slides.push({ id: product.id, title: product.name, subtitle: product.category || "Sélection Style By Caro", image: product.promoImage, product }));
+    if (slides.length < 3) campaignImages.forEach((item, index) => {
+      if (slides.length < 3 && !slides.some((slide) => slide.image === item.src)) slides.push({ id: "campaign-" + index, title: "La sélection Style By Caro", subtitle: "Découvrez nos nouveautés", image: item.src });
+    });
+    return slides;
+  }, [promoProducts]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setPromoDay(new Date().toLocaleDateString("fr-CA")), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (promoSlides.length < 2) return;
+    const timer = window.setInterval(() => setPromoSlideIndex((current) => (current + 1) % promoSlides.length), 5000);
+    return () => window.clearInterval(timer);
+  }, [promoSlides.length]);
+
 
   useEffect(() => { let active=true; fetch("/api/commerce",{cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{if(!active||!Array.isArray(data.products))return;setShopProducts(data.products.map((p:any)=>({id:String(p.id),name:p.name,category:p.category||"Autres",price:Number(p.promo_price??p.sale_price)||0,oldPrice:Number(p.promo_price&&p.sale_price>p.promo_price?p.sale_price:0)||undefined,discount:p.promo_price&&p.sale_price>p.promo_price?`-${Math.round((1-p.promo_price/p.sale_price)*100)}%`:undefined,spriteX:0,image_url:p.image_url||undefined,images:Array.isArray(p.images)?p.images:[],stock:Number(p.stock)||0,color:p.color||"",size:p.size||"",real:true})));setCatalogLoaded(true);}).catch(()=>{}); return ()=>{active=false}; },[]);
 
@@ -350,7 +388,21 @@ function Shop() {
 
           <div className="shop-layout">
             <aside className="promo-panel" aria-label="Nouvelle collection">
-              <button type="button" onClick={() => scrollTo("produits")} aria-label="Découvrir la nouvelle collection" />
+              <button type="button" className="promo-ad-trigger" onClick={() => { setPromoSlideIndex(0); setPromoModalOpen(true); }} aria-label="Découvrir la nouvelle collection">
+                <span className={promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original ? "promo-ad-art promo-ad-art-original" : "promo-ad-art"}>
+                  {promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.image && !promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original
+                    ? <img src={promoSlides[promoSlideIndex % promoSlides.length].image} alt="" />
+                    : null}
+                  <span className="promo-ad-shade" />
+                  <span className="promo-ad-copy">
+                    <small>STYLE BY CARO · NOUVEAUTÉS</small>
+                    <strong>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.title || "Nouvelle collection"}</strong>
+                    <em>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.subtitle || "L’élégance au quotidien"}</em>
+                    <span className="promo-ad-cta">DÉCOUVRIR <ArrowRight size={13} /></span>
+                  </span>
+                </span>
+                <span className="promo-ad-dots" aria-hidden="true">{[0,1,2].map((dot) => <i key={dot} className={dot === promoSlideIndex ? "active" : ""} />)}</span>
+              </button>
             </aside>
             <section className="products-section" id="produits">
               <div className="section-heading">
@@ -387,21 +439,16 @@ function Shop() {
               </div>
               {visibleProducts.length === 0 && <div className="empty-state">{shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
             </section>
-          </div>
-        </div>
-        <div className="device-promo" aria-label="Mockup interactif du site Style By Caro sur smartphone">
-          <div className="phone-shell">
-            <div className="phone-screen">
-              <iframe
-                src="/?phonePreview=1"
-                title="Site Style By Caro interactif dans un smartphone"
-                loading="eager"
-                scrolling="yes"
-              />
+            <div className="device-promo" aria-label="Mockup interactif du site Style By Caro sur smartphone">
+              <div className="phone-shell">
+                <div className="phone-screen">
+                  <iframe src="/?phonePreview=1" title="Site Style By Caro interactif dans un smartphone" loading="eager" scrolling="yes" />
+                </div>
+                <span className="phone-island" aria-hidden="true" />
+                <span className="phone-side-button phone-side-button-top" aria-hidden="true" />
+                <span className="phone-side-button phone-side-button-bottom" aria-hidden="true" />
+              </div>
             </div>
-            <span className="phone-island" aria-hidden="true" />
-            <span className="phone-side-button phone-side-button-top" aria-hidden="true" />
-            <span className="phone-side-button phone-side-button-bottom" aria-hidden="true" />
           </div>
         </div>
         <a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
@@ -410,6 +457,27 @@ function Shop() {
           <span>Accéder à la boutique</span>
         </a>
       </main>
+
+      {promoModalOpen && <div className="promo-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPromoModalOpen(false); }}>
+        <section className="promo-modal" role="dialog" aria-modal="true" aria-labelledby="promo-modal-title">
+          <button type="button" className="promo-modal-close" onClick={() => setPromoModalOpen(false)} aria-label="Fermer"><X /></button>
+          <div className="promo-modal-heading"><small>STYLE BY CARO · SÉLECTION DU MOMENT</small><h2 id="promo-modal-title">Nouvelle collection</h2><p>Trois inspirations mises en avant automatiquement à partir des photos de la boutique.</p></div>
+          <div className="promo-modal-grid">
+            {promoSlides.slice(0, 3).map((slide, index) => (
+              <article className={index === promoSlideIndex ? "promo-modal-card active" : "promo-modal-card"} key={slide.id}>
+                <button type="button" className="promo-modal-image" onClick={() => setPromoSlideIndex(index)} aria-label={"Afficher "+slide.title}>
+                  {slide.original ? <span className="promo-modal-original" /> : slide.image ? <img src={slide.image} alt={slide.title} /> : <span className="promo-modal-placeholder">Style By Caro</span>}
+                  <span className="promo-modal-number">0{index + 1}</span>
+                </button>
+                <div className="promo-modal-card-copy"><small>{slide.subtitle}</small><strong>{slide.title}</strong>{slide.product && <b>{money(slide.product.price)}</b>}
+                  {slide.product && <button type="button" onClick={() => { setPromoModalOpen(false); openProductDetails(slide.product!); }}>Voir l’article <ArrowRight size={14} /></button>}
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="promo-modal-footer"><span>Défilement automatique · 5 secondes par visuel · Sélection renouvelée chaque jour</span><button type="button" onClick={() => { setPromoModalOpen(false); scrollTo("produits"); }}>Voir tous les produits <ArrowRight size={16} /></button></div>
+        </section>
+      </div>}
 
       {aboutOpen && <div className="info-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setAboutOpen(false); }}>
         <section className="info-modal" role="dialog" aria-modal="true" aria-labelledby="about-title">
