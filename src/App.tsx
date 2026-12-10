@@ -188,7 +188,7 @@ function Shop() {
       const variants = product.variants?.length ? product.variants : [product];
       return variants.flatMap((variant) => {
         const photos = [...new Set([...(variant.images || []), variant.image_url, ...(product.images || []), product.image_url].filter((url): url is string => Boolean(url)))];
-        return photos.map((promoImage, index) => ({ ...variant, id: variant.id + "-photo-" + index, promoImage }));
+        return photos.map((promoImage, index) => ({ ...variant, promoKey: variant.id + "-photo-" + index, promoImage }));
       });
     });
     const seed = [...promoDay].reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -202,7 +202,7 @@ function Shop() {
     const slides: Array<{ id: string; title: string; subtitle: string; image?: string; product?: Product; original?: boolean }> = [
       { id: "signature", title: "Nouvelle collection", subtitle: "L’élégance au quotidien", original: true }
     ];
-    promoProducts.forEach((product) => slides.push({ id: product.id, title: product.name, subtitle: product.category || "Sélection Style By Caro", image: product.promoImage, product }));
+    promoProducts.forEach((product) => slides.push({ id: product.promoKey, title: product.name, subtitle: product.category || "Sélection Style By Caro", image: product.promoImage, product }));
     if (slides.length < 3) campaignImages.forEach((item, index) => {
       if (slides.length < 3 && !slides.some((slide) => slide.image === item.src)) slides.push({ id: "campaign-" + index, title: "La sélection Style By Caro", subtitle: "Découvrez nos nouveautés", image: item.src });
     });
