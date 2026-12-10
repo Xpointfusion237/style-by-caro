@@ -392,6 +392,23 @@ function Shop() {
           {campaign && <img key={campaign.src} className="campaign-image" src={campaign.src} alt="Campagne Style By Caro" fetchPriority="high" />}
           <div className="campaign-overlay"><span>STYLE BY CARO</span><h1>Mode au féminin,<br /><em>style à volonté !</em></h1><button type="button" onClick={() => scrollTo("produits")}>Acheter maintenant <ArrowRight size={18} /></button></div>
           {campaignImages.length > 1 && <><button type="button" className="hero-hotspot hero-prev" aria-label="Campagne précédente" onClick={() => setCampaignIndex((i) => (i - 1 + campaignImages.length) % campaignImages.length)}><ChevronLeft /></button><button type="button" className="hero-hotspot hero-next" aria-label="Campagne suivante" onClick={() => setCampaignIndex((i) => (i + 1) % campaignImages.length)}><ChevronRight /></button><div className="campaign-dots">{campaignImages.map((item, index) => <button type="button" key={item.src} className={index === campaignIndex ? "active" : ""} onClick={() => setCampaignIndex(index)} aria-label={`Campagne ${index + 1}`} />)}</div></>}
+          <aside className="promo-panel" aria-label="Nouvelle collection">
+            <button type="button" className="promo-ad-trigger" onClick={() => { setPromoSlideIndex(0); setPromoModalOpen(true); }} aria-label="Découvrir la nouvelle collection">
+              <span className={promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original ? "promo-ad-art promo-ad-art-original" : "promo-ad-art"}>
+                {promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.image && !promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original
+                  ? <img src={promoSlides[promoSlideIndex % promoSlides.length].image} alt="" />
+                  : null}
+                <span className="promo-ad-shade" />
+                <span className="promo-ad-copy">
+                  <small>STYLE BY CARO · NOUVEAUTÉS</small>
+                  <strong>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.title || "Nouvelle collection"}</strong>
+                  <em>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.subtitle || "L’élégance au quotidien"}</em>
+                  <span className="promo-ad-cta">DÉCOUVRIR <ArrowRight size={13} /></span>
+                </span>
+              </span>
+              <span className="promo-ad-dots" aria-hidden="true">{[0,1,2].map((dot) => <i key={dot} className={dot === promoSlideIndex ? "active" : ""} />)}</span>
+            </button>
+        
         </section>
 
         <div className="content-area">
@@ -411,23 +428,7 @@ function Shop() {
           </section>
 
           <div className="shop-layout">
-            <aside className="promo-panel" aria-label="Nouvelle collection">
-              <button type="button" className="promo-ad-trigger" onClick={() => { setPromoSlideIndex(0); setPromoModalOpen(true); }} aria-label="Découvrir la nouvelle collection">
-                <span className={promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original ? "promo-ad-art promo-ad-art-original" : "promo-ad-art"}>
-                  {promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.image && !promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original
-                    ? <img src={promoSlides[promoSlideIndex % promoSlides.length].image} alt="" />
-                    : null}
-                  <span className="promo-ad-shade" />
-                  <span className="promo-ad-copy">
-                    <small>STYLE BY CARO · NOUVEAUTÉS</small>
-                    <strong>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.title || "Nouvelle collection"}</strong>
-                    <em>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.subtitle || "L’élégance au quotidien"}</em>
-                    <span className="promo-ad-cta">DÉCOUVRIR <ArrowRight size={13} /></span>
-                  </span>
-                </span>
-                <span className="promo-ad-dots" aria-hidden="true">{[0,1,2].map((dot) => <i key={dot} className={dot === promoSlideIndex ? "active" : ""} />)}</span>
-              </button>
-            </aside>
+    </aside>
             <section className="products-section" id="produits">
               <div className="section-heading">
                 <h2>{category || "Nos Produits Phares"}</h2>
