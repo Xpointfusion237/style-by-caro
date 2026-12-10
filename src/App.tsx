@@ -415,7 +415,7 @@ function Shop() {
                   <small>STYLE BY CARO · NOUVEAUTÉS</small>
                   <strong>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.title || "Sélection du moment"}</strong>
                   <em>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.subtitle || "L’élégance au quotidien"}</em>
-                  <span className="promo-ad-cta">DÉCOUVRIR <ArrowRight size={13} /></span>
+                  {promoSlideIndex !== 0 && <span className="promo-ad-cta">DÉCOUVRIR <ArrowRight size={13} /></span>}
                 </span>}
               </span>
               <span className="promo-ad-dots" aria-hidden="true">{[0,1,2].map((dot) => <i key={dot} className={dot === promoSlideIndex ? "active" : ""} />)}</span>
