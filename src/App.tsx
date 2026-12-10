@@ -181,7 +181,17 @@ function Shop() {
   const cartProducts = cart.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const favoriteProducts = favorites.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
-  const campaign = campaignImages[campaignIndex];
+  const dailyCampaignImages = useMemo(() => {
+    if (campaignImages.length <= 2) return campaignImages;
+    const fixedFirst = campaignImages.slice(0, 1);
+    const rotating = campaignImages.slice(1).map((item) => {
+      const key = item.name + promoDay;
+      const rank = [...key].reduce((sum, char, index) => (sum + char.charCodeAt(0) * (index + 17)) % 2147483647, 0);
+      return { item, rank };
+    }).sort((a, b) => a.rank - b.rank).map(({ item }) => item);
+    return [...fixedFirst, ...rotating];
+  }, [promoDay]);
+  const campaign = dailyCampaignImages[campaignIndex];
 
   const promoProducts = useMemo(() => {
     const candidates = displayProducts.flatMap((product) => {
@@ -192,10 +202,13 @@ function Shop() {
       });
     });
     const seed = [...promoDay].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-    const ordered = [...candidates].sort((a, b) => a.id.localeCompare(b.id));
-    if (!ordered.length) return [];
-    const offset = seed % ordered.length;
-    return [...ordered.slice(offset), ...ordered.slice(0, offset)].slice(0, 2);
+    const ordered = [...candidates].sort((a, b) => {
+      const rank = (value: string) => [...(value + promoDay)].reduce(
+        (sum, char, index) => (sum + char.charCodeAt(0) * (index + 29)) % 2147483647, 0
+      );
+      return rank(a.promoKey + a.promoImage) - rank(b.promoKey + b.promoImage);
+    });
+    return ordered.slice(0, 2);
   }, [displayProducts, promoDay]);
 
   const promoSlides = useMemo(() => {
@@ -399,12 +412,12 @@ function Shop() {
                   ? <img src={promoSlides[promoSlideIndex % promoSlides.length].image} alt="" />
                   : null}
                 <span className="promo-ad-shade" />
-                <span className="promo-ad-copy">
+                {!promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.original && <span className="promo-ad-copy">
                   <small>STYLE BY CARO · NOUVEAUTÉS</small>
-                  <strong>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.title || "Nouvelle collection"}</strong>
+                  <strong>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.title || "Sélection du moment"}</strong>
                   <em>{promoSlides[promoSlideIndex % Math.max(1, promoSlides.length)]?.subtitle || "L’élégance au quotidien"}</em>
                   <span className="promo-ad-cta">DÉCOUVRIR <ArrowRight size={13} /></span>
-                </span>
+                </span>}
               </span>
               <span className="promo-ad-dots" aria-hidden="true">{[0,1,2].map((dot) => <i key={dot} className={dot === promoSlideIndex ? "active" : ""} />)}</span>
             </button>
