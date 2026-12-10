@@ -66,6 +66,7 @@ function Shop() {
   const [trackingError,setTrackingError]=useState("");
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
   const [toast, setToast] = useState("");
   const adminSequence = useRef("");
   const adminSequenceTime = useRef(0);
@@ -230,7 +231,7 @@ function Shop() {
 
       <nav className="desktop-nav">
         <a className="active" href="#accueil">⌂ <span>Accueil</span></a>
-        <button onClick={() => scrollTo("collections")}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
+        <button onClick={() => { setCollectionsOpen(true); setMobileMenu(false); }}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
         <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
         <a href="#apropos">▦ <span>À propos</span></a>
         <a href="#livraison"><Truck size={21} /><span>Livraison</span></a>
@@ -241,12 +242,22 @@ function Shop() {
 
       {mobileMenu && <nav className="mobile-menu">
         <button onClick={() => scrollTo("accueil")}>Accueil</button>
-        <button onClick={() => scrollTo("collections")}>Nos collections</button>
+        <button onClick={() => { setCollectionsOpen(true); setMobileMenu(false); }}>Nos collections</button>
         <button onClick={() => { setCategory("Promotions"); scrollTo("produits"); }}>Promotions</button>
         <button onClick={() => openPanel("account")}>Suivre ma commande</button>
         <a href="/live">Style By Caro LIVE</a>
         <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
       </nav>}
+
+      {collectionsOpen && <div className="collections-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCollectionsOpen(false); }}>
+        <section className="collections-dialog" role="dialog" aria-modal="true" aria-labelledby="collections-title">
+          <div className="collections-head"><div><small>STYLE BY CARO</small><h2 id="collections-title">Nos collections</h2><p>Choisissez une catégorie pour découvrir les articles.</p></div><button type="button" onClick={() => setCollectionsOpen(false)} aria-label="Fermer les collections"><X /></button></div>
+          <div className="collections-grid">
+            <button type="button" className={category === "" ? "collection-option selected" : "collection-option"} onClick={() => { setCategory(""); setCollectionsOpen(false); }}><span>Toutes les collections</span><small>Voir tous les articles</small></button>
+            {availableCategories.map((item) => <button type="button" key={item.name} className={category === item.name ? "collection-option selected" : "collection-option"} onClick={() => { setCategory(item.name); setCollectionsOpen(false); }}><span>{item.name}</span><small>{item.name === "Promotions" ? "Articles en promotion" : "Découvrir la sélection"}</small></button>)}
+          </div>
+        </section>
+      </div>}
 
       <main id="accueil">
         <section className="hero campaign-hero" aria-label="Campagne Style By Caro">
@@ -262,7 +273,7 @@ function Shop() {
                 className={category === item.name ? "category-tile selected" : "category-tile"}
                 key={item.name}
                 style={item.x === null ? { backgroundImage: "none", backgroundColor: "#fff", border: "1px solid #e4e7ed", display: "grid", placeItems: "center", padding: "8px", color: "#14294b", fontWeight: 700, fontSize: "clamp(11px, .9cqw, 14px)" } as CSSProperties : { "--sprite-x": `-${item.x / 15.36}cqw` } as CSSProperties}
-                onClick={() => { setCategory((current) => current === item.name ? "" : item.name); scrollTo("produits"); }}
+                onClick={() => { setCategory((current) => current === item.name ? "" : item.name); }}
                 aria-pressed={category === item.name}
                 aria-label={item.name}
               >{item.x === null ? item.name : null}</button>
@@ -334,7 +345,7 @@ function Shop() {
 
       <footer className="site-footer" id="contact"><div className="footer-brand"><span className="footer-monogram">SC</span><span>Style By Caro</span></div><div className="footer-info-grid"><section id="apropos"><h3>À propos</h3><p>Style By Caro propose la vente en gros et au détail de vêtements et accessoires : tee-shirts, polos, sacs, gaines amincissantes et divers.</p></section><section id="livraison"><h3>Livraison</h3><p>Livraison annoncée partout en Côte d’Ivoire. Pour connaître les modalités et confirmer votre zone, contactez directement la boutique.</p></section></div><div className="footer-contacts"><a href="tel:+2250789469620">07 89 46 96 20</a><a href="tel:+2250554067171">05 54 06 71 71</a></div><small>© {new Date().getFullYear()} Style By Caro. Tous droits réservés.</small></footer>\n\n      <footer className="mobile-bottom">
         <button onClick={() => scrollTo("accueil")}><span>⌂</span>Accueil</button>
-        <button onClick={() => scrollTo("collections")}><span>▦</span>Catégories</button>
+        <button onClick={() => setCollectionsOpen(true)}><span>▦</span>Catégories</button>
         <button onClick={() => openPanel("cart")}><span>♧</span>Panier <i>{cart.length}</i></button>
         <button onClick={() => openPanel("account")}><span>♙</span>Suivi</button>
       </footer>
