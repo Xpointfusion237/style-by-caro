@@ -1150,13 +1150,13 @@ body.phone-preview-mode .section-heading {
 
 /* Bloc publicitaire animé : permutation des emplacements avec le smartphone. */
 @media (min-width:1101px) {
-  .shop-layout { display:grid; grid-template-columns:minmax(190px,21%) minmax(0,1fr) minmax(190px,21%); gap:1.35%; align-items:start; }
-  .shop-layout > .products-section { width:100%; min-width:0; }
-  .shop-layout > .device-promo { position:relative; inset:auto; width:100%; height:min(40cqw,500px); max-height:500px; display:flex; justify-content:center; align-items:flex-start; pointer-events:none; }
+  .shop-layout { display:grid; grid-template-columns:minmax(190px,21%) minmax(0,1fr) minmax(190px,21%); grid-template-areas:"phone products ad"; gap:1.35%; align-items:start; }
+  .shop-layout > .products-section { grid-area:products; width:100%; min-width:0; }
+  .shop-layout > .device-promo { grid-area:phone; position:relative; inset:auto; width:100%; height:min(40cqw,500px); max-height:500px; display:flex; justify-content:center; align-items:flex-start; pointer-events:none; }
   .shop-layout > .device-promo .phone-shell { position:relative; inset:auto; width:min(92%,230px); height:100%; }
   .shop-layout > .device-promo .phone-screen iframe { width:390px; height:830px; transform:scale(.55); transform-origin:top left; }
-  .shop-layout > .promo-panel { width:100%; height:auto; min-height:0; max-height:none; aspect-ratio:1.12; border-radius:14px; background:none; overflow:hidden; }
-  .promo-ad-trigger { position:absolute; inset:0; width:100%; height:100%; display:block; padding:0; overflow:hidden; border:0; border-radius:inherit; background:#14294b; cursor:pointer; text-align:left; }
+  .shop-layout > .promo-panel { grid-area:ad; width:100%; height:auto; min-height:0; max-height:none; aspect-ratio:1.12; border-radius:14px; background:none; overflow:hidden; }
+  .promo-panel .promo-ad-trigger { position:absolute; inset:0; width:100%; height:100%; display:block; padding:0; left:0; bottom:0; overflow:hidden; border:0; border-radius:inherit; background:#14294b; cursor:pointer; text-align:left; }
   .promo-ad-art { position:absolute; inset:0; display:block; overflow:hidden; background:#14294b; animation:promoArtEnter .75s ease both; }
   .promo-ad-art > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 35%; animation:promoPhotoMotion 6s ease-in-out infinite alternate; }
   .promo-ad-art-original { background-image:var(--mockup); background-repeat:no-repeat; background-size:100cqw 66.667cqw; background-position:-1.05cqw -45.5cqw; }
