@@ -376,12 +376,14 @@ a { text-decoration: none; color: inherit; }
   pointer-events:auto;
 }
 .qr-download {
-  position:fixed!important;
-  z-index:100;
+  position:static!important;
+  z-index:1;
   left:auto!important;
-  right:16px!important;
-  top:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:auto!important;
   width:132px;
+  margin:24px auto 30px;
   padding:9px;
   display:flex;
   flex-direction:column;
@@ -394,7 +396,7 @@ a { text-decoration: none; color: inherit; }
   box-shadow:0 8px 25px #14294b22;
   text-align:center;
   text-decoration:none;
-  transform:translateY(-50%);
+  transform:none!important;
   pointer-events:auto;
   animation:none!important;
 }
