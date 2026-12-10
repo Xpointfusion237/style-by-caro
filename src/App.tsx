@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
-  ArrowRight, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
+  ArrowRight, CheckCircle2, ChevronDown, ChevronRight,
   Heart, MapPin, Menu, Search, ShieldCheck, ShoppingBag, ShoppingCart,
   Truck, UserRound, X,
 } from "lucide-react";
