@@ -921,7 +921,7 @@ body.phone-preview-mode .section-heading {
 
 
 /* Menu déroulant des collections, puis fenêtre de contenu après sélection */
-.desktop-nav { position: relative; z-index: 105; }
+.desktop-nav { position: sticky; top: max(6.65cqw, 76px); z-index: 105; }
 .collections-dropdown {
   position: absolute;
   z-index: 1200;
