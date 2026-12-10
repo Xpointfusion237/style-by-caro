@@ -46,11 +46,21 @@ const campaignImages = Object.entries(import.meta.glob<string>(
 
 const money = (amount: number) => new Intl.NumberFormat("fr-FR").format(amount) + " F";
 
+function readStoredIds(key: string): string[] {
+  try {
+    if (typeof window === "undefined") return [];
+    const value: unknown = JSON.parse(window.localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 function Shop() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
-  const [favorites, setFavorites] = useState<string[]>([]);
-  const [cart, setCart] = useState<string[]>([]);
+  const [favorites, setFavorites] = useState<string[]>(() => readStoredIds("style-by-caro:favorites"));
+  const [cart, setCart] = useState<string[]>(() => readStoredIds("style-by-caro:cart"));
   const [shopProducts, setShopProducts] = useState<Product[]>([]);
   const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const [hoverVariantIndex, setHoverVariantIndex] = useState(0);
@@ -122,6 +132,14 @@ function Shop() {
     const timer = window.setInterval(() => setHoverVariantIndex((index) => (index + 1) % product.variants!.length), 1100);
     return () => window.clearInterval(timer);
   }, [hoveredProductId, displayProducts]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("style-by-caro:cart", JSON.stringify(cart)); } catch { /* Stockage local indisponible : le panier reste utilisable en mémoire. */ }
+  }, [cart]);
+
+  useEffect(() => {
+    try { window.localStorage.setItem("style-by-caro:favorites", JSON.stringify(favorites)); } catch { /* Stockage local indisponible : les favoris restent utilisables en mémoire. */ }
+  }, [favorites]);
 
   const cartProducts = cart.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const favoriteProducts = favorites.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
