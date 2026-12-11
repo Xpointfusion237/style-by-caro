@@ -110,15 +110,22 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
 
   if(action==="stock"){
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
    const productId=text(b.product_id,80),qty=num(b.quantity),type=text(b.movement_type,20);
    if(!productId||!Number.isFinite(qty)||qty<0||((type==="in"||type==="out")&&qty<=0)||!["in","out","adjust"].includes(type))return json({error:"Mouvement de stock invalide."},400);
-   const product=(await supabaseSelect<any>(env,"products","select=id,stock&id="+eq(productId)+"&active=eq.true&limit=1"))[0];
-   if(!product)return json({error:"Article introuvable."},404);
-   const delta=type==="in"?qty:type==="out"?-qty:qty-num(product.stock),next=num(product.stock)+delta;
-   if(next<0)return json({error:"Stock insuffisant."},409);
-   await supabaseUpdate(env,"products","id="+eq(productId),{stock:next,purchase_price:num(b.unit_cost)>0?Math.round(num(b.unit_cost)):undefined,updated_at:new Date().toISOString()});
-   await supabaseInsert(env,"stock_movements",{id:id(),product_id:productId,movement_type:type,quantity:qty,note:text(b.note,300)});
-   return json({success:true,stock:next});
+   try{
+    const result=await supabaseRpc<any>(env,"apply_stock_movement_atomic",{
+     p_product_id:productId,p_quantity:qty,p_movement_type:type,p_note:text(b.note,300),
+     p_unit_cost:Math.max(0,Math.round(num(b.unit_cost))),p_shop_id:actor.shop_id
+    });
+    return json({success:true,stock:num(result?.stock)});
+   }catch(error){
+    const message=String(error);
+    if(message.includes("Stock insuffisant"))return json({error:"Stock insuffisant."},409);
+    if(message.includes("Article introuvable"))return json({error:"Article introuvable ou inaccessible."},404);
+    return json({error:"Le mouvement de stock n'a pas été enregistré.",detail:message.slice(0,300)},500);
+   }
   }
 
   if(action==="invoice"){
