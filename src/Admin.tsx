@@ -1,7 +1,7 @@
 import type * as React from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, ArrowLeft, Barcode, Boxes, Camera, Check, ChevronRight, CircleDollarSign, ClipboardList, Crown, FileText, LayoutDashboard, Package, Plus, Printer, Radio, RefreshCw, Search, TrendingUp, Users, Wallet, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Barcode, Boxes, Camera, Check, ChevronRight, CircleDollarSign, ClipboardList, Crown, FileText, LayoutDashboard, Package, Plus, Printer, Radio, RefreshCw, Search, TrendingUp, Truck, Users, Wallet, X } from "lucide-react";
 import AdminReports from "./AdminReports";
 import { printPreparationSlip, printDeliverySlip } from "./adminTools";
 import { LiveStudio } from "./Live";
