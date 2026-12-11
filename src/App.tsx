@@ -535,12 +535,7 @@ function Shop() {
               <a className="footer-brand-chip footer-glovo" href="https://glovoapp.com/" target="_blank" rel="noreferrer" aria-label="Glovo">Glovo</a>
               <a className="footer-brand-chip footer-yango" href="https://yango.com/" target="_blank" rel="noreferrer" aria-label="Yango">Yango</a>
               <a className="footer-xpoint" href="https://xpointfusion.org/" target="_blank" rel="noreferrer" aria-label="XpointFusion.org">
-                <svg viewBox="0 0 70 70" role="img" aria-label="Emblème XpointFusion">
-                  <circle cx="35" cy="35" r="31" fill="none" stroke="#14294b" strokeWidth="7"/>
-                  <path d="M13 20 C27 8 42 18 56 50 C45 63 30 55 15 30" fill="none" stroke="#1476bd" strokeWidth="9" strokeLinecap="round"/>
-                  <path d="M20 13 C35 2 52 12 59 25 L44 42 C38 30 29 23 20 13" fill="#f28c00"/>
-                  <path d="M15 47 C25 58 42 65 55 51" fill="none" stroke="#14294b" strokeWidth="9" strokeLinecap="round"/>
-                </svg>
+                <img className="footer-xpoint-logo" src="/xpointfusion-logo.png" alt="Logo XpointFusion.org" loading="lazy" />
                 <span><b>Xpointfusion.org</b><small>La technologie au service de vos idées</small></span>
               </a>
             </div>
