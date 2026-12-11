@@ -181,7 +181,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const price=product.promo_price!=null?num(product.promo_price):num(product.sale_price),line=Math.round(price*qty);
     subtotal+=line;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
    }
-   const orderCreator=await currentAdminIdentity(request,env);\n   const deliveryFee=orderCreator?Math.max(0,Math.round(num(b.delivery_fee))):0,total=subtotal+deliveryFee,orderId=id();
+   const orderCreator=await currentAdminIdentity(request,env);
+   const deliveryFee=orderCreator?Math.max(0,Math.round(num(b.delivery_fee))):0,total=subtotal+deliveryFee,orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
    const order=(await supabaseInsert<any>(env,"orders",{id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:text(b.customer_email,160),delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),status:"pending",payment_status:"unpaid",subtotal,delivery_fee:deliveryFee,total,stock_reserved:false}))[0];
    await supabaseInsert(env,"order_items",normalized.map(it=>({id:id(),order_id:orderId,product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line})));
