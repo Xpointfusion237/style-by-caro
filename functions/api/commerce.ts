@@ -187,19 +187,21 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const groupedOrderItems=new Map<string,number>();
    for(const item of items){const productId=text(item.product_id,80),qty=num(item.quantity);if(!productId||!Number.isInteger(qty)||qty<=0)return json({error:"Chaque quantité doit être un nombre entier positif."},400);groupedOrderItems.set(productId,(groupedOrderItems.get(productId)||0)+qty);}
    if(Array.from(groupedOrderItems.values()).some(qty=>qty>20))return json({error:"La quantité totale d’un même article ne peut pas dépasser 20."},400);
+   const orderCreator=await currentAdminIdentity(request,env),shopId=orderCreator?.shop_id||null;
+   const shopFilter=shopId?eq(shopId):"is.null";
    const normalized:any[]=[];let subtotal=0;
    for(const [productId,qty] of groupedOrderItems){
-    const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,sale_price,promo_price&id="+eq(productId)+"&active=eq.true&limit=1"))[0];
-    if(!product)return json({error:"Un article du panier n'existe plus."},404);
+    const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,sale_price,promo_price&id="+eq(productId)+"&active=eq.true&shop_id="+shopFilter+"&limit=1"))[0];
+    if(!product)return json({error:"Un article du panier n'existe plus ou n'appartient pas à cette boutique."},404);
     if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
     const price=product.promo_price!=null?num(product.promo_price):num(product.sale_price),line=Math.round(price*qty);
     subtotal+=line;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
    }
-   const orderCreator=await currentAdminIdentity(request,env);
    const deliveryFee=orderCreator?Math.max(0,Math.round(num(b.delivery_fee))):0,total=subtotal+deliveryFee,orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
-   const order=(await supabaseInsert<any>(env,"orders",{id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:text(b.customer_email,160),delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),status:"pending",payment_status:"unpaid",subtotal,delivery_fee:deliveryFee,total,stock_reserved:false}))[0];
-   await supabaseInsert(env,"order_items",normalized.map(it=>({id:id(),order_id:orderId,product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line})));
+   const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:text(b.customer_email,160),delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total};
+   const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line}));
+   const order=await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
    return json({success:true,order:{...order,items:normalized}},201);
   }
 
