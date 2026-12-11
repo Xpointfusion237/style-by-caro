@@ -112,7 +112,6 @@ export const onRequestPatch = async ({ request, env }: { request: Request; env: 
     }
     if (body.permissions && target.role === "employee") {
       const permissions = cleanPermissions(body.permissions);
-      if (!PERMISSIONS.some(key => permissions[key])) return json({ error: "Un employé doit conserver au moins une permission." }, 400);
       values.permissions = permissions; actions.push("account.permissions_updated");
     }
     if (typeof body.password === "string" && body.password.length) {
