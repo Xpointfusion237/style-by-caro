@@ -62,7 +62,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const showCustomers=can("customers")||can("pos")||can("loyalty");
   const showFinance=can("finance")||can("reports");
   // Les employés sans droit de gestion du catalogue ne reçoivent pas les coûts ni les fournisseurs.
-  const visibleProducts=employee&&!can("products")?productsWithImages.map(({purchase_price,supplier,...product}:any)=>product):productsWithImages;
+  const visibleProducts=employee&&!can("finance")&&!can("reports")?productsWithImages.map(({purchase_price,supplier,...product}:any)=>product):productsWithImages;
   // Les coûts unitaires des factures restent réservés aux comptes ayant accès aux rapports.
   const visibleInvoices=employee&&!can("reports")?invoiceRows.map((invoice:any)=>({...invoice,items:invoice.items.map(({unit_cost,...item}:any)=>item)})):invoiceRows;
   return json({
