@@ -122,6 +122,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
 
   if(action==="invoice"){
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
    const rawItems=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
    if(!rawItems.length)return json({error:"La facture est vide."},400);
    const groupedItems=new Map<string,Record<string,unknown>>();
@@ -130,38 +132,43 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const normalized:any[]=[];let subtotal=0;
    for(const item of items){
     const productId=text(item.product_id,80);
-    const product=productId?(await supabaseSelect<any>(env,"products","select=id,name,stock,sale_price,promo_price,purchase_price&id="+eq(productId)+"&active=eq.true&limit=1"))[0]:null;
+    const shopFilter=actor.shop_id?("&shop_id="+eq(actor.shop_id)):"&shop_id=is.null";
+    const product=productId?(await supabaseSelect<any>(env,"products","select=id,name,stock,sale_price,promo_price,purchase_price&id="+eq(productId)+"&active=eq.true"+shopFilter+"&limit=1"))[0]:null;
+    if(productId&&!product)return json({error:"Un article de la facture est introuvable ou inaccessible."},404);
     const name=product?text(product.name,160):text(item.name,160),qty=num(item.quantity);
     const price=product?(product.promo_price!=null?num(product.promo_price):num(product.sale_price)):num(item.unit_price),unitCost=product?num(product.purchase_price):0;
-    if(!name||qty<=0||price<0)return json({error:"Un article de la facture est invalide."},400);
-    if(product&&num(product.stock)<qty)return json({error:"Stock insuffisant pour "+name+"."},409);
-    const line=Math.round(price*qty);subtotal+=line;normalized.push({productId:product?text(product.id,80):null,name,qty,price,unitCost,line});
+    if(!name||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)return json({error:"Un article de la facture est invalide."},400);
+    const line=Math.round(price*qty);subtotal+=line;normalized.push({id:id(),product_id:product?text(product.id,80):null,product_name:name,quantity:qty,unit_price:price,line_total:line,unit_cost:unitCost});
    }
    const phone=text(b.customer_phone,40),customerName=text(b.customer_name,160);
    let customer=phone?(await supabaseSelect<any>(env,"customers","select=*&phone="+eq(phone)+"&limit=1"))[0]||null:null;
-   if(!customer&&phone&&customerName)customer=(await supabaseInsert<any>(env,"customers",{id:id(),name:customerName,phone,email:"",notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle"}))[0];
    const manualDiscount=Math.max(0,Math.min(subtotal,Math.round(num(b.discount)))),requestedPoints=Math.max(0,Math.floor(num(b.loyalty_points_to_redeem)));
    const pointsRedeemed=customer?Math.min(requestedPoints,Math.max(0,num(customer.loyalty_points)),Math.floor((subtotal-manualDiscount)/10)):0;
-   const discount=manualDiscount+pointsRedeemed*10,total=subtotal-discount,pointsEarned=customer?Math.floor(total/1000):0;
+   const discount=manualDiscount+pointsRedeemed*10,total=subtotal-discount,pointsEarned=(phone||customer)?Math.floor(total/1000):0;
    const invoiceId=id(),invoiceNo="SBC-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+invoiceId.slice(0,6).toUpperCase();
-   const invoice=(await supabaseInsert<any>(env,"invoices",{id:invoiceId,invoice_number:invoiceNo,customer_name:customerName,customer_phone:phone,subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",status:"paid",loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed}))[0];
-   await supabaseInsert(env,"invoice_items",normalized.map(it=>({id:id(),invoice_id:invoiceId,product_id:it.productId,product_name:it.name,quantity:it.qty,unit_price:it.price,line_total:it.line,unit_cost:it.unitCost})));
+   const invoicePayload={id:invoiceId,invoice_number:invoiceNo,customer_name:customerName,customer_phone:phone,subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed};
+   let invoice:any;
+   try{
+    invoice=await supabaseRpc<any>(env,"create_invoice_atomic",{p_invoice:invoicePayload,p_items:normalized,p_shop_id:actor.shop_id});
+   }catch(error){
+    const message=String(error);
+    if(message.includes("Stock insuffisant"))return json({error:message.match(/Stock insuffisant[^"]*/)?.[0]||"Stock insuffisant. Actualisez la caisse."},409);
+    if(message.includes("introuvable ou inaccessible"))return json({error:"Un article de la facture est introuvable ou inaccessible."},404);
+    return json({error:"La vente n'a pas été enregistrée. Aucune facture ni sortie de stock n'a été conservée.",detail:message.slice(0,300)},500);
+   }
+   if(!customer&&phone&&customerName){
+    customer=(await supabaseInsert<any>(env,"customers",{id:id(),name:customerName,phone,email:"",notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:actor.shop_id}))[0]||null;
+   }
    if(customer){
     const lifetimeSpend=num(customer.lifetime_spend)+total,tier=lifetimeSpend>=500000?"VIP":lifetimeSpend>=250000?"Argent":lifetimeSpend>=100000?"Bronze":"Fidèle";
     await supabaseUpdate(env,"customers","id="+eq(String(customer.id)),{name:customerName||customer.name,loyalty_points:num(customer.loyalty_points)-pointsRedeemed+pointsEarned,lifetime_spend:lifetimeSpend,loyalty_tier:tier});
     const transactions:any[]=[];
-    if(pointsRedeemed)transactions.push({id:id(),customer_id:customer.id,invoice_id:invoiceId,points_delta:-pointsRedeemed,reason:"Utilisation de points sur "+invoiceNo});
-    if(pointsEarned)transactions.push({id:id(),customer_id:customer.id,invoice_id:invoiceId,points_delta:pointsEarned,reason:"Points gagnés sur "+invoiceNo});
+    if(pointsRedeemed)transactions.push({id:id(),customer_id:customer.id,invoice_id:invoiceId,points_delta:-pointsRedeemed,reason:"Utilisation de points sur "+invoiceNo,shop_id:actor.shop_id});
+    if(pointsEarned)transactions.push({id:id(),customer_id:customer.id,invoice_id:invoiceId,points_delta:pointsEarned,reason:"Points gagnés sur "+invoiceNo,shop_id:actor.shop_id});
     if(transactions.length)await supabaseInsert(env,"loyalty_transactions",transactions);
    }
-   for(const it of normalized){
-    if(!it.productId)continue;
-    const product=(await supabaseSelect<any>(env,"products","select=stock&id="+eq(it.productId)+"&limit=1"))[0];
-    if(!product||num(product.stock)<it.qty)return json({error:"Stock modifié pendant la vente. Rechargez la caisse avant de recommencer."},409);
-    await supabaseUpdate(env,"products","id="+eq(it.productId),{stock:num(product.stock)-it.qty,updated_at:new Date().toISOString()});
-    await supabaseInsert(env,"stock_movements",{id:id(),product_id:it.productId,movement_type:"out",quantity:it.qty,note:"Vente "+invoiceNo});
-   }
-   return json({success:true,invoice:{...invoice,items:normalized,customer_tier:customer?((num(customer.lifetime_spend)+total)>=500000?"VIP":(num(customer.lifetime_spend)+total)>=250000?"Argent":(num(customer.lifetime_spend)+total)>=100000?"Bronze":"Fidèle"):null}},201);
+   const lifetimeAfter=customer?num(customer.lifetime_spend)+total:0;
+   return json({success:true,invoice:{...invoice,items:normalized,customer_tier:customer?(lifetimeAfter>=500000?"VIP":lifetimeAfter>=250000?"Argent":lifetimeAfter>=100000?"Bronze":"Fidèle"):null}},201);
   }
 
   if(action==="create_order"){
