@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { Boxes, CircleDollarSign, ClipboardList, Crown, Download, Package, TrendingUp, Wallet } from "lucide-react";
 import { downloadCSV } from "./adminTools";
 
@@ -12,11 +12,32 @@ type Props = {
 };
 
 export default function AdminReports({ data, money, card, btn, stat, vipCount }: Props) {
+  const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
+
   const products = data.products || [];
   const invoices = data.invoices || [];
   const orders = data.orders || [];
   const customers = data.customers || [];
   const movements = data.movements || [];
+  const monthInvoices = invoices.filter((i: any) => i.status === "paid" && String(i.created_at || "").slice(0, 7) === selectedMonth);
+  const monthExpenses = (data.expenses || []).filter((e: any) => String(e.created_at || "").slice(0, 7) === selectedMonth);
+  const monthRevenue = monthInvoices.reduce((sum: number, i: any) => sum + (Number(i.total) || 0), 0);
+  const monthExpensesTotal = monthExpenses.reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
+  const monthGrossProfit = monthInvoices.reduce((sum: number, invoice: any) => sum + (invoice.items || []).reduce((v: number, item: any) => v + (Number(item.line_total) || 0) - (Number(item.unit_cost) || 0) * (Number(item.quantity) || 0), 0), 0);
+  const monthNetEstimate = monthGrossProfit - monthExpensesTotal;
+  const expenseCategories = Array.from(monthExpenses.reduce((map: Map<string, number>, expense: any) => {
+    const category = expense.category || "Autre";
+    map.set(category, (map.get(category) || 0) + (Number(expense.amount) || 0));
+    return map;
+  }, new Map<string, number>()).entries()).sort((a, b) => b[1] - a[1]);
+  const exportMonthlyBalance = () => downloadCSV("style-by-caro-bilan-" + selectedMonth + ".csv", [
+    ["Mois", "Chiffre d'affaires encaissé", "Nombre de factures encaissées", "Marge brute estimée", "Dépenses enregistrées", "Résultat estimé"],
+    [selectedMonth, monthRevenue, monthInvoices.length, monthGrossProfit, monthExpensesTotal, monthNetEstimate]
+  ]);
+  const exportMonthlyExpenses = () => downloadCSV("style-by-caro-detail-depenses-" + selectedMonth + ".csv", [
+    ["Date", "Libellé", "Catégorie", "Montant FCFA"],
+    ...monthExpenses.slice().sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at))).map((e: any) => [e.created_at, e.label, e.category, e.amount])
+  ]);
   const stockCost = products.reduce((sum: number, p: any) => sum + (Number(p.stock) || 0) * (Number(p.purchase_price) || 0), 0);
   const stockRetail = products.reduce((sum: number, p: any) => sum + (Number(p.stock) || 0) * (Number(p.promo_price ?? p.sale_price) || 0), 0);
   const exportProducts = () => downloadCSV("style-by-caro-catalogue.csv", [
@@ -53,11 +74,30 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
       <h2 style={{ fontSize: 21, color: "#172b49", margin: "0 0 5px" }}>Rapports & exports</h2>
       <p style={{ color: "#758196", fontSize: 12, margin: 0 }}>Pilotage de l'activité, valorisation du stock et extraction des données réellement enregistrées.</p>
     </div>
+    <div style={{ ...card, marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+      <div><b style={{ color: "#172b49", fontSize: 13 }}>Période du bilan</b><small style={{ display: "block", color: "#8792a1", marginTop: 4 }}>Les calculs utilisent les factures encaissées et dépenses chargées pour ce mois.</small></div>
+      <input aria-label="Mois du bilan" type="month" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} style={{ border: "1px solid #dce2e9", borderRadius: 8, padding: "9px 11px", font: "inherit", color: "#172b49" }} />
+    </div>
     <div className="stats">
-      {stat("Chiffre d'affaires du mois", money(data.month_summary.revenue), "Factures encaissées", TrendingUp)}
-      {stat("Marge brute estimée", money(data.month_summary.gross_profit), "Selon les coûts d'achat saisis", CircleDollarSign)}
+      {stat("Chiffre d'affaires encaissé", money(monthRevenue), monthInvoices.length + " facture(s)", TrendingUp)}
+      {stat("Marge brute estimée", money(monthGrossProfit), "Selon les coûts d'achat saisis", CircleDollarSign)}
+      {stat("Dépenses enregistrées", money(monthExpensesTotal), monthExpenses.length + " dépense(s)", Wallet)}
+      {stat("Résultat estimé", money(monthNetEstimate), "Marge brute moins dépenses", CircleDollarSign)}
       {stat("Valeur du stock au coût", money(stockCost), "Quantité × prix d'achat", Boxes)}
       {stat("Valeur potentielle de vente", money(stockRetail), "Stock × prix public actuel", Package)}
+    </div>
+    <div style={{ ...card, marginTop: 18 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <h3 style={{ fontSize: 15, margin: 0 }}>Bilan mensuel — {selectedMonth}</h3>
+        <button type="button" style={btn(true)} onClick={exportMonthlyBalance}><Download size={15} /> Exporter le bilan CSV</button>
+      </div>
+      <p style={{ fontSize: 11, color: "#8792a1", margin: "8px 0 12px" }}>Ce résultat est une estimation de gestion, pas un bilan comptable certifié. Les factures non encaissées sont exclues du chiffre d'affaires.</p>
+      <div style={{ display: "grid", gap: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span>Chiffre d'affaires encaissé</span><b>{money(monthRevenue)}</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span>Marge brute estimée</span><b>{money(monthGrossProfit)}</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span>Dépenses enregistrées</span><b>{money(monthExpensesTotal)}</b></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, borderTop: "1px solid #e8edf2", paddingTop: 10 }}><b>Résultat estimé</b><b>{money(monthNetEstimate)}</b></div>
+      </div>
     </div>
     <div className="two" style={{ alignItems: "start", marginTop: 18 }}>
       <div style={card}>
@@ -81,6 +121,19 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
           {exportButton("Mouvements de stock", movements.length, exportMovements)}
           {exportButton("Dépenses chargées", (data.expenses || []).length, exportExpenses)}
         </div>
+      </div>
+    </div>
+    <div style={{ ...card, marginTop: 18 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <h3 style={{ fontSize: 15, margin: 0 }}>Détail des dépenses — {selectedMonth}</h3>
+        <button type="button" style={btn()} onClick={exportMonthlyExpenses} disabled={!monthExpenses.length}><Download size={15} /> Exporter les dépenses CSV</button>
+      </div>
+      {expenseCategories.length ? <div style={{ display: "grid", gap: 7, margin: "12px 0" }}>{expenseCategories.map(([category, amount]) => <div key={category} style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 12 }}><span>{category}</span><b>{money(amount)}</b></div>)}</div> : <p style={{ fontSize: 12, color: "#8792a1", margin: "12px 0" }}>Aucune dépense enregistrée pour ce mois dans les données chargées.</p>}
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+          <thead><tr style={{ textAlign: "left", color: "#8792a1" }}><th style={{ padding: "8px 5px" }}>Date</th><th style={{ padding: "8px 5px" }}>Libellé</th><th style={{ padding: "8px 5px" }}>Catégorie</th><th style={{ padding: "8px 5px", textAlign: "right" }}>Montant</th></tr></thead>
+          <tbody>{monthExpenses.slice().sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at))).map((e: any) => <tr key={e.id} style={{ borderTop: "1px solid #edf0f4" }}><td style={{ padding: "8px 5px", whiteSpace: "nowrap" }}>{e.created_at ? new Date(e.created_at).toLocaleDateString("fr-FR") : "—"}</td><td style={{ padding: "8px 5px" }}>{e.label}</td><td style={{ padding: "8px 5px" }}>{e.category}</td><td style={{ padding: "8px 5px", textAlign: "right", whiteSpace: "nowrap" }}>{money(Number(e.amount) || 0)}</td></tr>)}</tbody>
+        </table>
       </div>
     </div>
     <div style={{ ...card, marginTop: 18 }}>
