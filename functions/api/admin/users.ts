@@ -16,11 +16,14 @@ function makeSalt() {
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
 }
-async function audit(env: Env, actor: string, action: string, target: string, details: Record<string, unknown> = {}) {
+async function audit(env: Env, actor: { email: string; shop_id: string | null }, action: string, target: string, details: Record<string, unknown> = {}) {
   await supabaseInsert(env, "admin_audit_logs", {
-    actor_email: actor, action, target_email: target, shop_id: null, details,
+    actor_email: actor.email, action, target_email: target, shop_id: actor.shop_id, details,
   });
 }
+const shopFilter = (shopId: string | null) => shopId
+  ? "shop_id=eq." + encodeURIComponent(shopId)
+  : "shop_id=is.null";
 async function getActor(request: Request, env: Env) {
   if (!supabaseConfigured(env)) return null;
   return currentAdminIdentity(request, env);
@@ -37,12 +40,12 @@ export const onRequestGet = async ({ request, env }: { request: Request; env: En
   if (actor.role === "employee") return json({ error: "Accès réservé aux responsables." }, 403);
   try {
     const filter = actor.role === "developer"
-      ? "select=email,full_name,role,permissions,is_active,created_at,created_by&order=created_at.desc"
-      : "select=email,full_name,role,permissions,is_active,created_at,created_by&role=eq.employee&order=created_at.desc";
+      ? "select=email,full_name,role,permissions,is_active,created_at,created_by,shop_id&order=created_at.desc"
+      : "select=email,full_name,role,permissions,is_active,created_at,created_by,shop_id&role=eq.employee&" + shopFilter(actor.shop_id) + "&order=created_at.desc";
     const users = await supabaseSelect(env, "admin_users", filter);
     const logs = actor.role === "developer"
       ? await supabaseSelect(env, "admin_audit_logs", "select=id,actor_email,action,target_email,details,created_at&order=created_at.desc&limit=50")
-      : [];
+      : await supabaseSelect(env, "admin_audit_logs", "select=id,actor_email,action,target_email,details,created_at&" + shopFilter(actor.shop_id) + "&order=created_at.desc&limit=50");
     return json({ users, logs, actor: { email: actor.email, fullName: actor.full_name, role: actor.role } });
   } catch {
     return json({ error: "Impossible de charger les comptes." }, 500);
@@ -76,10 +79,10 @@ export const onRequestPost = async ({ request, env }: { request: Request; env: E
     const salt = makeSalt();
     const passwordHash = await derivePassword(password, Uint8Array.from(atob(salt), c => c.charCodeAt(0)));
     await supabaseInsert(env, "admin_users", {
-      email, full_name: fullName, role, shop_id: null, permissions, is_active: true,
+      email, full_name: fullName, role, shop_id: actor.role === "admin" ? actor.shop_id : null, permissions, is_active: true,
       created_by: actor.email, password_hash: passwordHash, password_salt: salt,
     });
-    await audit(env, actor.email, "account.created", email, { role, permissions });
+    await audit(env, actor, "account.created", email, { role, permissions });
     return json({ success: true, email, role }, 201);
   } catch {
     return json({ error: "Création impossible. Vérifie si cette adresse existe déjà." }, 500);
@@ -98,7 +101,8 @@ export const onRequestPatch = async ({ request, env }: { request: Request; env: 
   if (!email) return json({ error: "Adresse du compte manquante." }, 400);
   if (email === actor.email) return json({ error: "Tu ne peux pas désactiver ou modifier tes propres accès depuis cet écran." }, 403);
   try {
-    const target = (await supabaseSelect<any>(env, "admin_users", "select=email,role,is_active&email=eq." + encodeURIComponent(email) + "&limit=1"))[0];
+    const targetFilter = "email=eq." + encodeURIComponent(email) + (actor.role === "admin" ? "&" + shopFilter(actor.shop_id) : "");
+    const target = (await supabaseSelect<any>(env, "admin_users", "select=email,role,is_active,shop_id&" + targetFilter + "&limit=1"))[0];
     if (!target) return json({ error: "Compte introuvable." }, 404);
     if (!canManage(actor, target.role as Role)) return json({ error: "Tu ne peux pas gérer ce niveau de compte." }, 403);
 
@@ -123,11 +127,11 @@ export const onRequestPatch = async ({ request, env }: { request: Request; env: 
       actions.push("account.password_reset");
     }
     if (!actions.length) return json({ error: "Aucune modification demandée." }, 400);
-    await supabaseUpdate(env, "admin_users", "email=eq." + encodeURIComponent(email), values);
+    await supabaseUpdate(env, "admin_users", targetFilter, values);
     if (actions.includes("account.password_reset")) {
       await supabaseDelete(env, "admin_sessions", "email=eq." + encodeURIComponent(email));
     }
-    for (const action of actions) await audit(env, actor.email, action, email, {});
+    for (const action of actions) await audit(env, actor, action, email, {});
     return json({ success: true, email, actions });
   } catch {
     return json({ error: "Modification impossible." }, 500);
