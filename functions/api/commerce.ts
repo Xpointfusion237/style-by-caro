@@ -59,13 +59,13 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   monthInvoices.forEach((invoice:any)=>invoiceItems.filter((it:any)=>it.invoice_id===invoice.id).forEach((it:any)=>{const k=it.product_name,v=topMap.get(k)||{product_name:k,quantity:0,revenue:0};v.quantity+=num(it.quantity);v.revenue+=num(it.line_total);topMap.set(k,v)}));
   const employee=identity?.role==="employee",can=(key:string)=>!employee||identity?.permissions?.[key]===true;
   const showProducts=can("products")||can("stock")||can("pos")||can("orders");
-  const showInvoices=can("invoices")||can("pos")||can("reports");
+  const showInvoices=can("invoices")||can("pos")||can("finance");
   const showCustomers=can("customers")||can("pos")||can("loyalty");
-  const showFinance=can("finance")||can("reports");
+  const showFinance=can("finance");
   // Les employés sans droit de gestion du catalogue ne reçoivent pas les coûts ni les fournisseurs.
-  const visibleProducts=employee&&!can("finance")&&!can("reports")?productsWithImages.map(({purchase_price,supplier,...product}:any)=>product):productsWithImages;
+  const visibleProducts=employee&&!can("finance")?productsWithImages.map(({purchase_price,supplier,...product}:any)=>product):productsWithImages;
   // Les coûts unitaires des factures restent réservés aux comptes ayant accès aux rapports.
-  const visibleInvoices=employee&&!can("reports")?invoiceRows.map((invoice:any)=>({...invoice,items:invoice.items.map(({unit_cost,...item}:any)=>item)})):invoiceRows;
+  const visibleInvoices=employee&&!can("finance")?invoiceRows.map((invoice:any)=>({...invoice,items:invoice.items.map(({unit_cost,...item}:any)=>item)})):invoiceRows;
   return json({
    products:showProducts?visibleProducts:[],invoices:showInvoices?visibleInvoices:[],orders:can("orders")?orderRows:[],
    expenses:can("finance")?expenses:[],movements:can("stock")?movementRows:[],customers:showCustomers?customers:[],
