@@ -220,25 +220,17 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const orderId=text(b.order_id,80),status=text(b.status,20),paymentStatus=text(b.payment_status,20);
    const actor=await currentAdminIdentity(request,env);
    if(paymentStatus&&actor?.role==="employee"&&actor.permissions?.finance!==true)return json({error:"La modification du statut de paiement nécessite la permission Comptabilité."},403);
-   if(paymentStatus&&!["unpaid","paid"].includes(paymentStatus))return json({error:"État de paiement invalide."},400);
+   if(paymentStatus&& !["unpaid","paid"].includes(paymentStatus))return json({error:"État de paiement invalide."},400);
    if(!status&&!paymentStatus)return json({error:"Aucune modification demandée."},400);
    const order=(await supabaseSelect<any>(env,"orders","select=*&id="+eq(orderId)+"&shop_id="+(actor?.shop_id?eq(actor.shop_id):"is.null")+"&limit=1"))[0];
    if(!order)return json({error:"Commande introuvable."},404);
    const allowed:Record<string,string[]>={pending:["confirmed","cancelled"],confirmed:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["delivered","cancelled"],delivered:[],cancelled:[]};
    if(status&&!allowed[String(order.status)]?.includes(status))return json({error:"Cette transition de statut n'est pas autorisée."},409);
    if(paymentStatus==="paid"&&(status==="cancelled"||(!status&&order.status==="cancelled")))return json({error:"Une commande annulée ne peut pas être marquée comme payée."},409);
-   if(status==="confirmed"&&!order.stock_reserved){
-    const reservation=await supabaseRpc<any>(env,"reserve_order_stock",{p_order_id:orderId,p_shop_id:actor?.shop_id||null});
-    if(!reservation?.success)return json({error:reservation?.error||"Réservation du stock impossible."},409);
-   }
-   if(status==="cancelled"&&order.stock_reserved){
-    const release=await supabaseRpc<any>(env,"release_order_stock",{p_order_id:orderId,p_shop_id:actor?.shop_id||null});
-    if(!release?.success)return json({error:release?.error||"Libération du stock impossible."},409);
-   }
-   const changes:any={updated_at:new Date().toISOString()};
-   if(status)changes.status=status;
-   if(paymentStatus)changes.payment_status=paymentStatus;
-   await supabaseUpdate(env,"orders","id="+eq(orderId),changes);
+   const result=await supabaseRpc<any>(env,"update_order_status_atomic",{
+    p_order_id:orderId,p_shop_id:actor?.shop_id||null,p_status:status||null,p_payment_status:paymentStatus||null
+   });
+   if(!result?.success)return json({error:result?.error||"Modification de la commande impossible."},409);
    let auditLogged=false;
    try{
     await supabaseInsert(env,"admin_audit_logs",{actor_email:actor?.email||"unknown",action:"order_status_update",shop_id:actor?.shop_id||null,details:{order_id:orderId,order_number:order.order_number,status_before:order.status,status_after:status||order.status,payment_before:order.payment_status,payment_after:paymentStatus||order.payment_status}});
