@@ -536,7 +536,6 @@ function Shop() {
               <a className="footer-brand-chip footer-yango" href="https://yango.com/" target="_blank" rel="noreferrer" aria-label="Yango">Yango</a>
               <a className="footer-xpoint" href="https://xpointfusion.org/" target="_blank" rel="noreferrer" aria-label="XpointFusion.org">
                 <img className="footer-xpoint-logo" src="/xpointfusion-logo.png" alt="Logo XpointFusion.org" loading="lazy" />
-                <span><b>Xpointfusion.org</b><small>La technologie au service de vos idées</small></span>
               </a>
             </div>
           </section>
