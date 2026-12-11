@@ -89,7 +89,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action!=="create_order"&&action!=="track_order"){
    const actor=await currentAdminIdentity(request,env);
    if(!actor)return json({error:"Authentification administrateur requise."},401);
-   const requiredPermission:Record<string,string>={save_product:"products",stock:"stock",invoice:"pos",order_status:"orders",expense:"finance",customer:"customers"};
+   const requiredPermission:Record<string,string>={save_product:"products",stock:"stock",invoice:"pos",order_status:"orders",expense:"finance",customer:"customers",refund_payment:"finance"};
    const required=requiredPermission[action];if(!required)return json({error:"Action non autorisée."},403);
    if(actor.role==="employee"&&actor.permissions?.[required]!==true)return json({error:"Cette opération n'est pas autorisée pour ton compte."},403);
   }
@@ -233,6 +233,30 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     auditLogged=true;
    }catch{}
    return json({success:true,audit_logged:auditLogged,audit_warning:auditLogged?undefined:"La modification est enregistrée, mais sa trace d'audit n'a pas pu être sauvegardée."});
+  }
+
+  if(action==="refund_payment"){
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
+   const paymentId=text(b.payment_id,100);
+   if(!paymentId)return json({error:"Référence du paiement absente."},400);
+   try{
+    const result=await supabaseRpc<any>(env,"record_payment_refund_atomic",{
+     p_payment_id:paymentId,p_shop_id:actor.shop_id||null,p_refund_id:id()
+    });
+    if(!result?.success)return json({error:"Le remboursement n'a pas été enregistré."},409);
+    let auditLogged=false;
+    try{
+     await supabaseInsert(env,"admin_audit_logs",{actor_email:actor.email,action:"payment_refund_recorded",shop_id:actor.shop_id||null,details:{payment_id:paymentId,refund_id:result.refund_id,idempotent_replay:result.idempotent_replay===true}});
+     auditLogged=true;
+    }catch{}
+    return json({success:true,idempotent_replay:result.idempotent_replay===true,refund_id:result.refund_id,audit_warning:auditLogged?undefined:"Le remboursement est enregistré, mais sa trace d'audit n'a pas pu être sauvegardée."},201);
+   }catch(error){
+    const message=String(error);
+    if(message.includes("introuvable ou inaccessible"))return json({error:"Paiement introuvable ou inaccessible."},404);
+    if(message.includes("Seul un paiement encaissé"))return json({error:"Ce paiement ne peut pas être remboursé dans son état actuel."},409);
+    return json({error:"L'enregistrement du remboursement a échoué.",detail:message.slice(0,250)},500);
+   }
   }
 
   if(action==="expense"){
