@@ -25,6 +25,7 @@ export default function AdminUsers({ role }: { role: Role }) {
   const [form,setForm] = useState({email:"",fullName:"",password:"",role:"employee" as "admin"|"employee"});
   const [permissions,setPermissions] = useState<Record<string,boolean>>({products:true,stock:true,orders:true,customers:true});
   const [resetPasswords,setResetPasswords] = useState<Record<string,string>>({});
+  const [permissionDrafts,setPermissionDrafts] = useState<Record<string,Record<string,boolean>>>({});
 
   const load = async () => {
     setLoading(true); setError("");
@@ -33,6 +34,7 @@ export default function AdminUsers({ role }: { role: Role }) {
       const data = await response.json();
       if(!response.ok) throw new Error(data.error || "Chargement des comptes impossible.");
       setUsers(Array.isArray(data.users)?data.users:[]);
+      setPermissionDrafts(Object.fromEntries((Array.isArray(data.users)?data.users:[]).filter((u:Account)=>u.role==="employee").map((u:Account)=>[u.email,{...u.permissions}])));
       setLogs(Array.isArray(data.logs)?data.logs:[]);
     } catch(e) { setError(e instanceof Error?e.message:"Erreur de connexion."); }
     finally { setLoading(false); }
@@ -96,7 +98,11 @@ export default function AdminUsers({ role }: { role: Role }) {
           <div><b style={{fontSize:13,color:"#172033"}}>{user.full_name||user.email}</b><div style={{fontSize:11,color:"#788397",marginTop:3}}>{user.email}</div><div style={{fontSize:10,color:"#9a7a3e",marginTop:4}}>{user.role==="developer"?"Développeur":user.role==="admin"?"Administrateur":"Employé"} · {user.is_active?"Actif":"Désactivé"}</div></div>
           {user.role!=="developer"&&<button disabled={busy} style={button()} onClick={()=>void update(user.email,{isActive:!user.is_active},user.is_active?"Compte désactivé.":"Compte réactivé.")}>{user.is_active?<UserX size={14}/>:<Check size={14}/>} {user.is_active?"Désactiver":"Réactiver"}</button>}
         </div>
-        {user.role==="employee"&&<div style={{fontSize:11,color:"#536176"}}>Droits : {keys.filter(k=>user.permissions?.[k]).map(k=>permissionLabels[k]).join(" · ")||"Aucun"}</div>}
+        {user.role==="employee"&&<div style={{display:"grid",gap:9}}>
+          <div style={{fontSize:11,fontWeight:700,color:"#536176"}}>Permissions de cet employé</div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:8}}>{keys.map(key=><label key={key} style={{display:"flex",alignItems:"center",gap:8,fontSize:11,color:"#344054"}}><input type="checkbox" checked={permissionDrafts[user.email]?.[key]===true} onChange={()=>setPermissionDrafts(old=>({...old,[user.email]:{...(old[user.email]||{}),[key]:!(old[user.email]?.[key]===true)}}))}/>{permissionLabels[key]}</label>)}</div>
+          <div><button disabled={busy||!keys.some(key=>permissionDrafts[user.email]?.[key]===true)} style={button()} onClick={()=>void update(user.email,{permissions:permissionDrafts[user.email]||{}}, "Permissions de l’employé mises à jour.")}>Enregistrer les permissions</button></div>
+        </div>}
         {user.role!=="developer"&&<div style={{display:"flex",gap:8,flexWrap:"wrap",alignItems:"center"}}><input type="password" minLength={8} maxLength={128} placeholder="Nouveau mot de passe (8 caractères min.)" value={resetPasswords[user.email]||""} onChange={e=>setResetPasswords(old=>({...old,[user.email]:e.target.value}))} style={{...input,flex:"1 1 220px"}}/><button disabled={busy||!(resetPasswords[user.email]||"").trim()} style={button()} onClick={()=>void update(user.email,{password:resetPasswords[user.email]}, "Mot de passe réinitialisé.")}><LockKeyhole size={14}/> Réinitialiser</button></div>}
       </div>)}</div>}
     </div>
