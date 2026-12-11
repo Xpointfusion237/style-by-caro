@@ -153,7 +153,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const pointsRedeemed=customer?Math.min(requestedPoints,Math.max(0,num(customer.loyalty_points)),Math.floor((subtotal-manualDiscount)/10)):0;
    const discount=manualDiscount+pointsRedeemed*10,total=subtotal-discount,pointsEarned=(phone||customer)?Math.floor(total/1000):0;
    const invoiceId=id(),invoiceNo="SBC-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+invoiceId.slice(0,6).toUpperCase();
-   const invoicePayload={id:invoiceId,invoice_number:invoiceNo,customer_name:customerName,customer_phone:phone,subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed};
+   const idempotencyKey=text(b.idempotency_key,100);if(!idempotencyKey)return json({error:"Clé de sécurité de facture absente. Réessaie la vente."},400);
+   const invoicePayload={id:invoiceId,invoice_number:invoiceNo,idempotency_key:idempotencyKey,customer_name:customerName,customer_phone:phone,subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed};
    let invoice:any;
    try{
     invoice=await supabaseRpc<any>(env,"create_invoice_atomic",{p_invoice:invoicePayload,p_items:normalized,p_shop_id:actor.shop_id});
@@ -162,6 +163,10 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     if(message.includes("Stock insuffisant"))return json({error:message.match(/Stock insuffisant[^"]*/)?.[0]||"Stock insuffisant. Actualisez la caisse."},409);
     if(message.includes("introuvable ou inaccessible"))return json({error:"Un article de la facture est introuvable ou inaccessible."},404);
     return json({error:"La vente n'a pas été enregistrée. Aucune facture ni sortie de stock n'a été conservée.",detail:message.slice(0,300)},500);
+   }
+   if(invoice?._idempotent_replay===true){
+    const replayItems=await supabaseSelect<any>(env,"invoice_items","select=*&invoice_id="+eq(invoice.id)+"&order=created_at.asc");
+    return json({success:true,idempotent_replay:true,invoice:{...invoice,items:replayItems}},200);
    }
    if(!customer&&phone&&customerName){
     customer=(await supabaseInsert<any>(env,"customers",{id:id(),name:customerName,phone,email:"",notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:actor.shop_id}))[0]||null;
