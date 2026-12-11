@@ -25,11 +25,11 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
   const monthExpensesTotal = monthExpenses.reduce((sum: number, e: any) => sum + (Number(e.amount) || 0), 0);
   const monthGrossProfit = monthInvoices.reduce((sum: number, invoice: any) => sum + (invoice.items || []).reduce((v: number, item: any) => v + (Number(item.line_total) || 0) - (Number(item.unit_cost) || 0) * (Number(item.quantity) || 0), 0), 0);
   const monthNetEstimate = monthGrossProfit - monthExpensesTotal;
-  const expenseCategories = Array.from(monthExpenses.reduce((map: Map<string, number>, expense: any) => {
+  const expenseCategories: [string, number][] = Array.from(monthExpenses.reduce((map: Map<string, number>, expense: any) => {
     const category = expense.category || "Autre";
     map.set(category, (map.get(category) || 0) + (Number(expense.amount) || 0));
     return map;
-  }, new Map<string, number>()).entries()).sort((a, b) => b[1] - a[1]);
+  }, new Map<string, number>()).entries()) as [string, number][];\n  expenseCategories.sort((a, b) => b[1] - a[1]);
   const exportMonthlyBalance = () => downloadCSV("style-by-caro-bilan-" + selectedMonth + ".csv", [
     ["Mois", "Chiffre d'affaires encaissé", "Nombre de factures encaissées", "Marge brute estimée", "Dépenses enregistrées", "Résultat estimé"],
     [selectedMonth, monthRevenue, monthInvoices.length, monthGrossProfit, monthExpensesTotal, monthNetEstimate]
