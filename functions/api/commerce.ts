@@ -23,22 +23,23 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  if(!supabaseConfigured(env))return json({error:"Connexion Supabase indisponible."},503);
  try{
   const identity=await currentAdminIdentity(request,env),admin=identity?.email||null;
-  const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc":"select=id,name,category,sale_price,promo_price,stock,image_url,color,size&active=eq.true&order=name.asc");
+  const shopParam=identity?.shop_id?"&shop_id="+eq(identity.shop_id):"&shop_id=is.null";
+  const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc"+shopParam:"select=id,name,category,sale_price,promo_price,stock,image_url,color,size&active=eq.true&shop_id=is.null&order=name.asc");
   const galleryRows=await supabaseSelect<any>(env,"product_images","select=product_id,image_url,is_primary,sort_order&order=sort_order.asc");
   const galleryByProduct=new Map<string,string[]>();galleryRows.forEach((row:any)=>galleryByProduct.set(row.product_id,[...(galleryByProduct.get(row.product_id)||[]),row.image_url]));
   const productsWithImages=products.map((product:any)=>({...product,images:[...new Set([product.image_url,...(galleryByProduct.get(product.id)||[])].filter(Boolean))]}));
   if(!admin)return json({products:productsWithImages});
   const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems,payments]=await Promise.all([
-   supabaseSelect<any>(env,"invoices","select=*&order=created_at.desc&limit=100"),
-   supabaseSelect<any>(env,"invoice_items","select=*&order=created_at.asc"),
-   supabaseSelect<any>(env,"expenses","select=*&order=created_at.desc&limit=100"),
-   supabaseSelect<any>(env,"stock_movements","select=*&order=created_at.desc&limit=100"),
-   supabaseSelect<any>(env,"customers","select=*&order=name.asc"),
-   supabaseSelect<any>(env,"live_sessions","select=*&order=created_at.desc&limit=20"),
-   supabaseSelect<any>(env,"loyalty_transactions","select=*&order=created_at.desc&limit=100"),
-   supabaseSelect<any>(env,"orders","select=*&order=created_at.desc&limit=200"),
-   supabaseSelect<any>(env,"order_items","select=*"),
-   supabaseSelect<any>(env,"payment_transactions","select=*&order=received_at.desc&limit=200")
+   supabaseSelect<any>(env,"invoices","select=*&order=created_at.desc&limit=100"+shopParam),
+   supabaseSelect<any>(env,"invoice_items","select=*&order=created_at.asc"+shopParam),
+   supabaseSelect<any>(env,"expenses","select=*&order=created_at.desc&limit=100"+shopParam),
+   supabaseSelect<any>(env,"stock_movements","select=*&order=created_at.desc&limit=100"+shopParam),
+   supabaseSelect<any>(env,"customers","select=*&order=name.asc"+shopParam),
+   supabaseSelect<any>(env,"live_sessions","select=*&order=created_at.desc&limit=20"+shopParam),
+   supabaseSelect<any>(env,"loyalty_transactions","select=*&order=created_at.desc&limit=100"+shopParam),
+   supabaseSelect<any>(env,"orders","select=*&order=created_at.desc&limit=200"+shopParam),
+   supabaseSelect<any>(env,"order_items","select=*"+shopParam),
+   supabaseSelect<any>(env,"payment_transactions","select=*&order=received_at.desc&limit=200"+shopParam)
   ]);
   const productById=new Map(products.map((p:any)=>[p.id,p]));
   const customerById=new Map(customers.map((c:any)=>[c.id,c]));
@@ -95,13 +96,16 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
 
   if(action==="save_product"){
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
+   const shopParam=actor.shop_id?"&shop_id="+eq(actor.shop_id):"&shop_id=is.null";
    const name=text(b.name,160);if(!name)return json({error:"Le nom de l'article est obligatoire."},400);
    const productId=text(b.id,80)||id(),sku=text(b.sku,80)||("SBC-"+productId.slice(0,8).toUpperCase());
    const values={name,sku,barcode:text(b.barcode,100)||null,category:text(b.category,80)||"Autres",description:text(b.description,2000),
     purchase_price:Math.max(0,Math.round(num(b.purchase_price))),sale_price:Math.max(0,Math.round(num(b.sale_price))),
     promo_price:b.promo_price===""||b.promo_price==null?null:Math.max(0,Math.round(num(b.promo_price))),
-    stock_alert:Math.max(0,num(b.stock_alert)),size:text(b.size,80),color:text(b.color,80),image_url:text(b.image_url,1000),supplier:text(b.supplier,160),updated_at:new Date().toISOString()};
-   const exists=await supabaseSelect<any>(env,"products","select=id&id="+eq(productId)+"&limit=1");
+    stock_alert:Math.max(0,num(b.stock_alert)),size:text(b.size,80),color:text(b.color,80),image_url:text(b.image_url,1000),supplier:text(b.supplier,160),shop_id:actor.shop_id,updated_at:new Date().toISOString()};
+   const exists=await supabaseSelect<any>(env,"products","select=id&id="+eq(productId)+shopParam+"&limit=1");
    if(exists.length)await supabaseUpdate(env,"products","id="+eq(productId),values);
    else await supabaseInsert(env,"products",{id:productId,...values,stock:0,active:true});
    const galleryUrls=Array.isArray(b.gallery_images)?(b.gallery_images as unknown[]).filter((value):value is string=>typeof value==="string").map(value=>value.trim()).filter(Boolean).filter((value,index,all)=>all.indexOf(value)===index).slice(0,8):[];
@@ -263,16 +267,21 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action==="expense"){
    const label=text(b.label,160),amount=Math.round(num(b.amount));
    if(!label||amount<=0)return json({error:"Libellé et montant positif requis."},400);
-   const row=(await supabaseInsert<any>(env,"expenses",{id:id(),label,category:text(b.category,80)||"Autres",amount,payment_method:text(b.payment_method,40),notes:text(b.note,500)}))[0];
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
+   const row=(await supabaseInsert<any>(env,"expenses",{id:id(),label,category:text(b.category,80)||"Autres",amount,payment_method:text(b.payment_method,40),notes:text(b.note,500),shop_id:actor.shop_id}))[0];
    return json({success:true,id:row?.id},201);
   }
 
   if(action==="customer"){
    const name=text(b.name,160);if(!name)return json({error:"Le nom du client est obligatoire."},400);
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
+   const shopParam=actor.shop_id?"&shop_id="+eq(actor.shop_id):"&shop_id=is.null";
    const phone=text(b.phone,40),email=text(b.email,160);
-   const existing=phone?(await supabaseSelect<any>(env,"customers","select=id&phone="+eq(phone)+"&limit=1"))[0]:null;
-   if(existing){await supabaseUpdate(env,"customers","id="+eq(existing.id),{name,email});return json({success:true,id:existing.id,updated:true});}
-   const row=(await supabaseInsert<any>(env,"customers",{id:id(),name,phone,email,notes:text(b.notes,500),loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle"}))[0];
+   const existing=phone?(await supabaseSelect<any>(env,"customers","select=id&phone="+eq(phone)+shopParam+"&limit=1"))[0]:null;
+   if(existing){await supabaseUpdate(env,"customers","id="+eq(existing.id)+shopParam,{name,email});return json({success:true,id:existing.id,updated:true});}
+   const row=(await supabaseInsert<any>(env,"customers",{id:id(),name,phone,email,notes:text(b.notes,500),loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:actor.shop_id}))[0];
    return json({success:true,id:row?.id},201);
   }
   return json({error:"Action inconnue."},400);
