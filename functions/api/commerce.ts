@@ -152,7 +152,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    let customer=phone?(await supabaseSelect<any>(env,"customers","select=*&phone="+eq(phone)+customerShopFilter+"&limit=1"))[0]||null:null;
    const manualDiscount=Math.max(0,Math.min(subtotal,Math.round(num(b.discount)))),requestedPoints=Math.max(0,Math.floor(num(b.loyalty_points_to_redeem)));
    const pointsRedeemed=customer?Math.min(requestedPoints,Math.max(0,num(customer.loyalty_points)),Math.floor((subtotal-manualDiscount)/10)):0;
-   const discount=manualDiscount+pointsRedeemed*10,total=subtotal-discount,pointsEarned=(phone||customer)?Math.floor(total/1000):0;
+   const discount=manualDiscount+pointsRedeemed*10,total=subtotal-discount,pointsEarned=(customer||(phone&&customerName))?Math.floor(total/1000):0;
    const invoiceId=id(),invoiceNo="SBC-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+invoiceId.slice(0,6).toUpperCase();
    const idempotencyKey=text(b.idempotency_key,100);if(!idempotencyKey)return json({error:"Clé de sécurité de facture absente. Réessaie la vente."},400);
    const invoicePayload={id:invoiceId,invoice_number:invoiceNo,idempotency_key:idempotencyKey,customer_name:customerName,customer_phone:phone,subtotal,discount,total,payment_method:text(b.payment_method,40)||"Espèces",loyalty_points_earned:pointsEarned,loyalty_points_redeemed:pointsRedeemed};
