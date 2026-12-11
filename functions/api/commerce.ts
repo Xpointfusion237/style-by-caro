@@ -148,7 +148,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const line=Math.round(price*qty);subtotal+=line;normalized.push({id:id(),product_id:product?text(product.id,80):null,product_name:name,quantity:qty,unit_price:price,line_total:line,unit_cost:unitCost});
    }
    const phone=text(b.customer_phone,40),customerName=text(b.customer_name,160);
-   let customer=phone?(await supabaseSelect<any>(env,"customers","select=*&phone="+eq(phone)+"&limit=1"))[0]||null:null;
+   const customerShopFilter=actor.shop_id?("&shop_id="+eq(actor.shop_id)):"&shop_id=is.null";
+   let customer=phone?(await supabaseSelect<any>(env,"customers","select=*&phone="+eq(phone)+customerShopFilter+"&limit=1"))[0]||null:null;
    const manualDiscount=Math.max(0,Math.min(subtotal,Math.round(num(b.discount)))),requestedPoints=Math.max(0,Math.floor(num(b.loyalty_points_to_redeem)));
    const pointsRedeemed=customer?Math.min(requestedPoints,Math.max(0,num(customer.loyalty_points)),Math.floor((subtotal-manualDiscount)/10)):0;
    const discount=manualDiscount+pointsRedeemed*10,total=subtotal-discount,pointsEarned=(phone||customer)?Math.floor(total/1000):0;
@@ -168,19 +169,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const replayItems=await supabaseSelect<any>(env,"invoice_items","select=*&invoice_id="+eq(invoice.id)+"&order=created_at.asc");
     return json({success:true,idempotent_replay:true,invoice:{...invoice,items:replayItems}},200);
    }
-   if(!customer&&phone&&customerName){
-    customer=(await supabaseInsert<any>(env,"customers",{id:id(),name:customerName,phone,email:"",notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:actor.shop_id}))[0]||null;
-   }
-   if(customer){
-    const lifetimeSpend=num(customer.lifetime_spend)+total,tier=lifetimeSpend>=500000?"VIP":lifetimeSpend>=250000?"Argent":lifetimeSpend>=100000?"Bronze":"Fidèle";
-    await supabaseUpdate(env,"customers","id="+eq(String(customer.id)),{name:customerName||customer.name,loyalty_points:num(customer.loyalty_points)-pointsRedeemed+pointsEarned,lifetime_spend:lifetimeSpend,loyalty_tier:tier});
-    const transactions:any[]=[];
-    if(pointsRedeemed)transactions.push({id:id(),customer_id:customer.id,invoice_id:invoiceId,points_delta:-pointsRedeemed,reason:"Utilisation de points sur "+invoiceNo,shop_id:actor.shop_id});
-    if(pointsEarned)transactions.push({id:id(),customer_id:customer.id,invoice_id:invoiceId,points_delta:pointsEarned,reason:"Points gagnés sur "+invoiceNo,shop_id:actor.shop_id});
-    if(transactions.length)await supabaseInsert(env,"loyalty_transactions",transactions);
-   }
-   const lifetimeAfter=customer?num(customer.lifetime_spend)+total:0;
-   return json({success:true,invoice:{...invoice,items:normalized,customer_tier:customer?(lifetimeAfter>=500000?"VIP":lifetimeAfter>=250000?"Argent":lifetimeAfter>=100000?"Bronze":"Fidèle"):null}},201);
+   return json({success:true,invoice:{...invoice,items:normalized,customer_tier:invoice.customer_tier||null}},201);
   }
 
   if(action==="create_order"){
