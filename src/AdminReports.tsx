@@ -4,6 +4,7 @@ import { downloadCSV } from "./adminTools";
 
 type Props = {
   data: any;
+  canViewFinance: boolean;
   money: (value: number) => string;
   card: React.CSSProperties;
   btn: (primary?: boolean) => React.CSSProperties;
@@ -11,7 +12,7 @@ type Props = {
   vipCount: number;
 };
 
-export default function AdminReports({ data, money, card, btn, stat, vipCount }: Props) {
+export default function AdminReports({ data, canViewFinance, money, card, btn, stat, vipCount }: Props) {
   const [selectedMonth, setSelectedMonth] = useState(new Date().toISOString().slice(0, 7));
 
   const products = data.products || [];
@@ -75,19 +76,19 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
       <h2 style={{ fontSize: 21, color: "#172b49", margin: "0 0 5px" }}>Rapports & exports</h2>
       <p style={{ color: "#758196", fontSize: 12, margin: 0 }}>Pilotage de l'activité, valorisation du stock et extraction des données réellement enregistrées.</p>
     </div>
-    <div style={{ ...card, marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+    {canViewFinance && <div style={{ ...card, marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
       <div><b style={{ color: "#172b49", fontSize: 13 }}>Période du bilan</b><small style={{ display: "block", color: "#8792a1", marginTop: 4 }}>Les calculs utilisent les factures encaissées et dépenses chargées pour ce mois.</small></div>
       <input aria-label="Mois du bilan" type="month" value={selectedMonth} onChange={e => setSelectedMonth(e.target.value)} style={{ border: "1px solid #dce2e9", borderRadius: 8, padding: "9px 11px", font: "inherit", color: "#172b49" }} />
-    </div>
-    <div className="stats">
+    </div>}
+    {canViewFinance && <div className="stats">
       {stat("Chiffre d'affaires encaissé", money(monthRevenue), monthInvoices.length + " facture(s)", TrendingUp)}
       {stat("Marge brute estimée", money(monthGrossProfit), "Selon les coûts d'achat saisis", CircleDollarSign)}
       {stat("Dépenses enregistrées", money(monthExpensesTotal), monthExpenses.length + " dépense(s)", Wallet)}
       {stat("Résultat estimé", money(monthNetEstimate), "Marge brute moins dépenses", CircleDollarSign)}
       {stat("Valeur du stock au coût", money(stockCost), "Quantité × prix d'achat", Boxes)}
       {stat("Valeur potentielle de vente", money(stockRetail), "Stock × prix public actuel", Package)}
-    </div>
-    <div style={{ ...card, marginTop: 18 }}>
+    </div>}
+    {canViewFinance && <div style={{ ...card, marginTop: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <h3 style={{ fontSize: 15, margin: 0 }}>Bilan mensuel — {selectedMonth}</h3>
         <button type="button" style={btn(true)} onClick={exportMonthlyBalance}><Download size={15} /> Exporter le bilan CSV</button>
@@ -99,7 +100,7 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12 }}><span>Dépenses enregistrées</span><b>{money(monthExpensesTotal)}</b></div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, borderTop: "1px solid #e8edf2", paddingTop: 10 }}><b>Résultat estimé</b><b>{money(monthNetEstimate)}</b></div>
       </div>
-    </div>
+    </div>}
     <div className="two" style={{ alignItems: "start", marginTop: 18 }}>
       <div style={card}>
         <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Meilleures ventes — données chargées</h3>
@@ -124,7 +125,7 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
         </div>
       </div>
     </div>
-    <div style={{ ...card, marginTop: 18 }}>
+    {canViewFinance && <div style={{ ...card, marginTop: 18 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <h3 style={{ fontSize: 15, margin: 0 }}>Détail des dépenses — {selectedMonth}</h3>
         <button type="button" style={btn()} onClick={exportMonthlyExpenses} disabled={!monthExpenses.length}><Download size={15} /> Exporter les dépenses CSV</button>
@@ -136,8 +137,8 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
           <tbody>{monthExpenses.slice().sort((a: any, b: any) => String(b.created_at).localeCompare(String(a.created_at))).map((e: any) => <tr key={e.id} style={{ borderTop: "1px solid #edf0f4" }}><td style={{ padding: "8px 5px", whiteSpace: "nowrap" }}>{e.created_at ? new Date(e.created_at).toLocaleDateString("fr-FR") : "—"}</td><td style={{ padding: "8px 5px" }}>{e.label}</td><td style={{ padding: "8px 5px" }}>{e.category}</td><td style={{ padding: "8px 5px", textAlign: "right", whiteSpace: "nowrap" }}>{money(Number(e.amount) || 0)}</td></tr>)}</tbody>
         </table>
       </div>
-    </div>
-    <div style={{ ...card, marginTop: 18 }}>
+    </div>}
+    {canViewFinance && <div style={{ ...card, marginTop: 18 }}>
       <h3 style={{ fontSize: 15, margin: "0 0 12px" }}>Indicateurs de gestion</h3>
       <div className="stats">
         {stat("Dépenses du mois", money(data.month_summary.expenses), "Charges enregistrées", Wallet)}
@@ -145,6 +146,6 @@ export default function AdminReports({ data, money, card, btn, stat, vipCount }:
         {stat("Commandes en attente", String(orders.filter((o: any) => o.status === "pending").length), "À confirmer", ClipboardList)}
         {stat("Clients VIP", String(vipCount), "Seuil d'achats cumulés atteint", Crown)}
       </div>
-    </div>
+    </div>}
   </>;
 }
