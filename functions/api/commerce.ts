@@ -28,7 +28,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const galleryByProduct=new Map<string,string[]>();galleryRows.forEach((row:any)=>galleryByProduct.set(row.product_id,[...(galleryByProduct.get(row.product_id)||[]),row.image_url]));
   const productsWithImages=products.map((product:any)=>({...product,images:[...new Set([product.image_url,...(galleryByProduct.get(product.id)||[])].filter(Boolean))]}));
   if(!admin)return json({products:productsWithImages});
-  const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems]=await Promise.all([
+  const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems,payments]=await Promise.all([
    supabaseSelect<any>(env,"invoices","select=*&order=created_at.desc&limit=100"),
    supabaseSelect<any>(env,"invoice_items","select=*&order=created_at.asc"),
    supabaseSelect<any>(env,"expenses","select=*&order=created_at.desc&limit=100"),
@@ -37,7 +37,8 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    supabaseSelect<any>(env,"live_sessions","select=*&order=created_at.desc&limit=20"),
    supabaseSelect<any>(env,"loyalty_transactions","select=*&order=created_at.desc&limit=100"),
    supabaseSelect<any>(env,"orders","select=*&order=created_at.desc&limit=200"),
-   supabaseSelect<any>(env,"order_items","select=*")
+   supabaseSelect<any>(env,"order_items","select=*"),
+   supabaseSelect<any>(env,"payment_transactions","select=*&order=received_at.desc&limit=200")
   ]);
   const productById=new Map(products.map((p:any)=>[p.id,p]));
   const customerById=new Map(customers.map((c:any)=>[c.id,c]));
@@ -69,6 +70,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    products:showProducts?visibleProducts:[],invoices:showInvoices?visibleInvoices:[],orders:can("orders")?orderRows:[],
    expenses:can("finance")?expenses:[],movements:can("stock")?movementRows:[],customers:showCustomers?customers:[],
    live:can("live")?live:[],loyalty_transactions:can("loyalty")?loyaltyRows:[],
+   payments:showFinance?payments:[],
    sales_by_day:can("reports")?salesByDay:[],
    payment_summary:can("reports")?Array.from(paymentMap,([name,value])=>({name,value})).sort((a,b)=>b.value-a.value):[],
    top_products:can("reports")?Array.from(topMap.values()).sort((a,b)=>b.revenue-a.revenue).slice(0,10):[],
