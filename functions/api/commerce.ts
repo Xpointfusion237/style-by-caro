@@ -213,10 +213,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
 
   if(action==="order_status"){
-   const orderId=text(b.order_id,80),status=text(b.status,20),paymentStatus=text(b.payment_status,20);
+   const orderId=text(b.order_id,80),status=text(b.status,20),paymentStatus=text(b.payment_status,20),paymentMethod=text(b.payment_method,40)||"Non précisé";
    const actor=await currentAdminIdentity(request,env);
    if(paymentStatus&&actor?.role==="employee"&&actor.permissions?.finance!==true)return json({error:"La modification du statut de paiement nécessite la permission Comptabilité."},403);
    if(paymentStatus&& !["unpaid","paid"].includes(paymentStatus))return json({error:"État de paiement invalide."},400);
+   if(paymentStatus==="paid"&&!["Orange Money","MTN Money","Moov Money","Wave","Visa","Espèces","Virement bancaire"].includes(paymentMethod))return json({error:"Choisis un mode de paiement valide."},400);
    if(!status&&!paymentStatus)return json({error:"Aucune modification demandée."},400);
    const order=(await supabaseSelect<any>(env,"orders","select=*&id="+eq(orderId)+"&shop_id="+(actor?.shop_id?eq(actor.shop_id):"is.null")+"&limit=1"))[0];
    if(!order)return json({error:"Commande introuvable."},404);
@@ -224,7 +225,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(status&&!allowed[String(order.status)]?.includes(status))return json({error:"Cette transition de statut n'est pas autorisée."},409);
    if(paymentStatus==="paid"&&(status==="cancelled"||(!status&&order.status==="cancelled")))return json({error:"Une commande annulée ne peut pas être marquée comme payée."},409);
    const result=await supabaseRpc<any>(env,"update_order_status_atomic",{
-    p_order_id:orderId,p_shop_id:actor?.shop_id||null,p_status:status||null,p_payment_status:paymentStatus||null
+    p_order_id:orderId,p_shop_id:actor?.shop_id||null,p_status:status||null,p_payment_status:paymentStatus||null,p_payment_method:paymentMethod
    });
    if(!result?.success)return json({error:result?.error||"Modification de la commande impossible."},409);
    let auditLogged=false;
