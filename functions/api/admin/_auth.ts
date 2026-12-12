@@ -108,5 +108,13 @@ export async function currentAdminIdentity(request: Request, env: Env): Promise<
   if (!email || !supabaseConfigured(env)) return null;
   const rows = await supabaseSelect<AdminIdentity>(env, "admin_users",
     "select=email,full_name,role,shop_id,permissions,is_active&email=eq." + encodeURIComponent(email) + "&is_active=eq.true&limit=1");
-  return rows[0] || null;
+  const identity = rows[0] || null;
+  if (!identity) return null;
+  // Le rôle développeur doit correspondre à l'adresse protégée par la configuration Cloudflare.
+  const configuredDeveloperEmail = (env.ADMIN_EMAIL || "").trim().toLowerCase();
+  if (identity.role === "developer" &&
+      (!configuredDeveloperEmail || identity.email.trim().toLowerCase() !== configuredDeveloperEmail)) {
+    return null;
+  }
+  return identity;
 }
