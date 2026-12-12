@@ -347,7 +347,6 @@ function Shop() {
 
   const trackOrder=async(event:React.FormEvent)=>{event.preventDefault();setTrackingBusy(true);setTrackingError("");setTrackingResult(null);try{const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"track_order",order_number:trackingForm.order_number,customer_phone:trackingForm.phone})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Vérification impossible");setTrackingResult(result.order);}catch(error){setTrackingError(error instanceof Error?error.message:"Erreur de vérification");}finally{setTrackingBusy(false);}};
   const submitReview=async(event:React.FormEvent)=>{event.preventDefault();setReviewSending(true);setReviewFeedback("");try{const response=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reviewForm)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Envoi impossible");setReviewFeedback(result.message||"Avis envoyé pour vérification.");setReviewForm({display_name:"",rating:5,comment:"",website:""});}catch(error){setReviewFeedback(error instanceof Error?error.message:"Impossible d'envoyer votre avis.");}finally{setReviewSending(false);}};
-  const reviewCounts=useMemo(()=>({positive:2+reviews.filter(r=>r.sentiment==="positive").length,neutral:1+reviews.filter(r=>r.sentiment==="neutral").length,negative:1+reviews.filter(r=>r.sentiment==="negative").length}),[reviews]);
   const orderStatusLabel=(status:string)=>({pending:"En attente de confirmation",confirmed:"Commande confirmée",preparing:"En préparation",ready:"Prête à être remise",delivered:"Livrée",cancelled:"Annulée"} as Record<string,string>)[status]||status;
   const openPanel = (name: "cart" | "favorites" | "account") => {
     setPanel(name);
@@ -553,12 +552,6 @@ function Shop() {
           <h2 id="customer-reviews-title">Avis clients</h2>
           <p>Les retours sur votre expérience chez Style By Caro.</p>
         </div>
-        <div className="reviews-summary" aria-label="Répartition des avis clients">
-          <div className="review-total"><strong>{4+reviews.length}</strong><span>Avis au total</span><div className="review-stars" aria-label="Échelle de notation sur cinq étoiles">☆☆☆☆☆</div></div>
-          <div className="review-stat positive"><span className="review-dot" /><strong>{reviewCounts.positive}</strong><span>Positifs</span></div>
-          <div className="review-stat neutral"><span className="review-dot" /><strong>{reviewCounts.neutral}</strong><span>Neutres</span></div>
-          <div className="review-stat negative"><span className="review-dot" /><strong>{reviewCounts.negative}</strong><span>Négatifs</span></div>
-        </div>
         {reviews.length>0 && <div className="review-list" aria-label="Avis approuvés">
           {reviews.map(review=><article className="review-entry" key={review.id}>
             <div className="review-entry-top"><strong>{review.display_name}</strong><span className="review-entry-stars" aria-label={`${review.rating} étoiles sur 5`}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</span></div>
@@ -576,7 +569,6 @@ function Shop() {
           <button className="review-submit" type="submit" disabled={reviewSending}>{reviewSending?"Envoi…":"Envoyer mon avis"}</button>
           {reviewFeedback && <p className="review-feedback" role="status">{reviewFeedback}</p>}
         </form>
-        <p className="reviews-note">Répartition initiale fournie par la boutique : 2 positifs, 1 neutre et 1 négatif. Les nouveaux avis sont ajoutés aux statistiques après approbation.</p>
       </section>
 
       <footer className="site-footer" id="contact">
