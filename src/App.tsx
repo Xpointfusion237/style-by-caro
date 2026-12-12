@@ -10,6 +10,8 @@ import mockup from "../photo/Boutique mode élégante Style by Caro.png";
 import Admin from "./Admin";
 import { LivePage } from "./Live";
 
+type CustomerReview = { id:string; display_name:string; rating:number; comment:string; sentiment:"positive"|"neutral"|"negative"; created_at:string; };
+
 type Product = {
   id: string;
   name: string;
@@ -86,6 +88,10 @@ function Shop() {
   const [deliveryCity, setDeliveryCity] = useState("Bouaké");
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  const [reviews, setReviews] = useState<CustomerReview[]>([]);
+  const [reviewForm, setReviewForm] = useState({ display_name:"", rating:5, comment:"", website:"" });
+  const [reviewSending, setReviewSending] = useState(false);
+  const [reviewFeedback, setReviewFeedback] = useState("");
   const adminSequence = useRef("");
   const adminSequenceTime = useRef(0);
   const [campaignIndex, setCampaignIndex] = useState(0);
@@ -93,6 +99,15 @@ function Shop() {
   const [promoSlideIndex, setPromoSlideIndex] = useState(0);
   const [promoDay, setPromoDay] = useState(() => new Date().toLocaleDateString("fr-CA"));
   const toastTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/reviews", { cache:"no-store" }).then(async response => {
+      if (!response.ok) throw new Error("Chargement indisponible");
+      return response.json();
+    }).then(result => { if (active && Array.isArray(result.reviews)) setReviews(result.reviews); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   // Fermer les fenêtres ouvertes avec Échap et empêcher le défilement derrière une fenêtre.
   useEffect(() => {
@@ -331,6 +346,8 @@ function Shop() {
   const submitPublicOrder=async(event:React.FormEvent)=>{event.preventDefault();if(!cartProducts.length)return;setOrderSending(true);try{const items=cartProducts.map(p=>({product_id:p.id,quantity:cart.filter(id=>id===p.id).length}));const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create_order",customer_name:orderForm.name,customer_phone:orderForm.phone,customer_email:orderForm.email,delivery_zone:orderForm.zone,delivery_address:orderForm.address,notes:orderForm.notes,delivery_fee:0,items})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Commande impossible");setLastPublicOrder(result.order);setCart([]);setOrderForm({name:"",phone:"",email:"",zone:"",address:"",notes:""});notify("Commande "+result.order.order_number+" enregistrée.");}catch(error){notify(error instanceof Error?error.message:"Erreur lors de la commande");}finally{setOrderSending(false);}};
 
   const trackOrder=async(event:React.FormEvent)=>{event.preventDefault();setTrackingBusy(true);setTrackingError("");setTrackingResult(null);try{const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"track_order",order_number:trackingForm.order_number,customer_phone:trackingForm.phone})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Vérification impossible");setTrackingResult(result.order);}catch(error){setTrackingError(error instanceof Error?error.message:"Erreur de vérification");}finally{setTrackingBusy(false);}};
+  const submitReview=async(event:React.FormEvent)=>{event.preventDefault();setReviewSending(true);setReviewFeedback("");try{const response=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reviewForm)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Envoi impossible");setReviewFeedback(result.message||"Avis envoyé pour vérification.");setReviewForm({display_name:"",rating:5,comment:"",website:""});}catch(error){setReviewFeedback(error instanceof Error?error.message:"Impossible d'envoyer votre avis.");}finally{setReviewSending(false);}};
+  const reviewCounts=useMemo(()=>({positive:2+reviews.filter(r=>r.sentiment==="positive").length,neutral:1+reviews.filter(r=>r.sentiment==="neutral").length,negative:1+reviews.filter(r=>r.sentiment==="negative").length}),[reviews]);
   const orderStatusLabel=(status:string)=>({pending:"En attente de confirmation",confirmed:"Commande confirmée",preparing:"En préparation",ready:"Prête à être remise",delivered:"Livrée",cancelled:"Annulée"} as Record<string,string>)[status]||status;
   const openPanel = (name: "cart" | "favorites" | "account") => {
     setPanel(name);
@@ -536,13 +553,30 @@ function Shop() {
           <h2 id="customer-reviews-title">Avis clients</h2>
           <p>Les retours sur votre expérience chez Style By Caro.</p>
         </div>
-        <div className="reviews-summary" aria-label="Répartition des avis communiquée par la boutique">
-          <div className="review-total"><strong>4</strong><span>Avis au total</span><div className="review-stars" aria-label="Échelle de notation, aucune moyenne publiée">☆☆☆☆☆</div></div>
-          <div className="review-stat positive"><span className="review-dot" /><strong>2</strong><span>Positifs</span></div>
-          <div className="review-stat neutral"><span className="review-dot" /><strong>1</strong><span>Neutre</span></div>
-          <div className="review-stat negative"><span className="review-dot" /><strong>1</strong><span>Négatif</span></div>
+        <div className="reviews-summary" aria-label="Répartition des avis clients">
+          <div className="review-total"><strong>{4+reviews.length}</strong><span>Avis au total</span><div className="review-stars" aria-label="Notation par étoiles">★★★★★</div></div>
+          <div className="review-stat positive"><span className="review-dot" /><strong>{reviewCounts.positive}</strong><span>Positifs</span></div>
+          <div className="review-stat neutral"><span className="review-dot" /><strong>{reviewCounts.neutral}</strong><span>Neutres</span></div>
+          <div className="review-stat negative"><span className="review-dot" /><strong>{reviewCounts.negative}</strong><span>Négatifs</span></div>
         </div>
-        <p className="reviews-note">Répartition initiale fournie par la boutique. Les commentaires et notes détaillés seront affichés lorsqu’ils auront été recueillis auprès des clients.</p>
+        {reviews.length>0 && <div className="review-list" aria-label="Avis approuvés">
+          {reviews.map(review=><article className="review-entry" key={review.id}>
+            <div className="review-entry-top"><strong>{review.display_name}</strong><span className="review-entry-stars" aria-label={`${review.rating} étoiles sur 5`}>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</span></div>
+            <p>{review.comment}</p>
+            <time dateTime={review.created_at}>{new Date(review.created_at).toLocaleDateString("fr-FR")}</time>
+          </article>)}
+        </div>}
+        <form className="review-form" onSubmit={submitReview}>
+          <h3>Donnez votre avis</h3>
+          <p>Votre avis sera vérifié par la boutique avant sa publication.</p>
+          <label>Votre nom<input value={reviewForm.display_name} onChange={event=>setReviewForm(current=>({...current,display_name:event.target.value}))} minLength={2} maxLength={60} required placeholder="Nom ou prénom" /></label>
+          <fieldset className="review-rating-field"><legend>Votre note</legend><div role="group" aria-label="Choisir une note de 1 à 5 étoiles">{[1,2,3,4,5].map(value=><button type="button" key={value} className={value<=reviewForm.rating?"selected":""} aria-label={`${value} étoile${value>1?"s":""}`} aria-pressed={reviewForm.rating===value} onClick={()=>setReviewForm(current=>({...current,rating:value}))}>★</button>)}</div></fieldset>
+          <label>Votre commentaire<textarea value={reviewForm.comment} onChange={event=>setReviewForm(current=>({...current,comment:event.target.value}))} minLength={10} maxLength={1000} required rows={3} placeholder="Décrivez votre expérience (10 caractères minimum)..." /></label>
+          <input className="review-honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" value={reviewForm.website} onChange={event=>setReviewForm(current=>({...current,website:event.target.value}))} />
+          <button className="review-submit" type="submit" disabled={reviewSending}>{reviewSending?"Envoi…":"Envoyer mon avis"}</button>
+          {reviewFeedback && <p className="review-feedback" role="status">{reviewFeedback}</p>}
+        </form>
+        <p className="reviews-note">Répartition initiale fournie par la boutique : 2 positifs, 1 neutre et 1 négatif. Les nouveaux avis sont ajoutés aux statistiques après approbation.</p>
       </section>
 
       <footer className="site-footer" id="contact">
