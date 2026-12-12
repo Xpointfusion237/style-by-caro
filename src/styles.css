@@ -1608,3 +1608,75 @@ body.phone-preview-mode .section-heading {
   .product-image { height:clamp(150px, 42vw, 220px); min-height:150px; }
   .product-card { padding:6px; }
 }
+
+
+/* Section avis clients : bloc éditorial distinct, placé avant le footer. */
+.customer-reviews {
+  width:min(1120px,calc(100% - 36px));
+  margin:42px auto 28px;
+  padding:28px 30px 20px;
+  border-top:1px solid #e8e1d3;
+  border-bottom:1px solid #e8e1d3;
+  background:linear-gradient(180deg,#fffdfa 0%,#fff 100%);
+  color:#172033;
+}
+.reviews-heading { text-align:center; margin-bottom:22px; }
+.reviews-kicker {
+  color:#a77c32;
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:.16em;
+}
+.reviews-heading h2 {
+  margin:6px 0 5px;
+  color:#14294b;
+  font:600 clamp(25px,3vw,34px) Georgia,"Times New Roman",serif;
+}
+.reviews-heading p { margin:0; color:#778195; font-size:13px; }
+.reviews-summary {
+  display:grid;
+  grid-template-columns:1.4fr repeat(3,1fr);
+  align-items:stretch;
+  max-width:820px;
+  margin:0 auto;
+  border:1px solid #eee9df;
+  border-radius:10px;
+  background:#fff;
+  overflow:hidden;
+}
+.review-total,.review-stat {
+  min-height:100px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  padding:12px;
+  border-right:1px solid #eee9df;
+}
+.review-stat:last-child { border-right:0; }
+.review-total > strong { color:#14294b; font:600 30px Georgia,"Times New Roman",serif; }
+.review-total > span,.review-stat > span:last-child { color:#778195; font-size:12px; }
+.review-stars { color:#c49a4c; font-size:17px; letter-spacing:3px; line-height:1.2; }
+.review-stat { position:relative; }
+.review-stat > strong { font-size:23px; color:#26354c; }
+.review-dot { width:7px; height:7px; border-radius:50%; }
+.review-stat.positive .review-dot { background:#438a68; }
+.review-stat.neutral .review-dot { background:#c49a4c; }
+.review-stat.negative .review-dot { background:#bd6a60; }
+.reviews-note {
+  max-width:820px;
+  margin:14px auto 0;
+  color:#8790a0;
+  font-size:11px;
+  line-height:1.55;
+  text-align:center;
+}
+@media (max-width:620px) {
+  .customer-reviews { width:calc(100% - 24px); margin:30px auto 20px; padding:22px 12px 16px; }
+  .reviews-summary { grid-template-columns:repeat(3,1fr); }
+  .review-total { grid-column:1 / -1; min-height:84px; border-right:0; border-bottom:1px solid #eee9df; }
+  .review-stat { min-height:78px; padding:8px 4px; }
+  .review-stat > strong { font-size:20px; }
+  .review-stat > span:last-child { font-size:11px; }
+}
