@@ -1721,7 +1721,8 @@ body.phone-preview-mode .section-heading {
   border-radius:7px;
   background:#fff;
   color:#26354c;
-  font:400 13px inherit;
+  font:inherit;
+  font-size:13px;
   outline:none;
 }
 .review-form input:focus,.review-form textarea:focus { border-color:#c49a4c; box-shadow:0 0 0 2px #c49a4c20; }
