@@ -51,6 +51,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const sum=(rows:any[],field:string)=>rows.reduce((n,x)=>n+num(x[field]),0);
   const todayInvoices=paid.filter((x:any)=>String(x.created_at||"").slice(0,10)===today);
   const monthInvoices=paid.filter((x:any)=>String(x.created_at||"").slice(0,7)===month);
+  const monthSalesByDay=Array.from({length:Number(today.slice(8,10))},(_,i)=>{const day=month+"-"+String(i+1).padStart(2,"0");return {day,total:sum(monthInvoices.filter((x:any)=>String(x.created_at||"").slice(0,10)===day),"total")};});
   const monthExpenses=expenses.filter((x:any)=>String(x.created_at||"").slice(0,7)===month);
   const gross=(rows:any[])=>rows.reduce((n,invoice)=>n+invoiceItems.filter((it:any)=>it.invoice_id===invoice.id).reduce((v,it)=>v+num(it.line_total)-num(it.unit_cost)*num(it.quantity),0),0);
   const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setUTCDate(d.getUTCDate()-(6-i));return d.toISOString().slice(0,10)});
@@ -76,6 +77,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    payment_summary:can("reports")?Array.from(paymentMap,([name,value])=>({name,value})).sort((a,b)=>b.value-a.value):[],
    top_products:can("reports")?Array.from(topMap.values()).sort((a,b)=>b.revenue-a.revenue).slice(0,10):[],
    month_summary:showFinance?{revenue:sum(monthInvoices,"total"),invoice_count:monthInvoices.length,expenses:sum(monthExpenses,"amount"),gross_profit:gross(monthInvoices)}:{revenue:0,invoice_count:0,expenses:0,gross_profit:0},
+   month_sales_by_day:showFinance?monthSalesByDay:[],
    summary:showFinance?{revenue:sum(todayInvoices,"total"),invoice_count:todayInvoices.length,expenses:sum(expenses.filter((x:any)=>String(x.created_at||"").slice(0,10)===today),"amount"),gross_profit:gross(todayInvoices)}:{revenue:0,invoice_count:0,expenses:0,gross_profit:0}
   });
  }catch(e){return json({error:"Lecture Supabase impossible.",detail:String(e)},500)}
