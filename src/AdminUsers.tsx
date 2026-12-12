@@ -8,7 +8,7 @@ type Audit = { id: number; actor_email: string; action: string; target_email: st
 const permissionLabels: Record<string,string> = {
   products: "Catalogue des articles", stock: "Gestion des stocks", pos: "Caisse et facturation",
   orders: "Commandes", invoices: "Factures", finance: "Comptabilité",
-  customers: "Clients", loyalty: "Fidélité", live: "Style By Caro LIVE", reports: "Rapports et exports",
+  customers: "Clients", loyalty: "Fidélité", reviews: "Avis clients", live: "Style By Caro LIVE", reports: "Rapports et exports",
 };
 const keys = Object.keys(permissionLabels);
 const box: React.CSSProperties = { background:"#fff", border:"1px solid #e8ebf0", borderRadius:10, padding:15, boxShadow:"0 1px 3px #15233b06" };
@@ -75,7 +75,7 @@ export default function AdminUsers({ role }: { role: Role }) {
         <button style={button()} onClick={()=>void load()}><RefreshCw size={15}/> Actualiser</button>
       </div>
       <div className="access-metrics">
-        {[{label:"Développeur",value:users.filter(u=>u.role==="developer").length,desc:"Contrôle technique"},{label:"Administrateurs",value:users.filter(u=>u.role==="admin").length,desc:"Gestion complète"},{label:"Employés",value:users.filter(u=>u.role==="employee").length,desc:"Accès personnalisés"}].map(item=><div key={item.label} style={{background:"#f7f8fa",borderRadius:10,padding:12}}><div style={{fontSize:11,color:"#758196"}}>{item.label}</div><b style={{fontSize:22,color:"#14294b"}}>{item.value}</b><div style={{fontSize:10,color:"#8a94a3"}}>{item.desc}</div></div>)}
+        {[{label:"Compte développeur",value:users.filter(u=>u.role==="developer").length,desc:"Contrôle technique"},{label:"Administrateurs",value:users.filter(u=>u.role==="admin").length,desc:"Gestion complète"},{label:"Employés",value:users.filter(u=>u.role==="employee").length,desc:"Accès personnalisés"}].map(item=><div key={item.label} style={{background:"#f7f8fa",borderRadius:10,padding:12}}><div style={{fontSize:11,color:"#758196"}}>{item.label}</div><b style={{fontSize:22,color:"#14294b"}}>{item.value}</b><div style={{fontSize:10,color:"#8a94a3"}}>{item.desc}</div></div>)}
       </div>
     </div>
     <div style={box}>
@@ -95,7 +95,7 @@ export default function AdminUsers({ role }: { role: Role }) {
       <h3 style={{fontSize:15,margin:"0 0 12px",color:"#172033"}}><ShieldCheck size={16} style={{verticalAlign:"middle",marginRight:6}}/>Comptes existants</h3>
       {loading?<p style={{fontSize:12,color:"#788397"}}>Chargement…</p>:users.length===0?<p style={{fontSize:12,color:"#788397"}}>Aucun compte enregistré.</p>:<div style={{display:"grid",gap:10}}>{users.map(user=><div key={user.email} className="access-account">
         <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"start",flexWrap:"wrap"}}>
-          <div><b style={{fontSize:13,color:"#172033"}}>{user.full_name||user.email}</b><div style={{fontSize:11,color:"#788397",marginTop:3}}>{user.email}</div><div style={{fontSize:10,color:"#9a7a3e",marginTop:4}}>{user.role==="developer"?"Développeur":user.role==="admin"?"Administrateur":"Employé"} · {user.is_active?"Actif":"Désactivé"}</div></div>
+          <div><b style={{fontSize:13,color:"#172033"}}>{user.full_name||user.email}</b><div style={{fontSize:11,color:"#788397",marginTop:3}}>{user.email}</div><div style={{fontSize:10,color:"#9a7a3e",marginTop:4}}>{user.role==="developer"?"Compte développeur":user.role==="admin"?"Compte administrateur":"Compte employé"} · {user.is_active?"Actif":"Désactivé"}</div></div>
           {user.role!=="developer"&&<button disabled={busy} style={button()} onClick={()=>void update(user.email,{isActive:!user.is_active},user.is_active?"Compte désactivé.":"Compte réactivé.")}>{user.is_active?<UserX size={14}/>:<Check size={14}/>} {user.is_active?"Désactiver":"Réactiver"}</button>}
         </div>
         {user.role==="employee"&&<div style={{display:"grid",gap:9}}>
