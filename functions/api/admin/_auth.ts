@@ -1,4 +1,4 @@
-import { supabaseConfigured, supabaseInsert, supabaseSelect, SupabaseEnv } from "../_supabase";
+import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, SupabaseEnv } from "../_supabase";
 export interface Env extends SupabaseEnv {
   ADMIN_EMAIL: string;
 }
@@ -96,6 +96,8 @@ export async function currentAdmin(request: Request, env: Env) {
 export async function createSession(env: Env, email: string) {
   requireSupabase(env);
   const token = randomToken(), now = Math.floor(Date.now() / 1000);
+  // Nettoyage opportuniste des sessions expirées à chaque nouvelle connexion réussie.
+  await supabaseDelete(env, "admin_sessions", `expires_at=lte.${now}`);
   await supabaseInsert(env, "admin_sessions", {
     token_hash: await sha256(token), email, expires_at: now + SESSION_SECONDS, created_at: now,
   });
