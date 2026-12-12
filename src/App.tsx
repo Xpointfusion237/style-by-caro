@@ -537,7 +537,7 @@ function Shop() {
           <p>Les retours sur votre expérience chez Style By Caro.</p>
         </div>
         <div className="reviews-summary" aria-label="Répartition des avis communiquée par la boutique">
-          <div className="review-total"><strong>4</strong><span>Avis au total</span><div className="review-stars" aria-label="Étoiles indicatives">★★★★★</div></div>
+          <div className="review-total"><strong>4</strong><span>Avis au total</span><div className="review-stars" aria-label="Échelle de notation, aucune moyenne publiée">☆☆☆☆☆</div></div>
           <div className="review-stat positive"><span className="review-dot" /><strong>2</strong><span>Positifs</span></div>
           <div className="review-stat neutral"><span className="review-dot" /><strong>1</strong><span>Neutre</span></div>
           <div className="review-stat negative"><span className="review-dot" /><strong>1</strong><span>Négatif</span></div>
