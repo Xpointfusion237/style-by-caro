@@ -334,6 +334,8 @@ function Shop() {
   const openPanel = (name: "cart" | "favorites" | "account") => {
     setPanel(name);
     setMobileMenu(false);
+    setCollectionsOpen(false);
+    setDeliveryOpen(false);
   };
 
   const scrollTo = (id: string) => {
@@ -382,10 +384,10 @@ function Shop() {
 
       {mobileMenu && <nav className="mobile-menu">
         <button type="button" onClick={() => scrollTo("accueil")}>Accueil</button>
-        <button type="button" onClick={() => { setCollectionsOpen((open) => !open); }}>Nos collections</button>
+        <button type="button" onClick={() => { setCollectionsOpen((open) => !open); setDeliveryOpen(false); setMobileMenu(false); }}>Nos collections</button>
         <button type="button" onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>Promotions</button>
         <button type="button" onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>À propos</button>
-        <button type="button" onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}>Livraison · {deliveryCountry}{deliveryCity ? `, ${deliveryCity}` : ""}</button>
+        <button type="button" onClick={() => { setDeliveryOpen((open) => !open); setCollectionsOpen(false); setMobileMenu(false); }}>Livraison · {deliveryCountry}{deliveryCity ? `, ${deliveryCity}` : ""}</button>
         {deliveryOpen && <div className="mobile-delivery-selectors">
           <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
           <label>Ville<select value={deliveryCity} onChange={(event) => setDeliveryCity(event.target.value)}><option value="">Choisir une ville</option>{(deliveryCountry === "Côte d’Ivoire" ? ["Abidjan","Bouaké","Yamoussoukro","Daloa","Korhogo","San-Pédro","Man","Gagnoa","Abengourou","Bondoukou","Odienné","Ferkessédougou"] : deliveryCountry === "Burkina Faso" ? ["Ouagadougou","Bobo-Dioulasso","Koudougou","Banfora"] : deliveryCountry === "Mali" ? ["Bamako","Sikasso","Ségou","Mopti"] : deliveryCountry === "Ghana" ? ["Accra","Kumasi","Tamale","Takoradi"] : deliveryCountry === "Sénégal" ? ["Dakar","Thiès","Saint-Louis","Kaolack"] : deliveryCountry === "Togo" ? ["Lomé","Sokodé","Kara"] : deliveryCountry === "Bénin" ? ["Cotonou","Porto-Novo","Parakou"] : deliveryCountry === "Guinée" ? ["Conakry","Kindia","Labé"] : ["Niamey","Maradi","Zinder"]).map((city) => <option key={city}>{city}</option>)}</select></label>
