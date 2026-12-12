@@ -1680,3 +1680,74 @@ body.phone-preview-mode .section-heading {
   .review-stat > strong { font-size:20px; }
   .review-stat > span:last-child { font-size:11px; }
 }
+
+
+/* Avis clients : collecte réelle, étoiles interactives et avis approuvés. */
+.review-stars { font-size:22px; letter-spacing:4px; color:#c49a4c; }
+.review-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:0 28px;
+  max-width:900px;
+  margin:20px auto 26px;
+}
+.review-entry {
+  min-width:0;
+  padding:15px 2px 13px;
+  border-bottom:1px solid #eee9df;
+}
+.review-entry-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.review-entry-top strong { color:#26354c; font-size:13px; }
+.review-entry-stars { flex:0 0 auto; color:#c49a4c; font-size:15px; letter-spacing:2px; }
+.review-entry > p { margin:8px 0 6px; color:#566174; font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
+.review-entry time { color:#9299a5; font-size:10px; }
+.review-form {
+  width:min(680px,100%);
+  margin:26px auto 0;
+  padding:20px 22px 18px;
+  border:1px solid #eee8dc;
+  border-radius:12px;
+  background:#fffdf9;
+  text-align:left;
+}
+.review-form h3 { margin:0 0 4px; color:#14294b; font:600 20px Georgia,"Times New Roman",serif; }
+.review-form > p { margin:0 0 16px; color:#7b8492; font-size:12px; line-height:1.5; }
+.review-form > label { display:grid; gap:6px; margin:12px 0; color:#45536a; font-size:12px; font-weight:700; }
+.review-form input:not(.review-honeypot),.review-form textarea {
+  width:100%;
+  box-sizing:border-box;
+  padding:10px 11px;
+  border:1px solid #e3e5e9;
+  border-radius:7px;
+  background:#fff;
+  color:#26354c;
+  font:400 13px inherit;
+  outline:none;
+}
+.review-form input:focus,.review-form textarea:focus { border-color:#c49a4c; box-shadow:0 0 0 2px #c49a4c20; }
+.review-form textarea { resize:vertical; min-height:86px; }
+.review-rating-field { margin:12px 0; padding:0; border:0; }
+.review-rating-field legend { margin-bottom:6px; color:#45536a; font-size:12px; font-weight:700; }
+.review-rating-field > div { display:flex; gap:4px; }
+.review-rating-field button { padding:0 3px; border:0; background:transparent; color:#c9cdd4; font-size:27px; line-height:1.2; cursor:pointer; }
+.review-rating-field button.selected { color:#c49a4c; }
+.review-rating-field button:focus-visible { outline:2px solid #c49a4c; outline-offset:2px; border-radius:4px; }
+.review-submit {
+  min-height:38px;
+  padding:8px 16px;
+  border:0;
+  border-radius:7px;
+  background:#14294b;
+  color:#fff;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+}
+.review-submit:disabled { opacity:.6; cursor:wait; }
+.review-feedback { margin:10px 0 0!important; color:#365d49!important; font-size:12px!important; }
+.review-honeypot { position:absolute!important; left:-10000px!important; width:1px!important; height:1px!important; opacity:0!important; }
+@media (max-width:620px) {
+  .review-list { grid-template-columns:1fr; gap:0; margin:14px auto 20px; }
+  .review-form { margin-top:20px; padding:17px 13px; }
+  .review-entry { padding:13px 1px; }
+}
