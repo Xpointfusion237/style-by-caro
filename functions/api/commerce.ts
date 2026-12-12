@@ -1,5 +1,5 @@
 import { currentAdminIdentity, Env, originAllowed } from "./admin/_auth";
-import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate, supabaseRpc } from "./_supabase";
+import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseSelectAll, supabaseUpdate, supabaseRpc } from "./_supabase";
 
 const json=(data:unknown,status=200,headers:Record<string,string>={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
 const id=()=>crypto.randomUUID();
@@ -30,9 +30,9 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const productsWithImages=products.map((product:any)=>({...product,images:[...new Set([product.image_url,...(galleryByProduct.get(product.id)||[])].filter(Boolean))]}));
   if(!admin)return json({products:productsWithImages});
   const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems,payments]=await Promise.all([
-   supabaseSelect<any>(env,"invoices","select=*&order=created_at.desc&limit=100"+shopParam),
-   supabaseSelect<any>(env,"invoice_items","select=*&order=created_at.asc"+shopParam),
-   supabaseSelect<any>(env,"expenses","select=*&order=created_at.desc&limit=100"+shopParam),
+   supabaseSelectAll<any>(env,"invoices","select=*&order=created_at.desc"+shopParam),
+   supabaseSelectAll<any>(env,"invoice_items","select=*&order=created_at.asc"+shopParam),
+   supabaseSelectAll<any>(env,"expenses","select=*&order=created_at.desc"+shopParam),
    supabaseSelect<any>(env,"stock_movements","select=*&order=created_at.desc&limit=100"+shopParam),
    supabaseSelect<any>(env,"customers","select=*&order=name.asc"+shopParam),
    supabaseSelect<any>(env,"live_sessions","select=*&order=created_at.desc&limit=20"+shopParam),
