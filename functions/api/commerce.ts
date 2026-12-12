@@ -24,22 +24,22 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  try{
   const identity=await currentAdminIdentity(request,env),admin=identity?.email||null;
   const shopParam=identity?.shop_id?"&shop_id="+eq(identity.shop_id):"&shop_id=is.null";
-  const products=await supabaseSelect<any>(env,"products",admin?"select=*&order=name.asc"+shopParam:"select=id,name,category,sale_price,promo_price,stock,image_url,color,size&active=eq.true&shop_id=is.null&order=name.asc");
-  const galleryRows=await supabaseSelect<any>(env,"product_images","select=product_id,image_url,is_primary,sort_order&order=sort_order.asc");
+  const products=await supabaseSelectAll<any>(env,"products",admin?"select=*&order=name.asc,id.asc"+shopParam:"select=id,name,category,sale_price,promo_price,stock,image_url,color,size&active=eq.true&shop_id=is.null&order=name.asc,id.asc");
+  const galleryRows=await supabaseSelectAll<any>(env,"product_images","select=product_id,image_url,is_primary,sort_order&order=sort_order.asc,product_id.asc");
   const galleryByProduct=new Map<string,string[]>();galleryRows.forEach((row:any)=>galleryByProduct.set(row.product_id,[...(galleryByProduct.get(row.product_id)||[]),row.image_url]));
   const productsWithImages=products.map((product:any)=>({...product,images:[...new Set([product.image_url,...(galleryByProduct.get(product.id)||[])].filter(Boolean))]}));
   if(!admin)return json({products:productsWithImages});
   const [invoices,invoiceItems,expenses,movements,customers,live,loyalty,orders,orderItems,payments]=await Promise.all([
-   supabaseSelectAll<any>(env,"invoices","select=*&order=created_at.desc"+shopParam),
-   supabaseSelectAll<any>(env,"invoice_items","select=*&order=created_at.asc"+shopParam),
-   supabaseSelectAll<any>(env,"expenses","select=*&order=created_at.desc"+shopParam),
-   supabaseSelect<any>(env,"stock_movements","select=*&order=created_at.desc&limit=100"+shopParam),
-   supabaseSelect<any>(env,"customers","select=*&order=name.asc"+shopParam),
+   supabaseSelectAll<any>(env,"invoices","select=*&order=created_at.desc,id.asc"+shopParam),
+   supabaseSelectAll<any>(env,"invoice_items","select=*&order=id.asc"+shopParam),
+   supabaseSelectAll<any>(env,"expenses","select=*&order=created_at.desc,id.asc"+shopParam),
+   supabaseSelectAll<any>(env,"stock_movements","select=*&order=created_at.desc,id.asc"+shopParam),
+   supabaseSelectAll<any>(env,"customers","select=*&order=name.asc,id.asc"+shopParam),
    supabaseSelect<any>(env,"live_sessions","select=*&order=created_at.desc&limit=20"+shopParam),
-   supabaseSelect<any>(env,"loyalty_transactions","select=*&order=created_at.desc&limit=100"+shopParam),
-   supabaseSelect<any>(env,"orders","select=*&order=created_at.desc&limit=200"+shopParam),
-   supabaseSelect<any>(env,"order_items","select=*"+shopParam),
-   supabaseSelect<any>(env,"payment_transactions","select=*&order=received_at.desc&limit=200"+shopParam)
+   supabaseSelectAll<any>(env,"loyalty_transactions","select=*&order=created_at.desc,id.asc"+shopParam),
+   supabaseSelectAll<any>(env,"orders","select=*&order=created_at.desc,id.asc"+shopParam),
+   supabaseSelectAll<any>(env,"order_items","select=*&order=id.asc"+shopParam),
+   supabaseSelectAll<any>(env,"payment_transactions","select=*&order=received_at.desc,id.asc"+shopParam)
   ]);
   const productById=new Map(products.map((p:any)=>[p.id,p]));
   const customerById=new Map(customers.map((c:any)=>[c.id,c]));
