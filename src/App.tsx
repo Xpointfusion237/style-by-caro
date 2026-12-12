@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
 import {
   ArrowRight, CheckCircle2, ChevronDown, ChevronRight,
@@ -371,12 +372,7 @@ function Shop() {
         <button type="button" onClick={() => { setAboutOpen(true); setMobileMenu(false); setCollectionsOpen(false); setDeliveryOpen(false); }}>▦ <span>À propos</span></button>
         <div className="delivery-nav-wrap">
           <button type="button" aria-expanded={deliveryOpen} onClick={() => { setDeliveryOpen((open) => !open); setCollectionsOpen(false); setMobileMenu(false); }}><Truck size={21} /><span>Livraison</span><ChevronDown size={14} /></button>
-          {deliveryOpen && <div className="delivery-dropdown">
-            <strong>Zone de livraison</strong>
-            <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); setOrderForm((current) => ({ ...current, zone: "" })); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
-            <label>Ville<select value={deliveryCity} onChange={(event) => { setDeliveryCity(event.target.value); setOrderForm((current) => ({ ...current, zone: event.target.value ? `${event.target.value}, ${deliveryCountry}` : "" })); }}><option value="">Choisir une ville</option>{(deliveryCountry === "Côte d’Ivoire" ? ["Abidjan","Bouaké","Yamoussoukro","Daloa","Korhogo","San-Pédro","Man","Gagnoa","Abengourou","Bondoukou","Odienné","Ferkessédougou"] : deliveryCountry === "Burkina Faso" ? ["Ouagadougou","Bobo-Dioulasso","Koudougou","Banfora"] : deliveryCountry === "Mali" ? ["Bamako","Sikasso","Ségou","Mopti"] : deliveryCountry === "Ghana" ? ["Accra","Kumasi","Tamale","Takoradi"] : deliveryCountry === "Sénégal" ? ["Dakar","Thiès","Saint-Louis","Kaolack"] : deliveryCountry === "Togo" ? ["Lomé","Sokodé","Kara"] : deliveryCountry === "Bénin" ? ["Cotonou","Porto-Novo","Parakou"] : deliveryCountry === "Guinée" ? ["Conakry","Kindia","Labé"] : ["Niamey","Maradi","Zinder"]).map((city) => <option key={city}>{city}</option>)}</select></label>
-            <small>La disponibilité et les frais sont confirmés par la boutique avant validation.</small>
-          </div>}
+
         </div>
         <a href="/live" className="live-nav">● <span>LIVE</span></a>
         <a className="whatsapp" href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">◉ <span>Commander sur WhatsApp</span></a>
@@ -398,10 +394,16 @@ function Shop() {
         <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20des%20informations." target="_blank" rel="noreferrer">Contacter sur WhatsApp</a>
       </nav>}
 
-      {collectionsOpen && <div className="collections-dropdown" role="menu" aria-label="Choisir une collection">
+      {collectionsOpen && createPortal(<div className="collections-dropdown" role="menu" aria-label="Choisir une collection">
         <div className="collections-dropdown-title">NOS COLLECTIONS</div>
         {availableCategories.map((item) => <button type="button" role="menuitem" key={item.name} onClick={() => { setCategory(item.name); setQuery(""); setSelectedCollection(item.name); setCollectionsOpen(false); }}><span>{item.name}</span><ChevronRight size={15} /></button>)}
-      </div>}
+      </div>, document.body)}
+      {deliveryOpen && createPortal(<div className="delivery-dropdown">
+        <strong>Zone de livraison</strong>
+        <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); setOrderForm((current) => ({ ...current, zone: "" })); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
+        <label>Ville<select value={deliveryCity} onChange={(event) => { setDeliveryCity(event.target.value); setOrderForm((current) => ({ ...current, zone: event.target.value ? `${event.target.value}, ${deliveryCountry}` : "" })); }}><option value="">Choisir une ville</option>{(deliveryCountry === "Côte d’Ivoire" ? ["Abidjan","Bouaké","Yamoussoukro","Daloa","Korhogo","San-Pédro","Man","Gagnoa","Abengourou","Bondoukou","Odienné","Ferkessédougou"] : deliveryCountry === "Burkina Faso" ? ["Ouagadougou","Bobo-Dioulasso","Koudougou","Banfora"] : deliveryCountry === "Mali" ? ["Bamako","Sikasso","Ségou","Mopti"] : deliveryCountry === "Ghana" ? ["Accra","Kumasi","Tamale","Takoradi"] : deliveryCountry === "Sénégal" ? ["Dakar","Thiès","Saint-Louis","Kaolack"] : deliveryCountry === "Togo" ? ["Lomé","Sokodé","Kara"] : deliveryCountry === "Bénin" ? ["Cotonou","Porto-Novo","Parakou"] : deliveryCountry === "Guinée" ? ["Conakry","Kindia","Labé"] : ["Niamey","Maradi","Zinder"]).map((city) => <option key={city}>{city}</option>)}</select></label>
+        <small>La disponibilité et les frais sont confirmés par la boutique avant validation.</small>
+      </div>, document.body)}
       {selectedCollection && <div className="collections-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCollection(null); }}>
         <section className="collections-dialog" role="dialog" aria-modal="true" aria-labelledby="collections-title">
           <div className="collections-head"><div><small>STYLE BY CARO · SÉLECTION</small><h2 id="collections-title">{selectedCollection}</h2><p>{selectedCollection === "Promotions" ? "Les articles actuellement en promotion." : "Découvrez les articles de cette collection."}</p></div><button type="button" onClick={() => setSelectedCollection(null)} aria-label="Fermer la collection"><X /></button></div>
