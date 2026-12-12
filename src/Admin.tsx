@@ -162,5 +162,22 @@ export default function Admin(){
  .admin-top{gap:8px;padding-bottom:12px}
  .admin-top h1{font-size:20px}
 }
+
+/* Tableaux : lecture nette, lignes aérées et défilement contenu */
+.admin-main table{width:100%;min-width:620px;border-collapse:separate!important;border-spacing:0!important;background:#fff}
+.admin-main thead th{position:sticky;top:0;z-index:2;background:#f8f9fb;color:#778397;padding:11px 12px!important;border-bottom:1px solid #e5e9ef!important;font-size:10px!important;font-weight:750;letter-spacing:.055em;text-transform:uppercase;white-space:nowrap}
+.admin-main tbody td{padding:11px 12px!important;border-bottom:1px solid #eef1f4!important;vertical-align:middle;color:#344054}
+.admin-main tbody tr:last-child td{border-bottom:0!important}
+.admin-main tbody tr{transition:background .15s ease}
+.admin-main tbody tr:hover{background:#faf8f3}
+.admin-main table b{color:#24344b;font-weight:700}
+.admin-main table small{line-height:1.45}
+.admin-main [style*="overflowX: \"auto\""],.admin-main [style*="overflowX:\"auto\""]{-webkit-overflow-scrolling:touch;border-radius:8px}
+.admin-main table button{min-height:30px!important;padding:5px 8px!important;font-size:11px!important}
+@media(max-width:900px){
+ .admin-main table{min-width:580px}
+ .admin-main thead th{padding:10px!important}
+ .admin-main tbody td{padding:10px!important}
+}
 `}</style><div className="admin-shell"><aside className="admin-side"><div className="brand"><small>STYLE BY CARO</small><strong>Administration</strong></div><nav className="admin-nav">{tabs.filter(t=>adminRole!=="employee" || (t.id==="overview"?Object.values(adminPermissions).some(Boolean):t.id!=="team" && adminPermissions[t.id]===true)).map(t=><button key={t.id} className={"navbtn "+(tab===t.id?"active":"")} onClick={()=>setTab(t.id)}><t.icon size={17}/>{t.label}</button>)}</nav><div className="side-bottom">Espace de gestion de la boutique<br/>Bouaké · Côte d'Ivoire<br/><span style={{color:"#d5b36e"}}>Mode travail temporaire</span></div></aside><main className="admin-main"><header className="admin-top"><div><a href="/" style={{display:"inline-flex",gap:6,alignItems:"center",fontSize:11,color:"#7a8798",textDecoration:"none",marginBottom:7}}><ArrowLeft size={13}/> Retour boutique</a><h1>{tabs.find(t=>t.id===tab)?.label}</h1></div><div style={{display:"flex",gap:8,alignItems:"center"}}><span style={{fontSize:11,color:"#778397"}}>{adminEmail}</span><button style={btn()} onClick={()=>void load()} title="Actualiser"><RefreshCw size={16}/></button><button style={btn()} onClick={()=>void logout()}>Déconnexion</button><a href="/" style={{...btn(),textDecoration:"none"}}>Voir la boutique <ChevronRight size={15}/></a></div></header>{error&&<div role="alert" style={{padding:12,background:"#fff0ee",color:"#a13b2b",borderRadius:9,marginBottom:14,fontSize:13}}>{error}<button style={{float:"right",border:0,background:"transparent",cursor:"pointer"}} onClick={()=>setError("")}><X size={15}/></button></div>}{notice&&<div style={{padding:12,background:"#edf8f1",color:"#236b43",borderRadius:9,marginBottom:14,fontSize:13}}>{notice}<button style={{float:"right",border:0,background:"transparent",cursor:"pointer"}} onClick={()=>setNotice("")}><X size={15}/></button></div>}{loading?<div style={card}>Chargement des données de la boutique…</div>:content()}</main></div></div>
 }
