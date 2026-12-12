@@ -1,7 +1,7 @@
 import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate } from "../_supabase";
 import { currentAdminIdentity, Env, json, originAllowed, readBody, derivePassword } from "./_auth";
 
-const PERMISSIONS = ["products","stock","pos","orders","invoices","finance","customers","loyalty","live","reports"] as const;
+const PERMISSIONS = ["products","stock","pos","orders","invoices","finance","customers","loyalty","reviews","live","reports"] as const;
 type Permission = typeof PERMISSIONS[number];
 type Role = "developer" | "admin" | "employee";
 
