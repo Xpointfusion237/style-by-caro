@@ -1452,3 +1452,67 @@ body.phone-preview-mode .section-heading {
 @media (max-width:600px) {
   .footer-xpoint-logo { width:145px; }
 }
+
+
+/* Finitions boutique : palette marine et or, actions compactes, surfaces légères. */
+:root {
+  --pink:#b48b4a;
+  --pink-dark:#96713b;
+}
+.mobile-hero-copy { background:#faf7f0; }
+.mobile-hero-copy h1 em { color:#b48b4a; }
+.desktop-nav > a.active,
+.desktop-nav .whatsapp,
+.search-box button,
+.campaign-overlay > button,
+.mobile-hero-copy button,
+.section-heading > button,
+.panel-empty button {
+  background:#b48b4a;
+}
+.desktop-nav > a.active { border-radius:6px; }
+.desktop-nav .whatsapp { border-radius:6px; }
+.search-box { border-radius:8px; }
+.search-box button { width:46px; min-width:46px; }
+.campaign-overlay > button,
+.mobile-hero-copy button {
+  min-height:36px;
+  padding:8px 13px;
+  border-radius:7px;
+  font-size:12px;
+  font-weight:650;
+}
+.section-heading > button {
+  min-height:32px;
+  padding:7px 10px;
+  border-radius:7px;
+  font-weight:650;
+}
+.product-card {
+  border-color:#e9e5dc;
+  border-radius:8px;
+  box-shadow:0 2px 8px rgba(20,41,75,.035);
+  transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease;
+}
+.product-card:hover {
+  border-color:#d7c49e;
+  box-shadow:0 7px 18px rgba(20,41,75,.07);
+  transform:translateY(-2px);
+}
+.product-image { border-radius:6px; }
+.favorite { box-shadow:0 1px 4px #14294b18; }
+.favorite.active { color:#b48b4a; }
+.discount { background:#b48b4a; border-radius:5px; }
+.price-row strong,.cart-total strong,.panel-product div:nth-child(2) b { color:#a77c32; }
+.category-tile.selected { outline-color:#b48b4a; }
+.panel-empty > svg { color:#b48b4a; }
+.side-panel { box-shadow:-8px 0 28px #14294b18; }
+.panel-head h2 { font-family:Georgia,"Times New Roman",serif; }
+.panel-empty button { border-radius:7px; padding:9px 13px; font-size:12px; }
+.mobile-bottom { box-shadow:0 -3px 12px #14294b0a; }
+@media (max-width:760px) {
+  .mobile-hero-copy { padding:16px 13px 18px; }
+  .mobile-hero-copy button { min-height:35px; padding:8px 12px; }
+  .section-heading > button { min-height:30px; padding:6px 9px; }
+  .product-card:hover { transform:none; }
+}
