@@ -530,6 +530,21 @@ function Shop() {
         </section>
       </div>}
 
+      <section className="customer-reviews" id="avis-clients" aria-labelledby="customer-reviews-title">
+        <div className="reviews-heading">
+          <span className="reviews-kicker">VOTRE EXPÉRIENCE COMPTE</span>
+          <h2 id="customer-reviews-title">Avis clients</h2>
+          <p>Les retours sur votre expérience chez Style By Caro.</p>
+        </div>
+        <div className="reviews-summary" aria-label="Répartition des avis communiquée par la boutique">
+          <div className="review-total"><strong>4</strong><span>Avis au total</span><div className="review-stars" aria-label="Étoiles indicatives">★★★★★</div></div>
+          <div className="review-stat positive"><span className="review-dot" /><strong>2</strong><span>Positifs</span></div>
+          <div className="review-stat neutral"><span className="review-dot" /><strong>1</strong><span>Neutre</span></div>
+          <div className="review-stat negative"><span className="review-dot" /><strong>1</strong><span>Négatif</span></div>
+        </div>
+        <p className="reviews-note">Répartition initiale fournie par la boutique. Les commentaires et notes détaillés seront affichés lorsqu’ils auront été recueillis auprès des clients.</p>
+      </section>
+
       <footer className="site-footer" id="contact">
         <div className="footer-heading-row">
           <div className="footer-qr"><a className="qr-download" href="https://style-by-caro.pages.dev" target="_blank" rel="noreferrer" aria-label="Scanner pour ouvrir la boutique Style By Caro">
