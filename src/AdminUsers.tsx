@@ -12,8 +12,8 @@ const permissionLabels: Record<string,string> = {
 };
 const keys = Object.keys(permissionLabels);
 const box: React.CSSProperties = { background:"#fff", border:"1px solid #e7eaf0", borderRadius:14, padding:18 };
-const input: React.CSSProperties = { width:"100%", padding:"11px 12px", border:"1px solid #dfe4eb", borderRadius:9, background:"#fff", color:"#172033", boxSizing:"border-box" };
-const button = (primary=false): React.CSSProperties => ({ display:"inline-flex", alignItems:"center", justifyContent:"center", gap:7, minHeight:40, padding:"9px 13px", borderRadius:9, border:primary?"1px solid #14294b":"1px solid #dfe4eb", background:primary?"#14294b":"#fff", color:primary?"#fff":"#27364c", fontSize:12, fontWeight:700, cursor:"pointer" });
+const input: React.CSSProperties = { width:"100%", padding:"9px 11px", border:"1px solid #e2e6ec", borderRadius:7, background:"#fff", color:"#172033", boxSizing:"border-box", fontSize:13 };
+const button = (primary=false): React.CSSProperties => ({ display:"inline-flex", alignItems:"center", justifyContent:"center", gap:7, minHeight:36, padding:"7px 11px", borderRadius:7, border:primary?"1px solid #14294b":"1px solid #e2e6ec", background:primary?"#14294b":"#fff", color:primary?"#fff":"#27364c", fontSize:12, fontWeight:650, cursor:"pointer" });
 
 export default function AdminUsers({ role }: { role: Role }) {
   const [users,setUsers] = useState<Account[]>([]);
