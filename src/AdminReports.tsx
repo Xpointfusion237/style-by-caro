@@ -71,7 +71,7 @@ export default function AdminReports({ data, canViewFinance, money, card, btn, s
       <Download size={15} /> {label} ({count})
     </button>
   );
-  return <>
+  return <div className="report-root"><style>{`.report-root{min-width:0}.report-root h2,.report-root h3{letter-spacing:-.02em}.report-root input{max-width:100%;border-color:#e1e5eb!important;border-radius:7px!important;box-shadow:none!important}.report-root input:focus{outline:2px solid #d8b66f55;border-color:#c6a35d!important}.report-root button{border-radius:7px!important;transition:background .15s ease,border-color .15s ease,transform .15s ease}.report-root button:active{transform:translateY(1px)}.report-root table{min-width:520px;border-collapse:separate!important;border-spacing:0!important}.report-root th{background:#f8f9fb;color:#778397!important;font-size:10px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;border-bottom:1px solid #e5e9ef}.report-root td{border-bottom:1px solid #eef1f4}.report-root .two>div{min-width:0}@media(max-width:640px){.report-root .two{grid-template-columns:1fr}.report-root button{max-width:100%;white-space:normal}}`}</style>
     <div style={{ marginBottom: 18 }}>
       <h2 style={{ fontSize: 21, color: "#172b49", margin: "0 0 5px" }}>Rapports & exports</h2>
       <p style={{ color: "#758196", fontSize: 12, margin: 0 }}>Pilotage de l'activité, valorisation du stock et extraction des données réellement enregistrées.</p>
@@ -147,5 +147,5 @@ export default function AdminReports({ data, canViewFinance, money, card, btn, s
         {stat("Clients VIP", String(vipCount), "Seuil d'achats cumulés atteint", Crown)}
       </div>
     </div>}
-  </>;
+  </div>;
 }
