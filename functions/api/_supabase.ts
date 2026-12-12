@@ -99,3 +99,36 @@ export function supabaseRpc<T = unknown>(
     body: JSON.stringify(args),
   });
 }
+
+
+/**
+ * Charge toutes les lignes par pages pour éviter les bilans incomplets
+ * lorsque PostgREST limite une réponse à 1 000 enregistrements.
+ */
+export async function supabaseSelectAll<T = Record<string, unknown>>(
+  env: SupabaseEnv,
+  table: string,
+  query = "select=*",
+): Promise<T[]> {
+  const rows: T[] = [];
+  const pageSize = 1000;
+  let offset = 0;
+
+  while (true) {
+    const page = await supabaseRequest<T[]>(
+      env,
+      `/${encodeURIComponent(table)}?${query}`,
+      {
+        headers: {
+          "Range-Unit": "items",
+          "Range": `${offset}-${offset + pageSize - 1}`,
+        },
+      },
+    );
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    offset += pageSize;
+  }
+
+  return rows;
+}
