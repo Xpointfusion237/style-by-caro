@@ -1516,3 +1516,44 @@ body.phone-preview-mode .section-heading {
   .section-heading > button { min-height:30px; padding:6px 9px; }
   .product-card:hover { transform:none; }
 }
+
+
+/* Menus des deux barres : ils restent ancrés à l'écran et ne s'empilent pas. */
+.collections-dropdown {
+  position:fixed;
+  top:calc(max(6.65cqw, 76px) + max(3.12cqw, 47px) + 8px);
+  left:12%;
+  z-index:1500;
+  max-height:min(65dvh, 480px);
+  overscroll-behavior:contain;
+}
+.delivery-dropdown {
+  position:fixed;
+  top:calc(max(6.65cqw, 76px) + max(3.12cqw, 47px) + 8px);
+  right:clamp(12px, 20vw, 300px);
+  left:auto;
+  z-index:1501;
+  max-height:min(70dvh, 520px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+@media (max-width:760px) {
+  .mobile-menu {
+    position:fixed;
+    top:86px;
+    right:10px;
+    left:auto;
+    z-index:1502;
+    max-height:calc(100dvh - 100px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+  .collections-dropdown {
+    position:fixed;
+    top:86px;
+    right:10px;
+    left:auto;
+    width:min(300px,calc(100vw - 20px));
+    max-height:calc(100dvh - 100px);
+  }
+}
