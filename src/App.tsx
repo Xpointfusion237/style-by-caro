@@ -119,6 +119,20 @@ function Shop() {
     };
   }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu]);
 
+  // Fermer les menus lorsqu'un clic est effectué hors de leur zone.
+  useEffect(() => {
+    const closeMenusOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(".collections-dropdown, .delivery-dropdown, .mobile-menu, .desktop-nav button, .mobile-actions button")) return;
+      setCollectionsOpen(false);
+      setDeliveryOpen(false);
+      setMobileMenu(false);
+    };
+    document.addEventListener("pointerdown", closeMenusOutside);
+    return () => document.removeEventListener("pointerdown", closeMenusOutside);
+  }, []);
+
   const spriteStyle = { "--mockup": `url("${mockup}")` } as CSSProperties;
 
   const availableCategories = useMemo(() => {
@@ -344,17 +358,17 @@ function Shop() {
         <div className="mobile-actions">
           <button type="button" aria-label="Favoris" onClick={() => openPanel("favorites")}><Heart /></button>
           <button type="button" aria-label="Panier" onClick={() => openPanel("cart")}><ShoppingCart /><i>{cart.length}</i></button>
-          <button type="button" aria-label="Menu" onClick={() => setMobileMenu((open) => !open)}><Menu /></button>
+          <button type="button" aria-label="Menu" onClick={() => { setMobileMenu((open) => !open); setCollectionsOpen(false); setDeliveryOpen(false); }}><Menu /></button>
         </div>
       </header>
 
       <nav className="desktop-nav">
         <a className="active" href="#accueil">⌂ <span>Accueil</span></a>
-        <button type="button" onClick={() => { setCollectionsOpen((open) => !open); setMobileMenu(false); }}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
-        <button type="button" onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
-        <button type="button" onClick={() => { setAboutOpen(true); setMobileMenu(false); }}>▦ <span>À propos</span></button>
+        <button type="button" onClick={() => { setCollectionsOpen((open) => !open); setDeliveryOpen(false); setMobileMenu(false); }}>♟ <span>Nos Collections</span><ChevronDown size={14} /></button>
+        <button type="button" onClick={() => { setQuery(""); setCategory("Promotions"); setSelectedCollection("Promotions"); setMobileMenu(false); setCollectionsOpen(false); setDeliveryOpen(false); }}>✦ <span>Promotions</span><b className="percent">％</b></button>
+        <button type="button" onClick={() => { setAboutOpen(true); setMobileMenu(false); setCollectionsOpen(false); setDeliveryOpen(false); }}>▦ <span>À propos</span></button>
         <div className="delivery-nav-wrap">
-          <button type="button" aria-expanded={deliveryOpen} onClick={() => { setDeliveryOpen((open) => !open); setMobileMenu(false); }}><Truck size={21} /><span>Livraison</span><ChevronDown size={14} /></button>
+          <button type="button" aria-expanded={deliveryOpen} onClick={() => { setDeliveryOpen((open) => !open); setCollectionsOpen(false); setMobileMenu(false); }}><Truck size={21} /><span>Livraison</span><ChevronDown size={14} /></button>
           {deliveryOpen && <div className="delivery-dropdown">
             <strong>Zone de livraison</strong>
             <label>Pays<select value={deliveryCountry} onChange={(event) => { setDeliveryCountry(event.target.value); setDeliveryCity(""); setOrderForm((current) => ({ ...current, zone: "" })); }}><option>Côte d’Ivoire</option><option>Burkina Faso</option><option>Mali</option><option>Ghana</option><option>Sénégal</option><option>Togo</option><option>Bénin</option><option>Guinée</option><option>Niger</option></select></label>
