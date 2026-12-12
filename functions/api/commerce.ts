@@ -73,7 +73,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    expenses:can("finance")?expenses:[],movements:can("stock")?movementRows:[],customers:showCustomers?customers:[],
    live:can("live")?live:[],loyalty_transactions:can("loyalty")?loyaltyRows:[],
    payments:showFinance?payments:[],
-   sales_by_day:can("reports")?salesByDay:[],
+   sales_by_day:(showFinance||can("reports"))?salesByDay:[],
    payment_summary:can("reports")?Array.from(paymentMap,([name,value])=>({name,value})).sort((a,b)=>b.value-a.value):[],
    top_products:can("reports")?Array.from(topMap.values()).sort((a,b)=>b.revenue-a.revenue).slice(0,10):[],
    month_summary:showFinance?{revenue:sum(monthInvoices,"total"),invoice_count:monthInvoices.length,expenses:sum(monthExpenses,"amount"),gross_profit:gross(monthInvoices)}:{revenue:0,invoice_count:0,expenses:0,gross_profit:0},
