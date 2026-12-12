@@ -11,7 +11,7 @@ const permissionLabels: Record<string,string> = {
   customers: "Clients", loyalty: "Fidélité", live: "Style By Caro LIVE", reports: "Rapports et exports",
 };
 const keys = Object.keys(permissionLabels);
-const box: React.CSSProperties = { background:"#fff", border:"1px solid #e7eaf0", borderRadius:14, padding:18 };
+const box: React.CSSProperties = { background:"#fff", border:"1px solid #e8ebf0", borderRadius:10, padding:15, boxShadow:"0 1px 3px #15233b06" };
 const input: React.CSSProperties = { width:"100%", padding:"9px 11px", border:"1px solid #e2e6ec", borderRadius:7, background:"#fff", color:"#172033", boxSizing:"border-box", fontSize:13 };
 const button = (primary=false): React.CSSProperties => ({ display:"inline-flex", alignItems:"center", justifyContent:"center", gap:7, minHeight:36, padding:"7px 11px", borderRadius:7, border:primary?"1px solid #14294b":"1px solid #e2e6ec", background:primary?"#14294b":"#fff", color:primary?"#fff":"#27364c", fontSize:12, fontWeight:650, cursor:"pointer" });
 
@@ -68,20 +68,20 @@ export default function AdminUsers({ role }: { role: Role }) {
   };
   const togglePermission = (key:string) => setPermissions(old=>({...old,[key]:!old[key]}));
 
-  return <div style={{display:"grid",gap:16}}>
+  return <div className="access-root" style={{display:"grid",gap:14}}><style>{`.access-root h2,.access-root h3{letter-spacing:-.02em}.access-root input:not([type="checkbox"]),.access-root select{transition:border-color .15s ease,box-shadow .15s ease}.access-root input:focus,.access-root select:focus{outline:2px solid #d8b66f55;border-color:#c6a35d!important}.access-root button{transition:background .15s ease,border-color .15s ease,transform .15s ease}.access-root button:active{transform:translateY(1px)}.access-root input[type="checkbox"]{accent-color:#14294b;width:15px;height:15px;flex:0 0 auto}.access-root .access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.access-root .access-account{border:1px solid #edf0f4;border-radius:9px;padding:13px;display:grid;gap:10px;background:#fff}.access-root .access-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:15px}@media(max-width:640px){.access-root .access-grid{grid-template-columns:1fr}.access-root .access-metrics{gap:7px}.access-root .access-metrics>div{padding:9px!important}.access-root .access-metrics b{font-size:19px!important}}`}</style>
     <div style={box}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap"}}>
         <div><h2 style={{fontSize:17,color:"#14294b",margin:"0 0 5px"}}>Équipe et accès</h2><p style={{fontSize:12,color:"#788397",margin:0}}>Un seul site, une seule équipe. Les comptes disposent de droits définis selon leur fonction.</p></div>
         <button style={button()} onClick={()=>void load()}><RefreshCw size={15}/> Actualiser</button>
       </div>
-      <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:10,marginTop:16}}>
+      <div className="access-metrics">
         {[{label:"Développeur",value:users.filter(u=>u.role==="developer").length,desc:"Contrôle technique"},{label:"Administrateurs",value:users.filter(u=>u.role==="admin").length,desc:"Gestion complète"},{label:"Employés",value:users.filter(u=>u.role==="employee").length,desc:"Accès personnalisés"}].map(item=><div key={item.label} style={{background:"#f7f8fa",borderRadius:10,padding:12}}><div style={{fontSize:11,color:"#758196"}}>{item.label}</div><b style={{fontSize:22,color:"#14294b"}}>{item.value}</b><div style={{fontSize:10,color:"#8a94a3"}}>{item.desc}</div></div>)}
       </div>
     </div>
     <div style={box}>
       <h3 style={{fontSize:15,margin:"0 0 14px",color:"#172033"}}><Plus size={16} style={{verticalAlign:"middle",marginRight:6}}/>Créer un accès</h3>
       <form onSubmit={create} style={{display:"grid",gap:12}}>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10}}>
+        <div className="access-grid">
           <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Nom complet<input required maxLength={120} style={{...input,display:"block",marginTop:6}} value={form.fullName} onChange={e=>setForm({...form,fullName:e.target.value})}/></label>
           <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Adresse e-mail<input required type="email" style={{...input,display:"block",marginTop:6}} value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></label>
           <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Mot de passe initial (8 caractères minimum)<input required type="password" minLength={8} maxLength={128} autoComplete="new-password" style={{...input,display:"block",marginTop:6}} value={form.password} onChange={e=>setForm({...form,password:e.target.value})}/></label>
@@ -93,7 +93,7 @@ export default function AdminUsers({ role }: { role: Role }) {
     </div>
     <div style={box}>
       <h3 style={{fontSize:15,margin:"0 0 12px",color:"#172033"}}><ShieldCheck size={16} style={{verticalAlign:"middle",marginRight:6}}/>Comptes existants</h3>
-      {loading?<p style={{fontSize:12,color:"#788397"}}>Chargement…</p>:users.length===0?<p style={{fontSize:12,color:"#788397"}}>Aucun compte enregistré.</p>:<div style={{display:"grid",gap:10}}>{users.map(user=><div key={user.email} style={{border:"1px solid #edf0f4",borderRadius:11,padding:12,display:"grid",gap:10}}>
+      {loading?<p style={{fontSize:12,color:"#788397"}}>Chargement…</p>:users.length===0?<p style={{fontSize:12,color:"#788397"}}>Aucun compte enregistré.</p>:<div style={{display:"grid",gap:10}}>{users.map(user=><div key={user.email} className="access-account">
         <div style={{display:"flex",justifyContent:"space-between",gap:10,alignItems:"start",flexWrap:"wrap"}}>
           <div><b style={{fontSize:13,color:"#172033"}}>{user.full_name||user.email}</b><div style={{fontSize:11,color:"#788397",marginTop:3}}>{user.email}</div><div style={{fontSize:10,color:"#9a7a3e",marginTop:4}}>{user.role==="developer"?"Développeur":user.role==="admin"?"Administrateur":"Employé"} · {user.is_active?"Actif":"Désactivé"}</div></div>
           {user.role!=="developer"&&<button disabled={busy} style={button()} onClick={()=>void update(user.email,{isActive:!user.is_active},user.is_active?"Compte désactivé.":"Compte réactivé.")}>{user.is_active?<UserX size={14}/>:<Check size={14}/>} {user.is_active?"Désactiver":"Réactiver"}</button>}
