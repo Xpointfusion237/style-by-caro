@@ -1,5 +1,6 @@
 import { currentAdminIdentity, Env, originAllowed } from "./admin/_auth";
-import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate } from "./_supabase";
+import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate, supabaseRpc } from "./_supabase";
+import { currentCustomer } from "./_customer";
 
 type LiveRow = { id:string; title:string; status:string; provider:string; created_at:string; started_at:string|null; ended_at:string|null };
 const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
@@ -44,7 +45,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  const action=clean(body.action,30),actor=await currentAdminIdentity(request,env),sessionId=clean(body.id,80);
  const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
  try{
-  if(["create","start","stop","pin_product","unpin_product","product_list","host_poll","host_signal"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
+  if(["create","start","stop","pin_product","unpin_product","product_list","host_poll","host_signal","auction_start","auction_end","auction_cancel"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
   if(action==="create"){
    const title=clean(body.title,160);if(!title)return json({error:"Le titre du direct est obligatoire."},400);
    const id=makeId();await supabaseInsert(env,"live_sessions",{id,title,status:"ready",provider:"webrtc_p2p",shop_id:actor?.role==="developer"?null:actor?.shop_id??null});
@@ -204,6 +205,78 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!sessions.length)return json({messages:[]});
    const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,participant_id,display_name,message,created_at&session_id=eq."+sessionId+"&order=id.desc&limit=60");
    return json({messages:messages.reverse()});
+  }
+  if(action==="auction_poll"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id,pinned_product_id&id=eq."+sessionId+"&limit=1");
+   if(!sessions[0])return json({error:"Session introuvable."},404);
+   let auctions=await supabaseSelect<any>(env,"live_auctions","select=*&session_id=eq."+sessionId+"&order=created_at.desc&limit=1");
+   let auction=auctions[0]||null;
+   if(auction?.status==="active"&&new Date(auction.ends_at).getTime()<=Date.now()){
+    const ended=await supabaseRpc<any>(env,"end_live_auction_atomic",{p_auction_id:auction.id,p_session_id:sessionId,p_cancel:false});
+    if(ended?.success)auction=ended.auction;
+    else{auctions=await supabaseSelect<any>(env,"live_auctions","select=*&session_id=eq."+sessionId+"&order=created_at.desc&limit=1");auction=auctions[0]||null;}
+   }
+   const bids=auction?await supabaseSelect<any>(env,"live_bids","select=id,participant_id,display_name,amount,created_at&auction_id=eq."+auction.id+"&order=created_at.desc&limit=20"):[];
+   return json({auction,bids:bids.reverse()});
+  }
+  if(action==="auction_start"){
+   if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id,pinned_product_id,status&id=eq."+sessionId+"&status=eq.live&limit=1");
+   const session=sessions[0];if(!session)return json({error:"Le direct doit être en cours."},404);
+   if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   if(!session.pinned_product_id)return json({error:"Épingle d'abord l'article à mettre aux enchères."},409);
+   const shopFilter=session.shop_id?"eq."+session.shop_id:"is.null";
+   const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,active,shop_id&id=eq."+encodeURIComponent(session.pinned_product_id)+"&active=eq.true&shop_id="+shopFilter+"&limit=1"))[0];
+   if(!product||Number(product.stock)<1)return json({error:"L'article épinglé est indisponible ou en rupture de stock."},409);
+   const startingPrice=Number(body.starting_price),increment=Number(body.minimum_increment),duration=Number(body.duration_seconds)||120;
+   if(!Number.isSafeInteger(startingPrice)||startingPrice<1||!Number.isSafeInteger(increment)||increment<1||!Number.isInteger(duration)||duration<30||duration>600)return json({error:"Prix de départ, incrément et durée invalides."},400);
+   const existing=await supabaseSelect<any>(env,"live_auctions","select=id&session_id=eq."+sessionId+"&status=eq.active&limit=1");
+   if(existing.length)return json({error:"Une enchère est déjà active sur ce direct."},409);
+   const rows=await supabaseInsert<any>(env,"live_auctions",{session_id:sessionId,product_id:product.id,shop_id:session.shop_id,status:"active",starting_price:startingPrice,current_price:startingPrice,minimum_increment:increment,duration_seconds:duration,ends_at:new Date(Date.now()+duration*1000).toISOString(),created_by:actor?.email||""});
+   return json({success:true,auction:rows[0]},201);
+  }
+  if(action==="auction_end"||action==="auction_cancel"){
+   if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   if(!sessions[0])return json({error:"Session introuvable."},404);
+   if(actor?.role!=="developer"&&sessions[0].shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   const auctionId=clean(body.auction_id,80);if(!validId(auctionId))return json({error:"Enchère invalide."},400);
+   const result=await supabaseRpc<any>(env,"end_live_auction_atomic",{p_auction_id:auctionId,p_session_id:sessionId,p_cancel:action==="auction_cancel"});
+   if(!result?.success)return json({error:result?.error||"Impossible de terminer l'enchère."},409);
+   return json({success:true,auction:result.auction});
+  }
+  if(action==="auction_bid"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const viewerId=clean(body.viewer_id,80),amount=Number(body.amount);
+   if(!validId(viewerId)||!Number.isSafeInteger(amount)||amount<1)return json({error:"Mise invalide."},400);
+   const session=(await supabaseSelect<any>(env,"live_sessions","select=id,status&id=eq."+sessionId+"&status=eq.live&limit=1"))[0];
+   if(!session)return json({error:"Le direct n'est plus actif."},409);
+   const participant=(await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+viewerId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1"))[0];
+   if(!participant)return json({error:"Participant du direct introuvable."},403);
+   const auction=(await supabaseSelect<any>(env,"live_auctions","select=id&session_id=eq."+sessionId+"&status=eq.active&order=created_at.desc&limit=1"))[0];
+   if(!auction)return json({error:"Aucune enchère active."},409);
+   const account=await currentCustomer(request,env).catch(()=>null);
+   const displayName=clean(body.display_name,80)||(account?.customer?.name?String(account.customer.name).split(/\s+/)[0]:"Visiteur");
+   const result=await supabaseRpc<any>(env,"place_live_bid_atomic",{p_auction_id:auction.id,p_session_id:sessionId,p_participant_id:viewerId,p_display_name:displayName,p_amount:amount});
+   if(!result?.success)return json({error:result?.error||"Mise refusée."},409);
+   return json(result);
+  }
+  if(action==="auction_claim"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const viewerId=clean(body.viewer_id,80),auctionId=clean(body.auction_id,80);
+   if(!validId(viewerId)||!validId(auctionId))return json({error:"Réclamation invalide."},400);
+   const account=await currentCustomer(request,env).catch(()=>null);
+   const name=clean(body.customer_name,120)||(account?.customer?.name||"");
+   const phone=clean(body.customer_phone,40)||(account?.customer?.phone||"");
+   const email=clean(body.customer_email,160)||(account?.customer?.email||"");
+   const accountMatches=Boolean(account&&((phone.replace(/\D/g,"")===String(account.customer.phone||"").replace(/\D/g,""))||(email&&email.toLowerCase()===String(account.customer.email||"").toLowerCase())));
+   const orderId=makeId(),orderNumber="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
+   const result=await supabaseRpc<any>(env,"claim_live_auction_atomic",{p_auction_id:auctionId,p_session_id:sessionId,p_participant_id:viewerId,p_customer_name:name,p_customer_phone:phone,p_customer_email:email,p_order_id:orderId,p_order_number:orderNumber,p_customer_id:accountMatches?account.customer.id:null});
+   if(!result?.success)return json({error:result?.error||"Réclamation impossible."},409);
+   return json({success:true,order:result.order},201);
   }
   if(action==="speaker_request"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
