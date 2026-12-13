@@ -196,6 +196,14 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    for(const [productId,qty] of groupedOrderItems){
     const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,sale_price,promo_price&id="+eq(productId)+"&active=eq.true&shop_id="+shopFilter+"&limit=1"))[0];
     if(!product)return json({error:"Un article du panier n'existe plus ou n'appartient pas à cette boutique."},404);
+    const auctions=await supabaseSelect<any>(env,"live_auctions","select=id,status,winner_participant_id,winner_order_id&product_id="+eq(productId)+"&status=in.(active,ended,claimed)&order=created_at.desc&limit=5");
+    for(const auction of auctions){
+     if(auction.status==="active"||(auction.status==="ended"&&auction.winner_participant_id))return json({error:"Cet article est actuellement réservé à une enchère LIVE. Termine l’enchère avant de l’acheter au prix fixe."},409);
+     if(auction.status==="claimed"&&auction.winner_order_id){
+      const winningOrder=(await supabaseSelect<any>(env,"orders","select=status&id="+eq(auction.winner_order_id)+"&limit=1"))[0];
+      if(winningOrder?.status!=="cancelled")return json({error:"Cet article a déjà été remporté et réservé lors d’une enchère LIVE."},409);
+     }
+    }
     if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
     const price=product.promo_price!=null?num(product.promo_price):num(product.sale_price),line=Math.round(price*qty);
     subtotal+=line;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
