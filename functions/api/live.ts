@@ -111,10 +111,18 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!validId(sessionId))return json({error:"Session invalide."},400);
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
    if(!sessions.length)return json({error:"Aucun direct disponible."},404);
+   const requestedViewerId=clean(body.viewer_id,80);
+   if(validId(requestedViewerId)){
+    const existing=await supabaseSelect<any>(env,"live_participants","select=id,role&id=eq."+requestedViewerId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
+    if(existing[0]){await supabaseUpdate(env,"live_participants","id=eq."+requestedViewerId,{last_seen:new Date().toISOString()});return json({success:true,viewer_id:requestedViewerId,reconnected:true});}
+   }
    const cutoff=new Date(Date.now()-45000).toISOString();
    const active=await supabaseSelect<any>(env,"live_participants","select=id&session_id=eq."+sessionId+"&role=eq.viewer&last_seen=gte."+encodeURIComponent(cutoff));
    if(active.length>=4)return json({error:"Le direct de test accepte actuellement 4 spectateurs simultanés au maximum."},429);
-   const viewerId=makeId();await supabaseInsert(env,"live_participants",{id:viewerId,session_id:sessionId,role:"viewer"});
+   let viewerId=validId(requestedViewerId)?requestedViewerId:makeId();
+   const used=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+viewerId+"&limit=1");
+   if(used.length)viewerId=makeId();
+   await supabaseInsert(env,"live_participants",{id:viewerId,session_id:sessionId,role:"viewer"});
    return json({success:true,viewer_id:viewerId});
   }
   if(["viewer_signal","viewer_poll","leave"].includes(action)){
