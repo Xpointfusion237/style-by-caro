@@ -123,6 +123,8 @@ function Shop() {
   const [stylistOccasion, setStylistOccasion] = useState("Quotidien");
   const [stylistStyle, setStylistStyle] = useState("Élégant");
   const [stylistBudget, setStylistBudget] = useState("50000");
+  const [outfitOpen, setOutfitOpen] = useState(false);
+  const [outfitSelection, setOutfitSelection] = useState<Record<string,string>>({});
   const toastTimer = useRef<number | null>(null);
 
   useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);setCustomerNotifications(data.notifications||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
@@ -562,6 +564,30 @@ function Shop() {
             </div>
             {stylistRecommendations.length===0&&<p style={{padding:18,background:"#f7f8fa",borderRadius:9,color:"#667085",fontSize:13}}>Aucun article disponible dans ce budget pour le moment. Augmentez le budget ou consultez toutes les collections.</p>}
             <p style={{fontSize:11,color:"#8a93a2",marginBottom:0}}>Votre choix : {stylistOccasion} · {stylistStyle}. Les suggestions affichées respectent le budget et le stock actuel.</p>
+          </section>
+        </div>}
+
+        <section aria-label="Composer une tenue" style={{margin:"18px auto 24px",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#fff",border:"1px solid #e7e2d8",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap"}}>
+          <div style={{minWidth:220,flex:"1 1 300px"}}><small style={{letterSpacing:1.5,color:"#9a753b",fontWeight:800}}>L'ATELIER DE STYLE</small><h2 style={{margin:"7px 0",fontSize:"clamp(20px,3vw,26px)",color:"#14294b"}}>Composez votre tenue complète</h2><p style={{margin:0,color:"#667085",fontSize:14,lineHeight:1.6}}>Associez des pièces de la boutique, visualisez le budget et ajoutez votre sélection au panier.</p></div>
+          <button type="button" onClick={()=>setOutfitOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer"}}>Composer ma tenue <ArrowRight size={16}/></button>
+        </section>
+        {outfitOpen && <div role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setOutfitOpen(false);}} style={{position:"fixed",inset:0,zIndex:1500,background:"rgba(12,20,34,.7)",display:"flex",alignItems:"center",justifyContent:"center",padding:14,overflowY:"auto"}}>
+          <section role="dialog" aria-modal="true" aria-label="Composer ma tenue" style={{width:"min(760px,100%)",maxHeight:"92vh",overflowY:"auto",background:"#fff",borderRadius:16,padding:22,color:"#172033"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{color:"#9a753b",fontWeight:800,letterSpacing:1}}>L'ATELIER DE STYLE</small><h2 style={{margin:"5px 0",color:"#14294b"}}>Composez votre look</h2></div><button type="button" onClick={()=>setOutfitOpen(false)} aria-label="Fermer" style={{border:0,background:"#f1f3f6",borderRadius:"50%",width:38,height:38,fontSize:22,cursor:"pointer"}}>×</button></div>
+            <p style={{fontSize:13,color:"#667085"}}>Choisissez une pièce dans chaque catégorie. Seuls les articles réels en stock sont proposés.</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(210px,1fr))",gap:12}}>
+              {([{key:"haut",label:"Haut",terms:["top","chemise","blouse","t-shirt"]},{key:"bas",label:"Bas",terms:["pantalon","jupe","short"]},{key:"robe",label:"Robe ou ensemble",terms:["robe","ensemble"]},{key:"chaussures",label:"Chaussures",terms:["chaussure","sandale","talon","basket"]},{key:"accessoire",label:"Accessoire",terms:["accessoire","sac","bijou","ceinture"]},{key:"veste",label:"Veste",terms:["veste","blazer","manteau"]}] as const).map(slot=>{
+                const options=shopProducts.filter(p=>p.real&&Number(p.stock)>0&&slot.terms.some(term=>(p.category+" "+p.name).toLocaleLowerCase("fr").includes(term)));
+                return <label key={slot.key} style={{fontSize:13,fontWeight:700,color:"#536176"}}>{slot.label}
+                  <select value={outfitSelection[slot.key]||""} onChange={e=>setOutfitSelection(current=>({...current,[slot.key]:e.target.value}))} style={{display:"block",width:"100%",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8,background:"#fff",fontWeight:400}}>
+                    <option value="">Ne pas ajouter</option>{options.map(p=><option key={p.id} value={p.id}>{p.name} — {money(p.price)}{p.color?" · "+p.color:""}</option>)}
+                  </select>
+                  {outfitSelection[slot.key]&&(()=>{const p=options.find(item=>item.id===outfitSelection[slot.key]);return p?(<small style={{display:"block",marginTop:5,color:"#28764a"}}>{p.stock} disponible(s)</small>):null})()}
+                </label>;
+              })}
+            </div>
+            <div style={{marginTop:18,padding:16,borderRadius:10,background:"#f7f4ee",display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><small style={{color:"#7b8797"}}>TOTAL DE VOTRE TENUE</small><strong style={{display:"block",fontSize:23,color:"#14294b"}}>{money(shopProducts.filter(p=>Object.values(outfitSelection).includes(p.id)).reduce((sum,p)=>sum+p.price,0))}</strong><small style={{color:"#7b8797"}}>{new Set(Object.values(outfitSelection).filter(Boolean)).size} article(s) sélectionné(s)</small></div><button type="button" disabled={!Object.values(outfitSelection).some(Boolean)} onClick={()=>{const ids=[...new Set(Object.values(outfitSelection).filter(Boolean))];setCart(current=>[...current,...ids.filter(id=>!current.includes(id))]);setOutfitOpen(false);setPanel("cart");notify("Votre sélection a été ajoutée au panier.");}} style={{border:0,borderRadius:8,padding:"12px 18px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",opacity:Object.values(outfitSelection).some(Boolean)?1:.45}}>Ajouter la tenue au panier</button></div>
+            <p style={{fontSize:11,color:"#8993a3",lineHeight:1.5}}>Les articles restent soumis à la disponibilité au moment de la confirmation par la boutique. Vous pouvez modifier votre sélection avant de commander.</p>
           </section>
         </div>}
 
