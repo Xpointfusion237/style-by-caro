@@ -1,4 +1,4 @@
-import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate } from "./_supabase";
+import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseSelectAll, supabaseUpdate } from "./_supabase";
 import { Env, clientHash, constantTimeEqual, derivePassword, json, originAllowed, sha256 } from "./admin/_auth";
 import { currentCustomer, customerSessionCookie, customerTokenHash } from "./_customer";
 
@@ -39,13 +39,16 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=100"),
    supabaseSelect<any>(env,"customer_notifications","select=id,order_id,notification_type,title,message,created_at,read_at&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=50")
   ]);
-  const detailed=await Promise.all(orders.map(async(order:any)=>{
-   const [items,timeline]=await Promise.all([
-    supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order=id.asc"),
-    supabaseSelect<any>(env,"order_status_history","select=event_type,status,payment_status,changed_at&order_id="+eq(order.id)+"&order=changed_at.asc,id.asc")
-   ]);
-   return {...order,items,timeline};
-  }));
+  const orderIds=orders.map((order:any)=>String(order.id)).filter((value:string)=>/^[0-9a-f-]{36}$/i.test(value));
+  const orderFilter=orderIds.length?"&order_id=in.("+orderIds.join(",")+")":"";
+  const [allItems,allTimeline]=orderIds.length?await Promise.all([
+   supabaseSelectAll<any>(env,"order_items","select=order_id,product_name,quantity,unit_price,line_total"+orderFilter+"&order=id.asc"),
+   supabaseSelectAll<any>(env,"order_status_history","select=order_id,event_type,status,payment_status,changed_at"+orderFilter+"&order=changed_at.asc,id.asc")
+  ]):[[],[]];
+  const itemsByOrder=new Map<string,any[]>(),timelineByOrder=new Map<string,any[]>();
+  for(const item of allItems)itemsByOrder.set(item.order_id,[...(itemsByOrder.get(item.order_id)||[]),item]);
+  for(const event of allTimeline)timelineByOrder.set(event.order_id,[...(timelineByOrder.get(event.order_id)||[]),event]);
+  const detailed=orders.map((order:any)=>({...order,items:itemsByOrder.get(order.id)||[],timeline:timelineByOrder.get(order.id)||[]}));
   return json({authenticated:true,customer,orders:detailed,notifications});
  }catch{return json({error:"Impossible de charger le compte client."},500)}
 };
