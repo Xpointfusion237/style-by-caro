@@ -46,3 +46,19 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   return json({success:true,message:"Votre demande est enregistrée. Si vous avez un compte client, une notification apparaîtra lorsque l'article sera de nouveau disponible."},201);
  }catch(error){return json({error:"La demande n'a pas pu être enregistrée.",detail:String(error).slice(0,180)},500)}
 };
+
+export const onRequestPatch=async({request,env}:{request:Request;env:Env})=>{
+ if(!supabaseConfigured(env))return json({error:"Service indisponible."},503);
+ if(!originAllowed(request))return json({error:"Origine refusée."},403);
+ const admin=await currentAdminIdentity(request,env);
+ if(!admin)return json({error:"Authentification requise."},401);
+ if(admin.role==="employee"&&admin.permissions?.stock!==true&&admin.permissions?.products!==true)return json({error:"Accès non autorisé."},403);
+ let body:any;try{body=await request.json()}catch{return json({error:"Données invalides."},400)}
+ const requestId=clean(body.id,50);
+ if(!/^[0-9a-f-]{36}$/i.test(requestId))return json({error:"Demande invalide."},400);
+ try{
+  const filter="id="+eq(requestId)+(admin.shop_id?"&shop_id="+eq(admin.shop_id):"&shop_id=is.null");
+  await supabaseUpdate(env,"restock_requests",filter,{status:"closed"});
+  return json({success:true});
+ }catch{return json({error:"Impossible de clôturer cette demande."},500)}
+};
