@@ -1,0 +1,112 @@
+import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseUpdate } from "./_supabase";
+import { Env, clientHash, constantTimeEqual, derivePassword, json, originAllowed, sha256 } from "./admin/_auth";
+import { currentCustomer, customerSessionCookie, customerTokenHash } from "./_customer";
+
+const eq=(value:string)=>"eq."+encodeURIComponent(value);
+const clean=(value:unknown,max=160)=>typeof value==="string"?value.trim().slice(0,max):"";
+const makeSalt=()=>{
+ const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+ let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
+ return btoa(binary);
+};
+const makeToken=()=>{
+ const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+ let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
+ return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+};
+async function rateLimit(env:Env,request:Request,limit:number){
+ const ipHash=await clientHash(request),now=Math.floor(Date.now()/1000);
+ const rows=await supabaseSelect<any>(env,"public_order_attempts","select=id&ip_hash="+eq(ipHash)+"&attempted_at=gt."+(now-3600));
+ if(rows.length>=limit)return false;
+ await supabaseInsert(env,"public_order_attempts",{ip_hash:ipHash,attempted_at:now});
+ return true;
+}
+async function createSession(env:Env,accountId:string){
+ const token=makeToken(),tokenHash=await sha256(token);
+ await supabaseInsert(env,"customer_sessions",{account_id:accountId,token_hash:tokenHash,expires_at:new Date(Date.now()+30*24*60*60*1000).toISOString()});
+ return token;
+}
+
+export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
+ if(!supabaseConfigured(env))return json({error:"Service client indisponible."},503);
+ try{
+  const identity=await currentCustomer(request,env);
+  if(!identity)return json({authenticated:false});
+  const customer=identity.customer;
+  const orders=await supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&shop_id=is.null&order=created_at.desc&limit=100");
+  const detailed=await Promise.all(orders.map(async(order:any)=>{
+   const items=await supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order= id.asc");
+   return {...order,items};
+  }));
+  return json({authenticated:true,customer,orders:detailed});
+ }catch{return json({error:"Impossible de charger le compte client."},500)}
+};
+
+export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
+ if(!supabaseConfigured(env))return json({error:"Service client indisponible."},503);
+ const origin=request.headers.get("Origin");
+ if(!origin||origin!==new URL(request.url).origin||!originAllowed(request))return json({error:"Origine de requête refusée."},403);
+ let body:Record<string,unknown>;
+ try{body=await request.json() as Record<string,unknown>}catch{return json({error:"Données invalides."},400)}
+ const action=clean(body.action,30);
+ try{
+  if(action==="register"){
+   if(!await rateLimit(env,request,5))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
+   const name=clean(body.name,120),phone=clean(body.phone,40),email=clean(body.email,160).toLowerCase(),password=typeof body.password==="string"?body.password:"";
+   if(name.length<2||phone.replace(/\D/g,"").length<8||!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return json({error:"Nom, téléphone, e-mail et mot de passe (8 caractères minimum) requis."},400);
+   const existingAccount=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&limit=1");
+   if(existingAccount.length)return json({error:"Un compte existe déjà avec cette adresse e-mail."},409);
+   const byEmail=await supabaseSelect<any>(env,"customers","select=id,name,phone,email&email="+eq(email)+"&shop_id=is.null&limit=2");
+   const byPhone=await supabaseSelect<any>(env,"customers","select=id,name,phone,email&phone="+eq(phone)+"&shop_id=is.null&limit=2");
+   let customer:any=null;
+   if(byEmail.length||byPhone.length){
+    if(byEmail.length!==1||byPhone.length!==1||byEmail[0].id!==byPhone[0].id)return json({error:"Ces coordonnées correspondent à une fiche client existante mais ne concordent pas. La boutique devra vérifier le rattachement du compte."},409);
+    customer=byEmail[0];
+    const linked=await supabaseSelect<any>(env,"customer_accounts","select=id&customer_id="+eq(customer.id)+"&limit=1");
+    if(linked.length)return json({error:"Cette fiche client possède déjà un compte."},409);
+    await supabaseUpdate(env,"customers","id="+eq(customer.id)+"&shop_id=is.null",{name,phone,email});
+   }else{
+    const rows=await supabaseInsert<any>(env,"customers",{id:crypto.randomUUID(),name,phone,email,notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:null});
+    customer=rows[0];
+   }
+   const salt=makeSalt(),saltBytes=Uint8Array.from(atob(salt),value=>value.charCodeAt(0));
+   const passwordHash=await derivePassword(password,saltBytes);
+   const accounts=await supabaseInsert<any>(env,"customer_accounts",{customer_id:customer.id,email,password_hash:passwordHash,password_salt:salt,is_active:true});
+   const token=await createSession(env,accounts[0].id);
+   await supabaseUpdate(env,"orders","customer_email="+eq(email)+"&customer_phone="+eq(phone)+"&shop_id=is.null&customer_id=is.null",{customer_id:customer.id});
+   return json({success:true,authenticated:true,customer:{...customer,name,phone,email}},201,{"Set-Cookie":customerSessionCookie(token)});
+  }
+  if(action==="login"){
+   if(!await rateLimit(env,request,8))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
+   const email=clean(body.email,160).toLowerCase(),password=typeof body.password==="string"?body.password:"";
+   if(!/^\S+@\S+\.\S+$/.test(email)||!password)return json({error:"Adresse e-mail et mot de passe requis."},400);
+   const accounts=await supabaseSelect<any>(env,"customer_accounts","select=id,customer_id,email,password_hash,password_salt,is_active&email="+eq(email)+"&is_active=eq.true&limit=1");
+   const account=accounts[0];
+   if(!account)return json({error:"Identifiants incorrects."},401);
+   const saltBytes=Uint8Array.from(atob(account.password_salt),value=>value.charCodeAt(0));
+   const candidate=await derivePassword(password,saltBytes);
+   if(!constantTimeEqual(candidate,account.password_hash))return json({error:"Identifiants incorrects."},401);
+   const token=await createSession(env,account.id);
+   const customers=await supabaseSelect<any>(env,"customers","select=id,name,phone,email,loyalty_points,lifetime_spend,loyalty_tier&id="+eq(account.customer_id)+"&shop_id=is.null&limit=1");
+   if(!customers[0])return json({error:"Fiche client introuvable."},404);
+   return json({success:true,authenticated:true,customer:customers[0]},200,{"Set-Cookie":customerSessionCookie(token)});
+  }
+  if(action==="logout"){
+   const tokenHash=await customerTokenHash(request);
+   if(tokenHash)await supabaseDelete(env,"customer_sessions","token_hash="+eq(tokenHash));
+   return json({success:true},200,{"Set-Cookie":customerSessionCookie("",0)});
+  }
+  if(action==="profile_update"){
+   const identity=await currentCustomer(request,env);
+   if(!identity)return json({error:"Connexion client requise."},401);
+   const name=clean(body.name,120),phone=clean(body.phone,40),email=clean(body.email,160).toLowerCase();
+   if(name.length<2||phone.replace(/\D/g,"").length<8||!/^\S+@\S+\.\S+$/.test(email))return json({error:"Nom, téléphone et e-mail valides requis."},400);
+   const other=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&id=neq."+eq(identity.accountId)+"&limit=1");
+   if(other.length)return json({error:"Cette adresse e-mail est déjà utilisée."},409);
+   await supabaseUpdate(env,"customers","id="+eq(identity.customer.id)+"&shop_id=is.null",{name,phone,email});
+   await supabaseUpdate(env,"customer_accounts","id="+eq(identity.accountId),{email,updated_at:new Date().toISOString()});
+   return json({success:true,customer:{...identity.customer,name,phone,email}});
+  }
+  return json({error:"Action client inconnue."},400);
+ }catch{return json({error:"Opération du compte client impossible."},500)}
+};
