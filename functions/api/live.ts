@@ -14,8 +14,15 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const actor=await currentAdminIdentity(request,env);
   const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
   if(canManage){const sessions=await supabaseSelect<LiveRow>(env,"live_sessions","select=*&order=created_at.desc&limit=30");return json({sessions});}
-  const sessions=await supabaseSelect<LiveRow>(env,"live_sessions","select=id,title,status,provider,created_at&status=eq.live&provider=eq.webrtc_p2p&order=created_at.desc&limit=1");
-  return json({live:sessions[0]||null});
+  const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,title,status,provider,created_at,pinned_product_id&status=eq.live&provider=eq.webrtc_p2p&order=created_at.desc&limit=1");
+  const live=sessions[0]||null;
+  let pinned_product=null;
+  if(live?.pinned_product_id){
+   const products=await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock&active=eq.true&id=eq."+encodeURIComponent(live.pinned_product_id)+"&limit=1");
+   const p=products[0];
+   if(p)pinned_product={id:p.id,name:p.name,image_url:p.image_url,price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};
+  }
+  return json({live,pinned_product});
  }catch{return json({error:"Le service LIVE Supabase est temporairement indisponible."},500)}
 };
 
@@ -26,12 +33,28 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  const action=clean(body.action,30),actor=await currentAdminIdentity(request,env),sessionId=clean(body.id,80);
  const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
  try{
-  if(["create","start","stop","host_poll","host_signal"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
+  if(["create","start","stop","pin_product","host_poll","host_signal"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
   if(action==="create"){
    const title=clean(body.title,160);if(!title)return json({error:"Le titre du direct est obligatoire."},400);
    const id=makeId();await supabaseInsert(env,"live_sessions",{id,title,status:"ready",provider:"webrtc_p2p"});
    await supabaseInsert(env,"live_participants",{id:"host-"+id,session_id:id,role:"host"});
    return json({success:true,session:{id,title,status:"ready",provider:"webrtc_p2p"}},201);
+  }
+  if(action==="pin_product"||action==="unpin_product"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sessionId+"&limit=1");
+   const session=sessions[0];if(!session)return json({error:"Session introuvable."},404);
+   if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   if(action==="unpin_product"){
+    await supabaseUpdate(env,"live_sessions","id=eq."+sessionId,{pinned_product_id:null});
+    return json({success:true,pinned_product:null});
+   }
+   const productId=clean(body.product_id,100);if(!productId)return json({error:"Choisis un article à épingler."},400);
+   const productFilter=actor?.role==="developer"?"":"&shop_id=is.null";
+   const products=await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock,shop_id&active=eq.true&id=eq."+encodeURIComponent(productId)+(actor?.role==="developer"?"":session.shop_id? "&shop_id=eq."+session.shop_id:productFilter)+"&limit=1");
+   const product=products[0];if(!product)return json({error:"Article introuvable dans cette boutique."},404);
+   await supabaseUpdate(env,"live_sessions","id=eq."+sessionId,{pinned_product_id:product.id});
+   return json({success:true,pinned_product:{id:product.id,name:product.name,image_url:product.image_url,price:product.promo_price??product.sale_price,stock:Number(product.stock)||0}});
   }
   if(action==="start"||action==="stop"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
