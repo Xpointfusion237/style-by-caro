@@ -605,7 +605,7 @@ function Shop() {
           <span className="reviews-kicker">VOTRE EXPÉRIENCE COMPTE</span>
           <h2 id="customer-reviews-title">Avis clients</h2>
           <p>Les retours sur votre expérience chez Style By Caro.</p>
-          <button type="button" className="review-open-button" aria-expanded={reviewFormOpen} aria-controls="review-submission-form" onClick={()=>setReviewFormOpen(open=>!open)}>{reviewFormOpen?"Fermer le formulaire":"Laisser un avis"}</button>
+          <button type="button" className="review-open-button" style={{marginTop:14,padding:"12px 22px",borderRadius:4,border:"1px solid #b58b43",background:"#b58b43",color:"#fff",fontWeight:700,cursor:"pointer",letterSpacing:".02em"}} aria-expanded={reviewFormOpen} aria-controls="review-submission-form" onClick={()=>setReviewFormOpen(open=>!open)}>{reviewFormOpen?"Fermer le formulaire":"Laisser un avis"}</button>
         </div>
         {reviews.length>0 && <div className="review-list" aria-label="Avis approuvés">
           {reviews.map(review=><article className="review-entry" key={review.id}>
