@@ -40,7 +40,7 @@ function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string
   };
   void poll();const timer=window.setInterval(()=>void poll(),1200);
   return()=>{running=false;window.clearInterval(timer);};
- },[sessionId,active]);
+ },[sessionId,active,productId]);
  const removeMessage=async(id:number)=>{
   if(!moderate||deleting!==null)return;
   setDeleting(id);setChatError("");
@@ -78,7 +78,7 @@ function LiveAuctionManager({sessionId,active,productId,productPrice=0,canManage
  useEffect(()=>{
   if(!sessionId||!active){setAuction(null);setBids([]);return;}
   let running=true,busyPoll=false;
-  const poll=async()=>{if(!running||busyPoll)return;busyPoll=true;try{const data=await api({action:"auction_poll",id:sessionId});if(running){setAuction(data.auction||null);setBids(data.bids||[]);setError("");}}catch(e){if(running)setError(e instanceof Error?e.message:"État de l’enchère indisponible");}finally{busyPoll=false;}};
+  const poll=async()=>{if(!running||busyPoll)return;busyPoll=true;try{const data=await api({action:"auction_poll",id:sessionId});if(running){const next=data.auction?.product_id===productId?data.auction:null;setAuction(next);setBids(next?(data.bids||[]):[]);setError("");}}catch(e){if(running)setError(e instanceof Error?e.message:"État de l’enchère indisponible");}finally{busyPoll=false;}};
   void poll();const timer=window.setInterval(()=>void poll(),1500);
   return()=>{running=false;window.clearInterval(timer);};
  },[sessionId,active]);
@@ -104,7 +104,7 @@ function LiveAuctionManager({sessionId,active,productId,productPrice=0,canManage
  </section>;
 }
 
-function LiveAuctionViewer({sessionId,viewerId,active,onLockChange}:{sessionId:string;viewerId:string;active:boolean;onLockChange:(locked:boolean)=>void}){
+function LiveAuctionViewer({sessionId,viewerId,productId,active,onLockChange}:{sessionId:string;viewerId:string;productId:string;active:boolean;onLockChange:(locked:boolean)=>void}){
  const [auction,setAuction]=useState<AuctionRow|null>(null);
  const [bids,setBids]=useState<Array<{id:string;display_name:string;amount:number;created_at:string}>>([]);
  const [isWinner,setIsWinner]=useState(false);
@@ -118,9 +118,9 @@ function LiveAuctionViewer({sessionId,viewerId,active,onLockChange}:{sessionId:s
  const [orderNumber,setOrderNumber]=useState("");
  const [secondsLeft,setSecondsLeft]=useState(0);
  useEffect(()=>{if(!active||!sessionId||!viewerId){setAuction(null);setBids([]);setIsWinner(false);onLockChange(false);return;}let running=true,busy=false;
-  const poll=async()=>{if(!running||busy)return;busy=true;try{const data=await api({action:"auction_poll",id:sessionId,viewer_id:viewerId});if(!running)return;const next=data.auction||null;setAuction(next);setBids(data.bids||[]);setIsWinner(Boolean(data.is_winner));setOrderNumber(data.winner_order_number||"");setError("");if(next?.status==="active"&&!amountTouchedRef.current)setAmount(String(Number(next.current_price)+Number(next.minimum_increment)));}catch(e){if(running)setError(e instanceof Error?e.message:"Enchère indisponible");}finally{busy=false;}};
+  const poll=async()=>{if(!running||busy)return;busy=true;try{const data=await api({action:"auction_poll",id:sessionId,viewer_id:viewerId});if(!running)return;const next=data.auction?.product_id===productId?data.auction:null;setAuction(next);setBids(next?(data.bids||[]):[]);setIsWinner(Boolean(next&&data.is_winner));setOrderNumber(next?(data.winner_order_number||""):"");setError("");if(next?.status==="active"&&!amountTouchedRef.current)setAmount(String(Number(next.current_price)+Number(next.minimum_increment)));}catch(e){if(running)setError(e instanceof Error?e.message:"Enchère indisponible");}finally{busy=false;}};
   void poll();const timer=window.setInterval(()=>void poll(),1500);return()=>{running=false;window.clearInterval(timer);};
- },[active,sessionId,viewerId]);
+ },[active,sessionId,viewerId,productId]);
  useEffect(()=>{if(!active)return;const timer=window.setInterval(()=>setSecondsLeft(auction?.ends_at?Math.max(0,Math.ceil((new Date(auction.ends_at).getTime()-Date.now())/1000)):0),500);return()=>window.clearInterval(timer);},[active,auction?.ends_at]);
  useEffect(()=>{amountTouchedRef.current=false;setAmount("");setOrderNumber("");},[auction?.id]);
  useEffect(()=>{const locked=Boolean(auction&&(auction.status==="active"||auction.status==="claimed"||(auction.status==="ended"&&auction.winner_display_name)));onLockChange(locked);},[auction?.id,auction?.status,auction?.winner_display_name]);
@@ -456,7 +456,7 @@ export function LivePage(){
      </article>}
      <button type="button" className="caro-live-float-button" disabled={!joined||speakerPermission==="pending"} onClick={()=>{if(speakerPermission==="approved"){if(micActive)void disableSpeakerMic();else void enableSpeakerMic();}else void requestSpeaker();}} style={{pointerEvents:"auto",fontSize:10}}>{micActive?"Couper mon micro":speakerPermission==="approved"?"Activer mon micro":speakerPermission==="pending"?"Demande envoyée":"Demander la parole"}</button>
     </div>
-    <LiveAuctionViewer sessionId={viewerAccess?.sessionId||live.id} viewerId={viewerAccess?.viewerId||""} active={joined&&!!viewerAccess} onLockChange={setAuctionLocked}/>
+    <LiveAuctionViewer sessionId={viewerAccess?.sessionId||live.id} viewerId={viewerAccess?.viewerId||""} productId={pinnedProduct?.id||""} active={joined&&!!viewerAccess} onLockChange={setAuctionLocked}/>
     <div ref={chatListRef} aria-live="polite" className="caro-live-comments">
      {chatMessages.map(row=><div key={row.id} className="caro-live-comment"><b>{row.display_name}</b>{row.message}</div>)}
      {chatMessages.length===0&&!chatError&&<div className="caro-live-comment" style={{opacity:.8}}>Les commentaires apparaîtront ici…</div>}
