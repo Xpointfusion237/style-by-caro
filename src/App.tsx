@@ -758,7 +758,7 @@ function Shop() {
                 {(panel === "cart" ? cartProducts : favoriteProducts).map((product, index) => (
                   <div className="panel-product" key={`${product.id}-${index}`}>
                     <div className="mini-product-image" style={{ "--product-x": `-${product.spriteX / 15.36}cqw`, ...((product.images?.[0] || product.image_url) ? { backgroundImage: `url("${product.images?.[0] || product.image_url}")`, backgroundSize: "cover", backgroundPosition: "center" } : {}) } as CSSProperties} />
-                    <div><strong>{product.name}</strong><b>{money(product.price)}</b></div>
+                    <div><strong>{product.name}</strong>{(product.color||product.size)&&<small style={{display:"block",marginTop:3,color:"#718096",fontSize:11}}>{[product.color?`Couleur : ${product.color}`:"",product.size?`Taille : ${product.size}`:""].filter(Boolean).join(" · ")}</small>}<b>{money(product.price)}</b></div>
                     <button type="button" aria-label="Retirer" onClick={() => panel === "cart" ? setCart((current) => current.filter((_, i) => i !== index)) : setFavorites((current) => current.filter((id) => id !== product.id))}><X size={17} /></button>
                   </div>
                 ))}
