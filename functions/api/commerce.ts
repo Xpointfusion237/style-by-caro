@@ -93,7 +93,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action!=="create_order"&&action!=="track_order"){
    const actor=await currentAdminIdentity(request,env);
    if(!actor)return json({error:"Authentification administrateur requise."},401);
-   const requiredPermission:Record<string,string>={save_product:"products",stock:"stock",invoice:"pos",order_status:"orders",order_eta:"orders",expense:"finance",customer:"customers",refund_payment:"finance"};
+   const requiredPermission:Record<string,string>={save_product:"products",stock:"stock",invoice:"pos",order_status:"orders",order_eta:"orders",order_delivery_fee:"orders",expense:"finance",customer:"customers",refund_payment:"finance"};
    const required=requiredPermission[action];if(!required)return json({error:"Action non autorisée."},403);
    if(actor.role==="employee"&&actor.permissions?.[required]!==true)return json({error:"Cette opération n'est pas autorisée pour ton compte."},403);
   }
@@ -203,7 +203,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    const deliveryFee=orderCreator?Math.max(0,Math.round(num(b.delivery_fee))):0,total=subtotal+deliveryFee,orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
-   const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total};
+   const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total,delivery_fee_confirmed:Boolean(orderCreator)};
    const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line}));
    const order=await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
    try{
@@ -255,6 +255,23 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     auditLogged=true;
    }catch{}
    return json({success:true,audit_logged:auditLogged,audit_warning:auditLogged?undefined:"La date est enregistrée, mais sa trace d'audit n'a pas pu être sauvegardée."});
+  }
+
+  if(action==="order_delivery_fee"){
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
+   const orderId=text(b.order_id,80),deliveryFee=num(b.delivery_fee);
+   if(!orderId||!Number.isSafeInteger(deliveryFee)||deliveryFee<0||deliveryFee>10000000)return json({error:"Montant des frais de livraison invalide."},400);
+   const result=await supabaseRpc<any>(env,"update_order_delivery_fee_atomic",{
+    p_order_id:orderId,p_shop_id:actor.shop_id||null,p_delivery_fee:deliveryFee
+   });
+   if(!result?.success)return json({error:result?.error||"Impossible de confirmer les frais de livraison."},409);
+   let auditLogged=false;
+   try{
+    await supabaseInsert(env,"admin_audit_logs",{actor_email:actor.email,action:"order_delivery_fee_update",shop_id:actor.shop_id||null,details:{order_id:orderId,delivery_fee:deliveryFee,total:result.order?.total}});
+    auditLogged=true;
+   }catch{}
+   return json({success:true,order:result.order,audit_logged:auditLogged,audit_warning:auditLogged?undefined:"Les frais sont enregistrés, mais leur trace d'audit n'a pas pu être sauvegardée."});
   }
 
   if(action==="order_status"){
