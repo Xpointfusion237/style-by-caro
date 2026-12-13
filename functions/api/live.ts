@@ -217,8 +217,10 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     if(ended?.success)auction=ended.auction;
     else{auctions=await supabaseSelect<any>(env,"live_auctions","select=*&session_id=eq."+sessionId+"&order=created_at.desc&limit=1");auction=auctions[0]||null;}
    }
-   const bids=auction?await supabaseSelect<any>(env,"live_bids","select=id,participant_id,display_name,amount,created_at&auction_id=eq."+auction.id+"&order=created_at.desc&limit=20"):[];
-   return json({auction,bids:bids.reverse()});
+   const bids=auction?await supabaseSelect<any>(env,"live_bids","select=id,display_name,amount,created_at&auction_id=eq."+auction.id+"&order=created_at.desc&limit=20"):[];
+   const safeAuction=auction?{id:auction.id,session_id:auction.session_id,product_id:auction.product_id,status:auction.status,starting_price:auction.starting_price,current_price:auction.current_price,minimum_increment:auction.minimum_increment,duration_seconds:auction.duration_seconds,ends_at:auction.ends_at,winner_display_name:auction.winner_display_name,created_at:auction.created_at}:null;
+   const viewerId=clean(body.viewer_id,80);
+   return json({auction:safeAuction,bids:bids.reverse(),is_winner:Boolean(auction&&viewerId&&viewerId===auction.winner_participant_id)});
   }
   if(action==="auction_start"){
    if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
@@ -262,7 +264,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const displayName=clean(body.display_name,80)||(account?.customer?.name?String(account.customer.name).split(/\s+/)[0]:"Visiteur");
    const result=await supabaseRpc<any>(env,"place_live_bid_atomic",{p_auction_id:auction.id,p_session_id:sessionId,p_participant_id:viewerId,p_display_name:displayName,p_amount:amount});
    if(!result?.success)return json({error:result?.error||"Mise refusée."},409);
-   return json(result);
+   return json({success:true,auction:{id:result.auction?.id,current_price:result.auction?.current_price,ends_at:result.auction?.ends_at,status:result.auction?.status},bid:{id:result.bid?.id,display_name:result.bid?.display_name,amount:result.bid?.amount,created_at:result.bid?.created_at}});
   }
   if(action==="auction_claim"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
