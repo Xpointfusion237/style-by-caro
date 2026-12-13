@@ -135,6 +135,8 @@ function Shop() {
 
   useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);setCustomerNotifications(data.notifications||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
   useEffect(()=>{if(customerAccount){setOrderForm(current=>({...current,name:customerAccount.name||current.name,phone:customerAccount.phone||current.phone,email:customerAccount.email||current.email}));setCustomerProfileForm({name:customerAccount.name||"",phone:customerAccount.phone||"",email:customerAccount.email||""});}},[customerAccount]);
+  useEffect(()=>{if(!customerAccount)return;let active=true;(async()=>{try{const response=await fetch("/api/favorites",{cache:"no-store"});if(!response.ok)return;const result=await response.json();if(!active||!Array.isArray(result.favorites))return;const merged=[...new Set([...favorites,...result.favorites])];setFavorites(merged);for(const productId of favorites){if(!result.favorites.includes(productId))void fetch("/api/favorites",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_id:productId,favorite:true})}).catch(()=>{});}}catch{}})();return()=>{active=false}},[customerAccount?.id]);
+
   useEffect(()=>{if(!customerAccount)return;let active=true;const refresh=()=>fetch("/api/customer",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(active&&data.authenticated)setCustomerNotifications(data.notifications||[]);}).catch(()=>{});const timer=window.setInterval(refresh,30000);return()=>{active=false;window.clearInterval(timer);};},[customerAccount?.id]);
 
   useEffect(() => {
@@ -388,6 +390,7 @@ function Shop() {
   const toggleFavorite = (id: string) => {
     const exists = favorites.includes(id);
     setFavorites((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
+    if(customerAccount)void fetch("/api/favorites",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_id:id,favorite:!exists})}).then(async response=>{if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||"Synchronisation indisponible");}}).catch(()=>notify("Favori enregistré sur cet appareil, synchronisation à réessayer."));
     notify(exists ? "Article retiré des favoris" : "Article ajouté aux favoris");
   };
 
