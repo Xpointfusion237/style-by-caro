@@ -35,7 +35,10 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const identity=await currentCustomer(request,env);
   if(!identity)return json({authenticated:false});
   const customer=identity.customer;
-  const orders=await supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=100");
+  const [orders,notifications]=await Promise.all([
+   supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=100"),
+   supabaseSelect<any>(env,"customer_notifications","select=id,order_id,notification_type,title,message,created_at,read_at&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=50")
+  ]);
   const detailed=await Promise.all(orders.map(async(order:any)=>{
    const [items,timeline]=await Promise.all([
     supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order=id.asc"),
@@ -43,7 +46,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    ]);
    return {...order,items,timeline};
   }));
-  return json({authenticated:true,customer,orders:detailed});
+  return json({authenticated:true,customer,orders:detailed,notifications});
  }catch{return json({error:"Impossible de charger le compte client."},500)}
 };
 
@@ -55,6 +58,18 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  try{body=await request.json() as Record<string,unknown>}catch{return json({error:"Données invalides."},400)}
  const action=clean(body.action,30);
  try{
+  if(action==="notification_read"||action==="notifications_read_all"){
+   const identity=await currentCustomer(request,env);
+   if(!identity)return json({error:"Connexion client requise."},401);
+   if(action==="notifications_read_all"){
+    await supabaseUpdate(env,"customer_notifications","customer_id="+eq(identity.customer.id)+"&read_at=is.null",{read_at:new Date().toISOString()});
+   }else{
+    const notificationId=clean(body.notification_id,50);
+    if(!/^[0-9a-f-]{36}$/i.test(notificationId))return json({error:"Notification invalide."},400);
+    await supabaseUpdate(env,"customer_notifications","id="+eq(notificationId)+"&customer_id="+eq(identity.customer.id)+"&read_at=is.null",{read_at:new Date().toISOString()});
+   }
+   return json({success:true});
+  }
   if(action==="register"){
    if(!await rateLimit(env,request,5))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
    const identifier=clean(body.identifier||body.email||body.phone,160),password=typeof body.password==="string"?body.password:"";
