@@ -33,7 +33,7 @@ function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string
    if(!running||busy)return;busy=true;
    try{
     const data=await api({action:"chat_poll",id:sessionId,after:cursor.current});
-    const rows=(data.messages||[]) as Array<{id:number;display_name:string;message:string;created_at:string}>;
+    const rows=(data.messages||[]) as Array<{id:number;participant_id:string;display_name:string;message:string;created_at:string}>;
     if(running){setMessages(rows.slice(-100));setChatError("");}
    }catch(e){if(running)setChatError(e instanceof Error?e.message:"Commentaires indisponibles");}
    finally{busy=false;}
