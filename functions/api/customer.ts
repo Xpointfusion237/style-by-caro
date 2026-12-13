@@ -88,6 +88,26 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(tokenHash)await supabaseDelete(env,"customer_sessions","token_hash="+eq(tokenHash));
    return json({success:true},200,{"Set-Cookie":customerSessionCookie("",0)});
   }
+  if(action==="password_update"){
+   const identity=await currentCustomer(request,env);
+   if(!identity)return json({error:"Connexion client requise."},401);
+   if(!await rateLimit(env,request,5))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
+   const currentPassword=typeof body.current_password==="string"?body.current_password:"";
+   const newPassword=typeof body.new_password==="string"?body.new_password:"";
+   if(!currentPassword||newPassword.length<8||newPassword.length>128)return json({error:"Mot de passe actuel requis et nouveau mot de passe de 8 caractères minimum."},400);
+   const accounts=await supabaseSelect<any>(env,"customer_accounts","select=id,password_hash,password_salt&id="+eq(identity.accountId)+"&is_active=eq.true&limit=1");
+   const account=accounts[0];
+   if(!account)return json({error:"Compte client introuvable."},404);
+   const oldSalt=Uint8Array.from(atob(account.password_salt),value=>value.charCodeAt(0));
+   const oldHash=await derivePassword(currentPassword,oldSalt);
+   if(!constantTimeEqual(oldHash,account.password_hash))return json({error:"Mot de passe actuel incorrect."},401);
+   const salt=makeSalt(),saltBytes=Uint8Array.from(atob(salt),value=>value.charCodeAt(0));
+   const passwordHash=await derivePassword(newPassword,saltBytes);
+   await supabaseUpdate(env,"customer_accounts","id="+eq(identity.accountId),{password_hash:passwordHash,password_salt:salt,updated_at:new Date().toISOString()});
+   await supabaseDelete(env,"customer_sessions","account_id="+eq(identity.accountId));
+   const token=await createSession(env,identity.accountId);
+   return json({success:true},200,{"Set-Cookie":customerSessionCookie(token)});
+  }
   if(action==="profile_update"){
    const identity=await currentCustomer(request,env);
    if(!identity)return json({error:"Connexion client requise."},401);
