@@ -33,6 +33,8 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
  const [pinBusy,setPinBusy]=useState(false);
  const [viewerCount,setViewerCount]=useState(0);
+ const [speakerRequests,setSpeakerRequests]=useState<Array<{id:string;participant_id:string;display_name:string;status:string;created_at:string}>>([]);
+ const [speakerBusy,setSpeakerBusy]=useState("");
  const previewRef=useRef<HTMLVideoElement>(null);
  const mediaRef=useRef<MediaStream|null>(null);
  const hostPeers=useRef<Map<string,RTCPeerConnection>>(new Map());
@@ -82,6 +84,19 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   return()=>{running=false;window.clearInterval(timer);};
  },[cameraOn,selected,sendHostSignal]);
 
+ useEffect(()=>{
+  if(!selected||selected.status!=="live")return;
+  let active=true,busy=false;
+  const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"speaker_poll",id:selected.id});if(active)setSpeakerRequests(data.requests||[]);}catch(e){if(active)setError(e instanceof Error?e.message:"Chargement des demandes de parole impossible");}finally{busy=false;}};
+  void poll();const timer=window.setInterval(()=>void poll(),1800);
+  return()=>{active=false;window.clearInterval(timer);};
+ },[selected?.id,selected?.status]);
+ const decideSpeaker=async(requestId:string,decision:"approved"|"rejected"|"ended")=>{
+  if(!selected)return;setSpeakerBusy(requestId);setError("");
+  try{await api({action:"speaker_decide",id:selected.id,request_id:requestId,decision});setSpeakerRequests(rows=>rows.map(row=>row.id===requestId?{...row,status:decision}:row));}
+  catch(e){setError(e instanceof Error?e.message:"Mise à jour de la demande impossible");}
+  finally{setSpeakerBusy("");}
+ };
  const create=async(event:React.FormEvent)=>{
   event.preventDefault();setBusy(true);setError("");setMessage("");
   try{const data=await api({action:"create",title});setSelected(data.session);setMessage("Session créée. Active la caméra pour commencer le direct.");await load();}
@@ -132,7 +147,9 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
       {pinnedProduct.image_url&&<img src={pinnedProduct.image_url} alt="" style={{width:58,height:68,objectFit:"cover",borderRadius:8,background:"#eee"}}/>}
       <div><b style={{fontSize:13}}>{pinnedProduct.name}</b><div style={{fontSize:13,color:"#a8792e",fontWeight:800,marginTop:4}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.price)}</div><small style={{color:"#718096"}}>Stock : {pinnedProduct.stock}</small></div>
      </div>}
-    </div><div style={{padding:12,background:"#fff4f2",color:"#b42318",borderRadius:9,fontSize:13,marginBottom:12,fontWeight:700}}>● DIFFUSION EN COURS · {viewerCount} spectateur{viewerCount>1?"s":""}</div><video ref={previewRef} autoPlay muted playsInline style={{width:"min(100%,720px)",aspectRatio:"16/9",background:"#111827",borderRadius:12,objectFit:"cover"}}/><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" style={secondary} onClick={()=>setAudioEnabled(value=>{const track=mediaRef.current?.getAudioTracks()[0];if(track)track.enabled=!value;return !value;})}>{audioEnabled?"Couper le son":"Activer le son"}</button><button type="button" style={secondary} onClick={()=>setVideoEnabled(value=>{mediaRef.current?.getVideoTracks().forEach(track=>track.enabled=!value);return !value;})}>{videoEnabled?"Couper la caméra":"Réactiver la caméra"}</button><button type="button" style={{...primary,background:"#a52a21"}} disabled={busy} onClick={()=>void stopLocal()}><CircleStop size={17}/> Terminer le direct</button></div></div>}
+    </div><div style={{padding:12,background:"#fff4f2",color:"#b42318",borderRadius:9,fontSize:13,marginBottom:12,fontWeight:700}}>● DIFFUSION EN COURS · {viewerCount} spectateur{viewerCount>1?"s":""}</div>
+    <section style={{border:"1px solid #e7eaf0",borderRadius:11,padding:13,marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><b style={{fontSize:13,color:"#14294b"}}>Demandes de prise de parole</b><small style={{color:"#7b8797"}}>{speakerRequests.filter(row=>row.status==="pending").length} en attente</small></div>{speakerRequests.length?speakerRequests.map(row=><div key={row.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"10px 0",borderBottom:"1px solid #eef1f4"}}><div><b style={{fontSize:12}}>{row.display_name}</b><small style={{display:"block",fontSize:10,color:"#7b8797"}}>{row.status==="pending"?"Demande en attente":row.status==="approved"?"Demande acceptée":"Demande refusée"}</small></div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{row.status==="pending"&&<><button type="button" style={secondary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"rejected")}>Refuser</button><button type="button" style={primary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"approved")}>{speakerBusy===row.id?"…":"Accepter"}</button></>}{row.status==="approved"&&<button type="button" style={secondary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"ended")}>Clore</button>}</div></div>):<p style={{fontSize:12,color:"#8792a1",margin:"12px 0 2px"}}>Aucune demande pour le moment.</p>}<p style={{fontSize:10,color:"#8a6b35",margin:"10px 0 0",lineHeight:1.5}}>L’acceptation enregistre la décision du modérateur. L’ouverture réelle du microphone invité et le mixage audio seront raccordés à la prochaine étape.</p></section>
+    <video ref={previewRef} autoPlay muted playsInline style={{width:"min(100%,720px)",aspectRatio:"16/9",background:"#111827",borderRadius:12,objectFit:"cover"}}/><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" style={secondary} onClick={()=>setAudioEnabled(value=>{const track=mediaRef.current?.getAudioTracks()[0];if(track)track.enabled=!value;return !value;})}>{audioEnabled?"Couper le son":"Activer le son"}</button><button type="button" style={secondary} onClick={()=>setVideoEnabled(value=>{mediaRef.current?.getVideoTracks().forEach(track=>track.enabled=!value);return !value;})}>{videoEnabled?"Couper la caméra":"Réactiver la caméra"}</button><button type="button" style={{...primary,background:"#a52a21"}} disabled={busy} onClick={()=>void stopLocal()}><CircleStop size={17}/> Terminer le direct</button></div></div>}
   </div>}
  </div>;
 }
@@ -144,6 +161,12 @@ export function LivePage(){
  const [joined,setJoined]=useState(false);
  const [reconnecting,setReconnecting]=useState(false);
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
+ const [viewerAccess,setViewerAccess]=useState<{sessionId:string;viewerId:string}|null>(null);
+ const [chatMessages,setChatMessages]=useState<Array<{id:number;display_name:string;message:string;created_at:string}>>([]);
+ const [chatText,setChatText]=useState("");
+ const [chatBusy,setChatBusy]=useState(false);
+ const [speakerStatus,setSpeakerStatus]=useState("");
+ const chatCursor=useRef(0);
  const videoRef=useRef<HTMLVideoElement>(null);
  useEffect(()=>{
   let active=true,peer:RTCPeerConnection|null=null,viewerId="",sessionId="";
@@ -157,7 +180,7 @@ export function LivePage(){
     if(!active)return;const session=data.live as Session|null;setLive(session);setPinnedProduct(data.pinned_product||null);
     if(!session){setLoading(false);return}
     sessionId=session.id;
-    const joinedData=await post({action:"join",id:session.id});viewerId=joinedData.viewer_id;
+    const joinedData=await post({action:"join",id:session.id});viewerId=joinedData.viewer_id;setViewerAccess({sessionId:session.id,viewerId});
     peer=new RTCPeerConnection(ICE);
     const stream=new MediaStream();if(videoRef.current)videoRef.current.srcObject=stream;
     peer.ontrack=event=>{const tracks=event.streams[0]?.getTracks()||[event.track];tracks.forEach(track=>{if(!stream.getTracks().some(existing=>existing.id===track.id))stream.addTrack(track);});if(videoRef.current)void videoRef.current.play().catch(()=>{});};
@@ -186,11 +209,15 @@ export function LivePage(){
   const refreshPin=window.setInterval(async()=>{try{const response=await fetch("/api/live",{cache:"no-store"});const data=await response.json();if(active){setPinnedProduct(data.pinned_product||null);if(data.live)setLive(data.live);}}catch{}},4000);
   return()=>{active=false;window.clearInterval(refreshPin);window.clearInterval(pollTimer);peer?.close();if(viewerId)void post({action:"leave",id:sessionId,viewer_id:viewerId}).catch(()=>{});};
  },[]);
+ const sendChat=async(event:React.FormEvent)=>{event.preventDefault();if(!viewerAccess||!chatText.trim()||chatBusy)return;setChatBusy(true);setError("");try{await api({action:"chat_send",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId,display_name:"Visiteur",message:chatText.trim()});setChatText("");}catch(e){setError(e instanceof Error?e.message:"Envoi du commentaire impossible");}finally{setChatBusy(false);}};
+ const requestSpeaker=async()=>{if(!viewerAccess)return;setError("");try{const data=await api({action:"speaker_request",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId,display_name:"Visiteur"});setSpeakerStatus(data.status==="approved"?"Demande acceptée par la modération.": "Demande envoyée au modérateur.");}catch(e){setError(e instanceof Error?e.message:"Demande de parole impossible");}};
+ useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"chat_poll",id:viewerAccess.sessionId,after:chatCursor.current});const rows=data.messages||[];if(rows.length){chatCursor.current=Math.max(chatCursor.current,...rows.map((row:any)=>Number(row.id)||0));setChatMessages(current=>[...current,...rows].slice(-100));}}catch{}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
  return <main style={{minHeight:"100vh",background:"#f5f3ef",padding:"clamp(18px,4vw,48px)",fontFamily:"Inter,Arial,sans-serif",color:"#172033"}}><div style={{maxWidth:1080,margin:"0 auto"}}><a href="/" style={{color:"#14294b",fontWeight:700,textDecoration:"none"}}>← Retour à la boutique</a><header style={{margin:"22px 0"}}><div style={{fontSize:11,letterSpacing:".2em",fontWeight:800,color:"#b48635"}}>STYLE BY CARO</div><h1 style={{fontFamily:"Georgia,serif",fontSize:"clamp(30px,5vw,48px)",margin:"8px 0",color:"#14294b"}}>Le LIVE de la boutique</h1><p style={{color:"#647187",fontSize:14}}>Présentations, nouveautés et événements en direct.</p></header><section style={{...panel,padding:12}}>{loading?<p style={{padding:24,textAlign:"center"}}>Recherche d'une diffusion en cours…</p>:live?<><div style={{display:"flex",justifyContent:"space-between",gap:10,padding:"8px 8px 14px",alignItems:"center"}}><h2 style={{fontSize:18,margin:0}}>{live.title}</h2><b style={{fontSize:11,color:"#c0392b"}}>● EN DIRECT</b></div><video ref={videoRef} autoPlay playsInline controls style={{width:"100%",aspectRatio:"16/9",background:"#111827",borderRadius:10}}/>
    {pinnedProduct&&<article style={{display:"grid",gridTemplateColumns:"96px minmax(0,1fr) auto",gap:12,alignItems:"center",margin:"14px 8px",padding:12,border:"1px solid #e7dfd0",borderRadius:12,background:"#fffdf8"}}>
     {pinnedProduct.image_url&&<img src={pinnedProduct.image_url} alt={pinnedProduct.name} style={{width:96,height:112,objectFit:"cover",borderRadius:8,background:"#eee"}}/>}
     <div><small style={{fontSize:10,fontWeight:800,letterSpacing:".12em",color:"#a8792e"}}>ARTICLE ÉPINGLÉ</small><h3 style={{fontSize:16,margin:"5px 0"}}>{pinnedProduct.name}</h3><b style={{fontSize:16,color:"#a8792e"}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.price)}</b><div style={{fontSize:11,color:"#778294",marginTop:5}}>{pinnedProduct.stock>0?"Disponible · "+pinnedProduct.stock+" en stock":"Stock épuisé"}</div></div>
     <a href="/" style={{...primary,textDecoration:"none",fontSize:12,padding:"9px 12px"}}>Voir la boutique</a>
    </article>}
+   <section style={{display:"grid",gridTemplateColumns:"minmax(0,1.4fr) minmax(260px,.8fr)",gap:14,margin:"14px 8px"}}><div style={{border:"1px solid #e7eaf0",borderRadius:11,padding:13,background:"#fff"}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:9}}><b style={{fontSize:13,color:"#14294b"}}>Discussion en direct</b><small style={{fontSize:10,color:"#7b8797"}}>Commentaires publics</small></div><div aria-live="polite" style={{height:230,overflowY:"auto",display:"flex",flexDirection:"column",gap:8,padding:"4px 2px"}}>{chatMessages.length?chatMessages.map(row=><div key={row.id} style={{fontSize:12,lineHeight:1.45}}><b style={{color:"#9a7538"}}>{row.display_name}</b><span style={{color:"#344054"}}> {row.message}</span></div>):<p style={{fontSize:12,color:"#8792a1"}}>Les commentaires apparaîtront ici.</p>}</div><form onSubmit={sendChat} style={{display:"flex",gap:7,marginTop:10}}><input value={chatText} onChange={event=>setChatText(event.target.value)} maxLength={500} placeholder="Écrire un commentaire…" style={{...input,minWidth:0,flex:1}}/><button type="submit" disabled={chatBusy||!chatText.trim()} style={{...primary,minHeight:40,padding:"8px 12px"}}>{chatBusy?"…":"Envoyer"}</button></form></div><div style={{border:"1px solid #e7eaf0",borderRadius:11,padding:13,background:"#fff",alignSelf:"start"}}><b style={{fontSize:13,color:"#14294b"}}>Participer à l’échange</b><p style={{fontSize:12,color:"#68758a",lineHeight:1.5}}>Demande la parole pour intervenir pendant la présentation.</p><button type="button" style={secondary} disabled={!joined} onClick={()=>void requestSpeaker()}>Demander le microphone</button>{speakerStatus&&<p role="status" style={{fontSize:11,color:"#236b43",marginBottom:0}}>{speakerStatus}</p>}</div></section>
    <p style={{fontSize:12,color:"#7b8797",padding:"0 8px"}}>{reconnecting?"Reconnexion au direct…":joined?"Connecté au direct. Si la lecture ne démarre pas, appuyez sur Lecture.":"Connexion au direct…"}</p></>:<div style={{textAlign:"center",padding:"50px 18px"}}><VideoOff size={42} color="#9aa4b2"/><h2 style={{fontSize:20,margin:"14px 0 6px"}}>Aucun direct en cours</h2><p style={{fontSize:13,color:"#788396"}}>Revenez pendant les prochaines présentations Style By Caro.</p><button type="button" onClick={()=>window.location.reload()} style={{...primary,marginTop:12}}>Actualiser</button></div>}{error&&<p role="alert" style={{...errorStyle,margin:12}}>{error}</p>}</section><p style={{fontSize:11,color:"#7b8797",marginTop:14}}>Version de test : maximum 4 spectateurs simultanés. La qualité dépend de la connexion Internet de la personne qui diffuse.</p></div></main>;
 }
