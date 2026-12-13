@@ -115,7 +115,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(["viewer_signal","viewer_poll","leave"].includes(action)){
    const viewerId=clean(body.viewer_id,80);
    if(!validId(sessionId)||!validId(viewerId))return json({error:"Participant invalide."},400);
-   const participant=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+viewerId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
+   const participant=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+viewerId+"&session_id=eq."+sessionId+"&role=in.(viewer,moderator)&limit=1");
    if(!participant.length)return json({error:"Connexion spectateur expirée."},404);
    if(action==="leave"){
     await supabaseDelete(env,"live_participants","id=eq."+viewerId);
@@ -138,7 +138,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const hostId="host-"+sessionId;
    if(action==="host_signal"){
     const to=clean(body.to,80),payload=body.payload as Record<string,unknown>|undefined,serialized=JSON.stringify(payload||{});
-    const participants=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+to+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
+    const participants=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+to+"&session_id=eq."+sessionId+"&role=in.(viewer,moderator)&limit=1");
     if(!participants.length||serialized.length>12000||!payload||!["answer","candidate"].includes(clean(payload.type,20)))return json({error:"Signal WebRTC invalide."},400);
     await supabaseInsert(env,"live_signals",{session_id:sessionId,from_id:hostId,to_id:to,payload});
     return json({success:true});
