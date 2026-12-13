@@ -157,10 +157,27 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
    const participants=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+participantId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
    if(!sessions.length||!participants.length)return json({error:"Tu n’es plus connecté à ce direct."},403);
+   const blocked=await supabaseSelect<any>(env,"live_chat_blocks","select=id&session_id=eq."+sessionId+"&participant_id=eq."+participantId+"&limit=1");
+   if(blocked.length)return json({error:"Tu ne peux plus commenter sur ce direct."},403);
    const recent=await supabaseSelect<any>(env,"live_chat_messages","select=id&session_id=eq."+sessionId+"&participant_id=eq."+participantId+"&created_at=gte."+encodeURIComponent(new Date(Date.now()-10000).toISOString()));
    if(recent.length>=4)return json({error:"Patiente quelques secondes avant de commenter à nouveau."},429);
    const rows=await supabaseInsert(env,"live_chat_messages",{session_id:sessionId,participant_id:participantId,display_name:displayName,message});
    return json({success:true});
+  }
+  if(action==="chat_block"){
+   if(!canManage)return json({error:"Permission de modération LIVE requise."},actor?403:401);
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   if(!sessions[0])return json({error:"Session introuvable ou terminée."},404);
+   if(actor?.role!=="developer"&&sessions[0].shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   const participantId=clean(body.participant_id,80);
+   if(!validId(participantId))return json({error:"Participant invalide."},400);
+   const participants=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+participantId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
+   if(!participants.length)return json({error:"Spectateur introuvable."},404);
+   const existing=await supabaseSelect<any>(env,"live_chat_blocks","select=id&session_id=eq."+sessionId+"&participant_id=eq."+participantId+"&limit=1");
+   if(!existing.length)await supabaseInsert(env,"live_chat_blocks",{session_id:sessionId,participant_id:participantId});
+   await supabaseDelete(env,"live_chat_messages","session_id=eq."+sessionId+"&participant_id=eq."+participantId);
+   return json({success:true,blocked_participant_id:participantId});
   }
   if(action==="chat_delete"){
    if(!canManage)return json({error:"Permission de modération LIVE requise."},actor?403:401);
@@ -177,7 +194,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!validId(sessionId))return json({error:"Session invalide."},400);
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
    if(!sessions.length)return json({messages:[]});
-   const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,display_name,message,created_at&session_id=eq."+sessionId+"&order=id.desc&limit=60");
+   const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,participant_id,display_name,message,created_at&session_id=eq."+sessionId+"&order=id.desc&limit=60");
    return json({messages:messages.reverse()});
   }
   if(action==="speaker_request"){
