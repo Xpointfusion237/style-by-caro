@@ -119,6 +119,10 @@ function Shop() {
   const [promoModalOpen, setPromoModalOpen] = useState(false);
   const [promoSlideIndex, setPromoSlideIndex] = useState(0);
   const [promoDay, setPromoDay] = useState(() => new Date().toLocaleDateString("fr-CA"));
+  const [stylistOpen, setStylistOpen] = useState(false);
+  const [stylistOccasion, setStylistOccasion] = useState("Quotidien");
+  const [stylistStyle, setStylistStyle] = useState("Élégant");
+  const [stylistBudget, setStylistBudget] = useState("50000");
   const toastTimer = useRef<number | null>(null);
 
   useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);setCustomerNotifications(data.notifications||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
@@ -516,6 +520,34 @@ function Shop() {
             </button>
           </aside>
         </section>
+
+        <section aria-label="Conseil style personnalisé" style={{margin:"22px auto",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#f7f4ee",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap",border:"1px solid #e8dfcf"}}>
+          <div style={{minWidth:220,flex:"1 1 300px"}}>
+            <small style={{letterSpacing:1.5,color:"#9a753b",fontWeight:800}}>LE CONSEIL STYLE BY CARO</small>
+            <h2 style={{margin:"7px 0",fontSize:"clamp(20px,3vw,27px)",color:"#14294b"}}>Votre style, votre occasion, votre sélection.</h2>
+            <p style={{margin:0,color:"#667085",fontSize:14,lineHeight:1.6}}>Répondez à trois petites questions pour découvrir des articles disponibles dans la boutique.</p>
+          </div>
+          <button type="button" onClick={()=>setStylistOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:9}}>Trouver ma tenue <ArrowRight size={17}/></button>
+        </section>
+        {stylistOpen && <div role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setStylistOpen(false);}} style={{position:"fixed",inset:0,zIndex:1500,background:"rgba(12,20,34,.68)",display:"flex",alignItems:"center",justifyContent:"center",padding:14,overflowY:"auto"}}>
+          <section role="dialog" aria-modal="true" aria-label="Mon conseil style" style={{width:"min(680px,100%)",maxHeight:"92vh",overflowY:"auto",background:"#fff",borderRadius:16,padding:22,color:"#172033"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{color:"#9a753b",fontWeight:800,letterSpacing:1}}>STYLISTE PERSONNEL</small><h2 style={{margin:"5px 0",color:"#14294b"}}>Quelle tenue recherchez-vous ?</h2></div><button type="button" onClick={()=>setStylistOpen(false)} aria-label="Fermer" style={{border:0,background:"#f1f3f6",borderRadius:"50%",width:38,height:38,fontSize:22,cursor:"pointer"}}>×</button></div>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12,marginTop:18}}>
+              <label style={{fontSize:13,fontWeight:700,color:"#536176"}}>Occasion<select value={stylistOccasion} onChange={e=>setStylistOccasion(e.target.value)} style={{display:"block",width:"100%",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8,background:"#fff"}}>{["Quotidien","Travail","Cérémonie","Sortie","Soirée"].map(x=><option key={x}>{x}</option>)}</select></label>
+              <label style={{fontSize:13,fontWeight:700,color:"#536176"}}>Style souhaité<select value={stylistStyle} onChange={e=>setStylistStyle(e.target.value)} style={{display:"block",width:"100%",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8,background:"#fff"}}>{["Élégant","Décontracté","Chic","Moderne","Classique"].map(x=><option key={x}>{x}</option>)}</select></label>
+              <label style={{fontSize:13,fontWeight:700,color:"#536176"}}>Budget maximum (F CFA)<input type="number" min="0" step="1000" value={stylistBudget} onChange={e=>setStylistBudget(e.target.value)} style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8}}/></label>
+            </div>
+            <p style={{fontSize:12,color:"#788396",margin:"14px 0"}}>Sélection basée sur les articles réellement enregistrés et disponibles. Le conseil ne remplace pas un essayage.</p>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(135px,1fr))",gap:12}}>
+              {displayProducts.filter(p=>Number(p.stock)>0&&p.real&&p.price<=Math.max(0,Number(stylistBudget)||0)).slice(0,8).map(p=><button type="button" key={p.id} onClick={()=>{setStylistOpen(false);openProductDetails(p);}} style={{textAlign:"left",padding:8,border:"1px solid #e5e8ee",borderRadius:10,background:"#fff",cursor:"pointer",color:"#14294b"}}>
+                {(p.images?.[0]||p.image_url)?<img src={p.images?.[0]||p.image_url} alt={p.name} style={{width:"100%",height:145,objectFit:"contain",background:"#f7f7f7",borderRadius:7}}/>:<div style={{height:145,display:"grid",placeItems:"center",background:"#f5f6f8",borderRadius:7}}><ShoppingBag/></div>}
+                <b style={{display:"block",fontSize:12,marginTop:7}}>{p.name}</b><strong style={{display:"block",fontSize:13,marginTop:4}}>{money(p.price)}</strong><small style={{display:"block",color:"#28764a",marginTop:3}}>Disponible</small>
+              </button>)}
+            </div>
+            {displayProducts.filter(p=>Number(p.stock)>0&&p.real&&p.price<=Math.max(0,Number(stylistBudget)||0)).length===0&&<p style={{padding:18,background:"#f7f8fa",borderRadius:9,color:"#667085",fontSize:13}}>Aucun article disponible dans ce budget pour le moment. Augmentez le budget ou consultez toutes les collections.</p>}
+            <p style={{fontSize:11,color:"#8a93a2",marginBottom:0}}>Votre choix : {stylistOccasion} · {stylistStyle}. Les suggestions affichées respectent le budget et le stock actuel.</p>
+          </section>
+        </div>}
 
         <div className="content-area">
           <section className="categories" id="collections" aria-label="Nos catégories">
