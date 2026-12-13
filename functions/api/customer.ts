@@ -37,8 +37,11 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const customer=identity.customer;
   const orders=await supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=100");
   const detailed=await Promise.all(orders.map(async(order:any)=>{
-   const items=await supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order=id.asc");
-   return {...order,items};
+   const [items,timeline]=await Promise.all([
+    supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order=id.asc"),
+    supabaseSelect<any>(env,"order_status_history","select=event_type,status,payment_status,changed_at&order_id="+eq(order.id)+"&order=changed_at.asc,id.asc")
+   ]);
+   return {...order,items,timeline};
   }));
   return json({authenticated:true,customer,orders:detailed});
  }catch{return json({error:"Impossible de charger le compte client."},500)}
