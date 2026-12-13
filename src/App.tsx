@@ -564,14 +564,6 @@ function Shop() {
           </aside>
         </section>
 
-        <section aria-label="Conseil style personnalisé" style={{margin:"22px auto",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#f7f4ee",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap",border:"1px solid #e8dfcf"}}>
-          <div style={{minWidth:220,flex:"1 1 300px"}}>
-            <small style={{letterSpacing:1.5,color:"#9a753b",fontWeight:800}}>LE CONSEIL STYLE BY CARO</small>
-            <h2 style={{margin:"7px 0",fontSize:"clamp(20px,3vw,27px)",color:"#14294b"}}>Votre style, votre occasion, votre sélection.</h2>
-            <p style={{margin:0,color:"#667085",fontSize:14,lineHeight:1.6}}>Répondez à trois petites questions pour découvrir des articles disponibles dans la boutique.</p>
-          </div>
-          <button type="button" onClick={()=>setStylistOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:9}}>Trouver ma tenue <ArrowRight size={17}/></button>
-        </section>
         {stylistOpen && <div role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setStylistOpen(false);}} style={{position:"fixed",inset:0,zIndex:1500,background:"rgba(12,20,34,.68)",display:"flex",alignItems:"center",justifyContent:"center",padding:14,overflowY:"auto"}}>
           <section role="dialog" aria-modal="true" aria-label="Mon conseil style" style={{width:"min(680px,100%)",maxHeight:"92vh",overflowY:"auto",background:"#fff",borderRadius:16,padding:22,color:"#172033"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{color:"#9a753b",fontWeight:800,letterSpacing:1}}>STYLISTE PERSONNEL</small><h2 style={{margin:"5px 0",color:"#14294b"}}>Quelle tenue recherchez-vous ?</h2></div><button type="button" onClick={()=>setStylistOpen(false)} aria-label="Fermer" style={{border:0,background:"#f1f3f6",borderRadius:"50%",width:38,height:38,fontSize:22,cursor:"pointer"}}>×</button></div>
@@ -592,10 +584,6 @@ function Shop() {
           </section>
         </div>}
 
-        <section aria-label="Composer une tenue" style={{margin:"18px auto 24px",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#fff",border:"1px solid #e7e2d8",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap"}}>
-          <div style={{minWidth:220,flex:"1 1 300px"}}><small style={{letterSpacing:1.5,color:"#9a753b",fontWeight:800}}>L'ATELIER DE STYLE</small><h2 style={{margin:"7px 0",fontSize:"clamp(20px,3vw,26px)",color:"#14294b"}}>Composez votre tenue complète</h2><p style={{margin:0,color:"#667085",fontSize:14,lineHeight:1.6}}>Associez des pièces de la boutique, visualisez le budget et ajoutez votre sélection au panier.</p></div>
-          <button type="button" onClick={()=>setOutfitOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer"}}>Composer ma tenue <ArrowRight size={16}/></button>
-        </section>
         {outfitOpen && <div role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setOutfitOpen(false);}} style={{position:"fixed",inset:0,zIndex:1500,background:"rgba(12,20,34,.7)",display:"flex",alignItems:"center",justifyContent:"center",padding:14,overflowY:"auto"}}>
           <section role="dialog" aria-modal="true" aria-label="Composer ma tenue" style={{width:"min(760px,100%)",maxHeight:"92vh",overflowY:"auto",background:"#fff",borderRadius:16,padding:22,color:"#172033"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{color:"#9a753b",fontWeight:800,letterSpacing:1}}>L'ATELIER DE STYLE</small><h2 style={{margin:"5px 0",color:"#14294b"}}>Composez votre look</h2></div><button type="button" onClick={()=>setOutfitOpen(false)} aria-label="Fermer" style={{border:0,background:"#f1f3f6",borderRadius:"50%",width:38,height:38,fontSize:22,cursor:"pointer"}}>×</button></div>
@@ -670,6 +658,20 @@ function Shop() {
               {visibleProducts.length === 0 && <div className="empty-state" role="status">{shopProducts.length === 0 && catalogError ? <><p>{catalogError}</p><button type="button" onClick={() => setCatalogRetry(value => value + 1)}>Réessayer</button></> : shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
 
             </section>
+            <div className="style-tools-after-products" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,360px),1fr))",gap:16,margin:"28px 0 18px"}}>
+<section aria-label="Conseil style personnalisé" style={{margin:"22px auto",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#f7f4ee",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap",border:"1px solid #e8dfcf"}}>
+          <div style={{minWidth:220,flex:"1 1 300px"}}>
+            <small style={{letterSpacing:1.5,color:"#9a753b",fontWeight:800}}>LE CONSEIL STYLE BY CARO</small>
+            <h2 style={{margin:"7px 0",fontSize:"clamp(20px,3vw,27px)",color:"#14294b"}}>Votre style, votre occasion, votre sélection.</h2>
+            <p style={{margin:0,color:"#667085",fontSize:14,lineHeight:1.6}}>Répondez à trois petites questions pour découvrir des articles disponibles dans la boutique.</p>
+          </div>
+          <button type="button" onClick={()=>setStylistOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",display:"inline-flex",alignItems:"center",gap:9}}>Trouver ma tenue <ArrowRight size={17}/></button>
+        </section>
+<section aria-label="Composer une tenue" style={{margin:"18px auto 24px",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#fff",border:"1px solid #e7e2d8",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap"}}>
+          <div style={{minWidth:220,flex:"1 1 300px"}}><small style={{letterSpacing:1.5,color:"#9a753b",fontWeight:800}}>L'ATELIER DE STYLE</small><h2 style={{margin:"7px 0",fontSize:"clamp(20px,3vw,26px)",color:"#14294b"}}>Composez votre tenue complète</h2><p style={{margin:0,color:"#667085",fontSize:14,lineHeight:1.6}}>Associez des pièces de la boutique, visualisez le budget et ajoutez votre sélection au panier.</p></div>
+          <button type="button" onClick={()=>setOutfitOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer"}}>Composer ma tenue <ArrowRight size={16}/></button>
+        </section>
+            </div>
             {customerAccount && <section aria-label="Mon programme fidélité" style={{margin:"28px 0 10px",padding:"20px",border:"1px solid #e8dfcf",borderRadius:12,background:"linear-gradient(135deg,#fffdf8,#f8f5ee)"}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:12}}>
                 <div><small style={{fontSize:10,letterSpacing:".14em",fontWeight:800,color:"#a17c3d"}}>STYLE BY CARO</small><h2 style={{margin:"5px 0 0",fontSize:20,color:"#14294b"}}>Mon espace fidélité</h2><p style={{margin:"5px 0 0",fontSize:12,color:"#788396"}}>Retrouvez ici votre progression et vos achats cumulés.</p></div>
@@ -762,11 +764,11 @@ function Shop() {
         <section aria-labelledby="footer-social-title" style={{padding:"22px 0",borderTop:"1px solid rgba(255,255,255,.14)",borderBottom:"1px solid rgba(255,255,255,.14)",margin:"18px 0"}}>
           <h3 id="footer-social-title" style={{margin:"0 0 14px",fontSize:15,letterSpacing:".04em"}}>Nous suivre</h3>
           <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
-            <a href="https://www.tiktok.com/search?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur TikTok" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>♪</b><span>TikTok</span></a>
-            <a href="https://www.facebook.com/search/top?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur Facebook" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>f</b><span>Facebook</span></a>
-            <a href="https://wa.me/2250789469620" target="_blank" rel="noreferrer" aria-label="Contacter Style By Caro sur WhatsApp" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>◉</b><span>WhatsApp</span></a>
-            <a href="https://www.instagram.com/explore/search/keyword/?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur Instagram" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>◎</b><span>Instagram</span></a>
-            <a href="https://www.snapchat.com/explore" target="_blank" rel="noreferrer" aria-label="Découvrir Snapchat" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>👻</b><span>Snapchat</span></a>
+            <a href="https://www.tiktok.com/search?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur TikTok" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><img src="https://cdn.simpleicons.org/tiktok/FFFFFF" alt="" width="19" height="19" loading="lazy" /><span>TikTok</span></a>
+            <a href="https://www.facebook.com/search/top?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur Facebook" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><img src="https://cdn.simpleicons.org/facebook/FFFFFF" alt="" width="19" height="19" loading="lazy" /><span>Facebook</span></a>
+            <a href="https://wa.me/2250789469620" target="_blank" rel="noreferrer" aria-label="Contacter Style By Caro sur WhatsApp" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><img src="https://cdn.simpleicons.org/whatsapp/FFFFFF" alt="" width="19" height="19" loading="lazy" /><span>WhatsApp</span></a>
+            <a href="https://www.instagram.com/explore/search/keyword/?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur Instagram" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><img src="https://cdn.simpleicons.org/instagram/FFFFFF" alt="" width="19" height="19" loading="lazy" /><span>Instagram</span></a>
+            <a href="https://www.snapchat.com/explore" target="_blank" rel="noreferrer" aria-label="Découvrir Snapchat" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><img src="https://cdn.simpleicons.org/snapchat/FFFFFF" alt="" width="19" height="19" loading="lazy" /><span>Snapchat</span></a>
           </div>
         </section>
         <div className="footer-partners-payments">
