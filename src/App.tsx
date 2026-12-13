@@ -150,7 +150,7 @@ function Shop() {
 
   // Fermer les fenêtres ouvertes avec Échap et empêcher le défilement derrière une fenêtre.
   useEffect(() => {
-    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || promoModalOpen || aboutOpen || panel || sizeGuideOpen || restockOpen);
+    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || promoModalOpen || aboutOpen || panel || sizeGuideOpen || restockOpen || stylistOpen || outfitOpen);
     const previousOverflow = document.body.style.overflow;
     if (hasDialog) document.body.style.overflow = "hidden";
 
@@ -159,6 +159,8 @@ function Shop() {
       if (lastPublicOrder) setLastPublicOrder(null);
       else if (restockOpen) setRestockOpen(false);
       else if (sizeGuideOpen) setSizeGuideOpen(false);
+      else if (stylistOpen) setStylistOpen(false);
+      else if (outfitOpen) setOutfitOpen(false);
       else if (detailProductId) setDetailProductId(null);
       else if (selectedCollection) setSelectedCollection(null);
       else if (promoModalOpen) setPromoModalOpen(false);
@@ -174,7 +176,7 @@ function Shop() {
       window.removeEventListener("keydown", handleEscape);
       document.body.style.overflow = previousOverflow;
     };
-  }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu, sizeGuideOpen, restockOpen]);
+  }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu, sizeGuideOpen, restockOpen, stylistOpen, outfitOpen]);
 
   // Fermer les menus lorsqu'un clic est effectué hors de leur zone.
   useEffect(() => {
