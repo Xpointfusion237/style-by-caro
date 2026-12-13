@@ -40,7 +40,7 @@ function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string
   };
   void poll();const timer=window.setInterval(()=>void poll(),1200);
   return()=>{running=false;window.clearInterval(timer);};
- },[sessionId,active,productId]);
+ },[sessionId,active]);
  const removeMessage=async(id:number)=>{
   if(!moderate||deleting!==null)return;
   setDeleting(id);setChatError("");
@@ -81,7 +81,7 @@ function LiveAuctionManager({sessionId,active,productId,productPrice=0,canManage
   const poll=async()=>{if(!running||busyPoll)return;busyPoll=true;try{const data=await api({action:"auction_poll",id:sessionId});if(running){const next=data.auction?.product_id===productId?data.auction:null;setAuction(next);setBids(next?(data.bids||[]):[]);setError("");}}catch(e){if(running)setError(e instanceof Error?e.message:"État de l’enchère indisponible");}finally{busyPoll=false;}};
   void poll();const timer=window.setInterval(()=>void poll(),1500);
   return()=>{running=false;window.clearInterval(timer);};
- },[sessionId,active]);
+ },[sessionId,active,productId]);
  const start=async()=>{setBusy(true);setError("");try{const data=await api({action:"auction_start",id:sessionId,starting_price:Number(startingPrice),minimum_increment:Number(increment),duration_seconds:Number(duration)});setAuction(data.auction);setBids([]);}catch(e){setError(e instanceof Error?e.message:"Démarrage de l’enchère impossible");}finally{setBusy(false);}};
  const finish=async(cancel=false)=>{if(!auction)return;setBusy(true);setError("");try{const data=await api({action:cancel?"auction_cancel":"auction_end",id:sessionId,auction_id:auction.id});setAuction(data.auction);}catch(e){setError(e instanceof Error?e.message:"Impossible de terminer l’enchère");}finally{setBusy(false);}};
  if(!active)return null;
