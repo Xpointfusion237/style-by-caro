@@ -126,6 +126,11 @@ function Shop() {
   const [outfitOpen, setOutfitOpen] = useState(false);
   const [outfitSelection, setOutfitSelection] = useState<Record<string,string>>({});
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [restockOpen, setRestockOpen] = useState(false);
+  const [restockProductId, setRestockProductId] = useState("");
+  const [restockForm, setRestockForm] = useState({name:"",email:"",phone:""});
+  const [restockBusy, setRestockBusy] = useState(false);
+  const [restockFeedback, setRestockFeedback] = useState("");
   const toastTimer = useRef<number | null>(null);
 
   useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);setCustomerNotifications(data.notifications||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
@@ -143,13 +148,14 @@ function Shop() {
 
   // Fermer les fenêtres ouvertes avec Échap et empêcher le défilement derrière une fenêtre.
   useEffect(() => {
-    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || promoModalOpen || aboutOpen || panel || sizeGuideOpen);
+    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || promoModalOpen || aboutOpen || panel || sizeGuideOpen || restockOpen);
     const previousOverflow = document.body.style.overflow;
     if (hasDialog) document.body.style.overflow = "hidden";
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (lastPublicOrder) setLastPublicOrder(null);
+      else if (restockOpen) setRestockOpen(false);
       else if (sizeGuideOpen) setSizeGuideOpen(false);
       else if (detailProductId) setDetailProductId(null);
       else if (selectedCollection) setSelectedCollection(null);
@@ -166,7 +172,7 @@ function Shop() {
       window.removeEventListener("keydown", handleEscape);
       document.body.style.overflow = previousOverflow;
     };
-  }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu, sizeGuideOpen]);
+  }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu, sizeGuideOpen, restockOpen]);
 
   // Fermer les menus lorsqu'un clic est effectué hors de leur zone.
   useEffect(() => {
@@ -386,6 +392,20 @@ function Shop() {
   };
 
   const openProductDetails = (product: Product, variantIndex = 0) => { setDetailProductId(product.id); setDetailVariantIndex(variantIndex); setDetailImageIndex(0); };
+  const submitRestockRequest = async (event:React.FormEvent) => {
+    event.preventDefault();
+    if(!restockProductId||restockBusy)return;
+    setRestockBusy(true);setRestockFeedback("");
+    try{
+      const response=await fetch("/api/restock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product_id:restockProductId,...restockForm})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Demande impossible");
+      setRestockFeedback(result.message||"Votre demande est enregistrée.");
+      notify(result.already_registered?"Vous êtes déjà inscrit à cette alerte.":"Alerte de disponibilité enregistrée.");
+    }catch(error){setRestockFeedback(error instanceof Error?error.message:"Impossible d'enregistrer la demande.");}
+    finally{setRestockBusy(false);}
+  };
+
 
   const addToCart = (id: string) => {
     const product=shopProducts.find(p=>p.id===id); if(!product)return;
@@ -869,11 +889,25 @@ function Shop() {
               <button type="button" onClick={()=>setSizeGuideOpen(true)} style={{alignSelf:"flex-start",padding:"8px 0",border:0,background:"transparent",color:"#9a753b",fontWeight:700,textDecoration:"underline",cursor:"pointer"}}>Guide des tailles · Comment prendre mes mesures ?</button>
               <p style={{margin:0,fontSize:14,color:Number(detailProduct.stock)>0?"#237347":"#b43c2d"}}>{Number(detailProduct.stock)>0?"Disponible · "+detailProduct.stock+" en stock":"Rupture de stock"}</p>
               <div style={{marginTop:"auto",display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" disabled={!detailProduct.real||Number(detailProduct.stock)<=0} onClick={()=>{addToCart(detailProduct.id);setDetailProductId(null);}} style={{minHeight:48,padding:"0 22px",border:0,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",opacity:(!detailProduct.real||Number(detailProduct.stock)<=0)?0.5:1}}>Ajouter au panier</button><button type="button" onClick={()=>toggleFavorite(detailProduct.id)} style={{minHeight:48,padding:"0 16px",border:"1px solid #d9dee7",borderRadius:9,background:"#fff",color:"#14294b",cursor:"pointer"}}>♡ Favoris</button></div>
+              {detailProduct.real&&Number(detailProduct.stock)<=0&&<button type="button" onClick={()=>{setRestockProductId(detailProduct.id);setRestockForm({name:customerAccount?.name||"",email:customerAccount?.email||"",phone:customerAccount?.phone||""});setRestockFeedback("");setRestockOpen(true);}} style={{minHeight:44,padding:"0 16px",border:"1px solid #c9a96b",borderRadius:9,background:"#fbf8f1",color:"#73551e",fontWeight:750,cursor:"pointer"}}>M’avertir du retour en stock</button>}
               <small style={{color:"#788396",lineHeight:1.5}}>Les disponibilités affichées correspondent au stock enregistré par la boutique.</small>
             </div>
           </section>
         </div>;
       })()}
+      {restockOpen && <div role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setRestockOpen(false);}} style={{position:"fixed",inset:0,zIndex:1750,background:"rgba(12,20,34,.72)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="restock-title" style={{width:"min(470px,100%)",background:"#fff",borderRadius:16,padding:24,color:"#172033"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{letterSpacing:1.2,color:"#9a753b",fontWeight:800}}>ALERTE DISPONIBILITÉ</small><h2 id="restock-title" style={{margin:"6px 0",color:"#14294b"}}>Prévenez-moi au retour</h2></div><button type="button" onClick={()=>setRestockOpen(false)} aria-label="Fermer" style={{border:0,borderRadius:"50%",width:36,height:36,background:"#f1f3f6",fontSize:22,cursor:"pointer"}}>×</button></div>
+          <p style={{fontSize:13,color:"#667085",lineHeight:1.6}}>Laissez au moins un moyen de contact. Si vous êtes connecté, une notification apparaîtra aussi dans votre compte client lorsque le stock sera réapprovisionné.</p>
+          <form onSubmit={submitRestockRequest} style={{display:"grid",gap:11}}>
+            <label style={{fontSize:12,fontWeight:700,color:"#536176"}}>Nom (facultatif)<input value={restockForm.name} onChange={e=>setRestockForm({...restockForm,name:e.target.value})} style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:5,padding:11,border:"1px solid #dce1e8",borderRadius:8}}/></label>
+            <label style={{fontSize:12,fontWeight:700,color:"#536176"}}>E-mail<input type="email" value={restockForm.email} onChange={e=>setRestockForm({...restockForm,email:e.target.value})} placeholder="nom@exemple.com" style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:5,padding:11,border:"1px solid #dce1e8",borderRadius:8}}/></label>
+            <label style={{fontSize:12,fontWeight:700,color:"#536176"}}>Téléphone<input type="tel" value={restockForm.phone} onChange={e=>setRestockForm({...restockForm,phone:e.target.value})} placeholder="+225..." style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:5,padding:11,border:"1px solid #dce1e8",borderRadius:8}}/></label>
+            {restockFeedback&&<p role="status" style={{margin:0,padding:10,borderRadius:8,background:restockFeedback.includes("enregistr")||restockFeedback.includes("inscrit")?"#edf8f1":"#fff1ef",color:restockFeedback.includes("enregistr")||restockFeedback.includes("inscrit")?"#236b43":"#a13b2b",fontSize:12}}>{restockFeedback}</p>}
+            <button type="submit" disabled={restockBusy||(!restockForm.email.trim()&&!restockForm.phone.trim())} style={{minHeight:46,border:0,borderRadius:8,background:"#14294b",color:"#fff",fontWeight:750,cursor:"pointer",opacity:restockBusy||(!restockForm.email.trim()&&!restockForm.phone.trim())?.55:1}}>{restockBusy?"Enregistrement…":"Activer mon alerte"}</button>
+          </form>
+        </section>
+      </div>}
       {sizeGuideOpen && <div role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSizeGuideOpen(false);}} style={{position:"fixed",inset:0,zIndex:1700,background:"rgba(12,20,34,.72)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}}>
         <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" style={{width:"min(560px,100%)",maxHeight:"90vh",overflowY:"auto",background:"#fff",borderRadius:16,padding:24,color:"#172033"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{letterSpacing:1.3,color:"#9a753b",fontWeight:800}}>CONSEIL STYLE BY CARO</small><h2 id="size-guide-title" style={{margin:"6px 0 0",color:"#14294b"}}>Bien prendre vos mesures</h2></div><button type="button" onClick={()=>setSizeGuideOpen(false)} aria-label="Fermer le guide" style={{border:0,borderRadius:"50%",width:38,height:38,background:"#f1f3f6",fontSize:22,cursor:"pointer"}}>×</button></div>
