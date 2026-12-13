@@ -79,6 +79,13 @@ function Shop() {
   const [trackingBusy,setTrackingBusy]=useState(false);
   const [trackingResult,setTrackingResult]=useState<any>(null);
   const [trackingError,setTrackingError]=useState("");
+  const [customerAccount,setCustomerAccount]=useState<any>(null);
+  const [customerOrders,setCustomerOrders]=useState<any[]>([]);
+  const [customerAuthMode,setCustomerAuthMode]=useState<"login"|"register">("login");
+  const [customerAuthForm,setCustomerAuthForm]=useState({name:"",phone:"",email:"",password:""});
+  const [customerAuthBusy,setCustomerAuthBusy]=useState(false);
+  const [customerAuthError,setCustomerAuthError]=useState("");
+  const [customerAuthNotice,setCustomerAuthNotice]=useState("");
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
@@ -99,6 +106,8 @@ function Shop() {
   const [promoSlideIndex, setPromoSlideIndex] = useState(0);
   const [promoDay, setPromoDay] = useState(() => new Date().toLocaleDateString("fr-CA"));
   const toastTimer = useRef<number | null>(null);
+
+  useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
 
   useEffect(() => {
     let active = true;
@@ -345,6 +354,24 @@ function Shop() {
 
   const submitPublicOrder=async(event:React.FormEvent)=>{event.preventDefault();if(!cartProducts.length)return;setOrderSending(true);try{const items=cartProducts.map(p=>({product_id:p.id,quantity:cart.filter(id=>id===p.id).length}));const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create_order",customer_name:orderForm.name,customer_phone:orderForm.phone,customer_email:orderForm.email,delivery_zone:orderForm.zone,delivery_address:orderForm.address,notes:orderForm.notes,delivery_fee:0,items})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Commande impossible");setLastPublicOrder(result.order);setCart([]);setOrderForm({name:"",phone:"",email:"",zone:"",address:"",notes:""});notify("Commande "+result.order.order_number+" enregistrée.");}catch(error){notify(error instanceof Error?error.message:"Erreur lors de la commande");}finally{setOrderSending(false);}};
 
+  const submitCustomerAuth=async(event:React.FormEvent)=>{
+    event.preventDefault();setCustomerAuthBusy(true);setCustomerAuthError("");setCustomerAuthNotice("");
+    try{
+      const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:customerAuthMode,...customerAuthForm})});
+      const result=await response.json();if(!response.ok)throw new Error(result.error||"Connexion impossible");
+      const accountResponse=await fetch("/api/customer",{cache:"no-store"});const accountData=await accountResponse.json();
+      if(!accountResponse.ok||!accountData.authenticated)throw new Error("Session client non confirmée.");
+      setCustomerAccount(accountData.customer);setCustomerOrders(accountData.orders||[]);setCustomerAuthForm(current=>({...current,password:""}));
+      setCustomerAuthNotice(customerAuthMode==="register"?"Compte client créé.":"Connexion réussie.");
+    }catch(error){setCustomerAuthError(error instanceof Error?error.message:"Opération impossible");}
+    finally{setCustomerAuthBusy(false);}
+  };
+  const logoutCustomer=async()=>{
+    setCustomerAuthBusy(true);setCustomerAuthError("");setCustomerAuthNotice("");
+    try{const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});if(!response.ok)throw new Error("Déconnexion impossible");setCustomerAccount(null);setCustomerOrders([]);setCustomerAuthNotice("Vous êtes déconnecté.");}
+    catch(error){setCustomerAuthError(error instanceof Error?error.message:"Déconnexion impossible");}
+    finally{setCustomerAuthBusy(false);}
+  };
   const trackOrder=async(event:React.FormEvent)=>{event.preventDefault();setTrackingBusy(true);setTrackingError("");setTrackingResult(null);try{const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"track_order",order_number:trackingForm.order_number,customer_phone:trackingForm.phone})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Vérification impossible");setTrackingResult(result.order);}catch(error){setTrackingError(error instanceof Error?error.message:"Erreur de vérification");}finally{setTrackingBusy(false);}};
   const submitReview=async(event:React.FormEvent)=>{event.preventDefault();setReviewSending(true);setReviewFeedback("");try{const response=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reviewForm)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Envoi impossible");setReviewFeedback(result.message||"Avis envoyé pour vérification.");setReviewForm({display_name:"",rating:5,comment:"",website:""});}catch(error){setReviewFeedback(error instanceof Error?error.message:"Impossible d'envoyer votre avis.");}finally{setReviewSending(false);}};
   const orderStatusLabel=(status:string)=>({pending:"En attente de confirmation",confirmed:"Commande confirmée",preparing:"En préparation",ready:"Prête à être remise",delivered:"Livrée",cancelled:"Annulée"} as Record<string,string>)[status]||status;
@@ -625,11 +652,43 @@ function Shop() {
       {panel && <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPanel(null); }}>
         <aside className="side-panel" role="dialog" aria-modal="true" aria-labelledby="side-panel-title">
           <div className="panel-head">
-            <h2 id="side-panel-title">{panel === "cart" ? "Mon panier" : panel === "favorites" ? "Mes favoris" : "Suivi de commande"}</h2>
+            <h2 id="side-panel-title">{panel === "cart" ? "Mon panier" : panel === "favorites" ? "Mes favoris" : "Compte client"}</h2>
             <button type="button" onClick={() => setPanel(null)} aria-label="Fermer"><X /></button>
           </div>
           {panel === "account" ? (
-            <div style={{padding:20,overflowY:"auto"}}><div style={{textAlign:"center",padding:"8px 0 18px"}}><UserRound size={34}/><h3 style={{margin:"10px 0 5px",color:"#172033"}}>Suivre ma commande</h3><p style={{margin:0,fontSize:13,color:"#788396"}}>Consultez l’avancement de votre commande sans créer de compte.</p></div><form onSubmit={trackOrder} className="public-order-form" style={{marginTop:0}}><label>Numéro de commande *<input required value={trackingForm.order_number} onChange={e=>setTrackingForm({...trackingForm,order_number:e.target.value.toUpperCase()})} placeholder="SBC-CMD-20261208-ABC123"/></label><label>Téléphone utilisé lors de la commande *<input required type="tel" value={trackingForm.phone} onChange={e=>setTrackingForm({...trackingForm,phone:e.target.value})} placeholder="+225..."/></label><button type="submit" disabled={trackingBusy}>{trackingBusy?"Vérification…":"Consulter ma commande"}</button></form>{trackingError&&<p role="alert" style={{marginTop:14,padding:12,borderRadius:9,background:"#fff1ef",color:"#a52a21",fontSize:13}}>{trackingError}</p>}{trackingResult&&<div style={{marginTop:18,padding:16,border:"1px solid #e4e8ef",borderRadius:12,background:"#fafbfc"}}><small style={{color:"#788396"}}>COMMANDE {trackingResult.order_number}</small><h3 style={{margin:"8px 0",fontSize:18,color:"#14294b"}}>{orderStatusLabel(trackingResult.status)}</h3><p style={{fontSize:13,color:"#536176",margin:"5px 0"}}>Paiement : <b>{trackingResult.payment_status==="paid"?"Payé":"À régler à la boutique"}</b></p><p style={{fontSize:11,color:"#788396",margin:"10px 0 3px"}}>Montant des articles · hors livraison</p><p style={{fontSize:16,fontWeight:800,color:"#14294b",margin:"0 0 4px"}}>{money(Number(trackingResult.total)||0)}</p><p style={{fontSize:11,color:"#7b8797",margin:"0 0 8px"}}>Frais de livraison : à confirmer par la boutique.</p><div style={{borderTop:"1px solid #e4e8ef",paddingTop:10,marginTop:10}}>{trackingResult.items?.map((item:any,index:number)=><div key={index} style={{display:"flex",justifyContent:"space-between",gap:10,fontSize:13,padding:"5px 0",color:"#536176"}}><span>{item.product_name}</span><b>× {item.quantity}</b></div>)}</div><button type="button" onClick={()=>{setTrackingResult(null);setTrackingForm({order_number:"",phone:""});}} style={{marginTop:12,width:"100%",padding:10,border:"1px solid #dfe4eb",borderRadius:8,background:"#fff",color:"#536176",cursor:"pointer"}}>Vérifier une autre commande</button></div>}<p style={{fontSize:11,color:"#8993a3",lineHeight:1.5,marginTop:16}}>Pour protéger vos informations, le suivi exige le numéro exact de commande et le téléphone associé.</p></div>
+            <div style={{padding:20,overflowY:"auto"}}>
+              {customerAccount?(
+                <section style={{padding:15,border:"1px solid #e4e8ef",borderRadius:12,background:"#fafbfc",marginBottom:22}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",gap:10,flexWrap:"wrap"}}>
+                    <div><small style={{fontSize:10,letterSpacing:".12em",fontWeight:800,color:"#9a7a42"}}>ESPACE CLIENT</small><h3 style={{margin:"6px 0",fontSize:18,color:"#14294b"}}>Bonjour {customerAccount.name}</h3><p style={{fontSize:12,color:"#788396",margin:0}}>{customerAccount.email} · {customerAccount.phone}</p></div>
+                    <button type="button" onClick={()=>void logoutCustomer()} disabled={customerAuthBusy} style={{padding:"8px 11px",border:"1px solid #dfe4eb",borderRadius:8,background:"#fff",color:"#536176",cursor:"pointer"}}>Se déconnecter</button>
+                  </div>
+                  <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:14}}>
+                    <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Points fidélité</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{customerAccount.loyalty_points||0}</b></div>
+                    <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Achats cumulés</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{money(Number(customerAccount.lifetime_spend)||0)}</b></div>
+                  </div>
+                  <h4 style={{fontSize:14,color:"#14294b",margin:"18px 0 8px"}}>Mes commandes</h4>
+                  {customerOrders.length?customerOrders.map(order=><div key={order.id} style={{padding:"12px 0",borderTop:"1px solid #e8ebf0"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b style={{fontSize:12,color:"#14294b"}}>{order.order_number}</b><b style={{fontSize:12,color:"#9a753b"}}>{money(Number(order.total)||0)}</b></div>
+                    <div style={{fontSize:11,color:"#788396",marginTop:4}}>{new Date(order.created_at).toLocaleDateString("fr-FR")} · {orderStatusLabel(order.status)} · {order.payment_status==="paid"?"Payé":"Paiement à régler"}</div>
+                    {(order.items||[]).map((item:any,index:number)=><div key={index} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,color:"#536176",marginTop:5}}><span>{item.product_name}</span><b>× {item.quantity}</b></div>)}
+                  </div>):<p style={{fontSize:12,color:"#788396"}}>Aucune commande liée à ce compte pour le moment.</p>}
+                </section>
+              ):(
+                <section style={{padding:15,border:"1px solid #e4e8ef",borderRadius:12,marginBottom:22}}>
+                  <div style={{textAlign:"center",marginBottom:14}}><UserRound size={30} color="#9a753b"/><h3 style={{margin:"8px 0 4px",fontSize:17,color:"#14294b"}}>{customerAuthMode==="login"?"Connexion client":"Créer mon compte client"}</h3><p style={{margin:0,fontSize:12,color:"#788396"}}>Retrouvez vos commandes et vos informations personnelles.</p></div>
+                  <form onSubmit={submitCustomerAuth} className="public-order-form" style={{marginTop:0}}>
+                    {customerAuthMode==="register"&&<><label>Nom complet *<input required minLength={2} maxLength={120} value={customerAuthForm.name} onChange={e=>setCustomerAuthForm({...customerAuthForm,name:e.target.value})} placeholder="Votre nom"/></label><label>Téléphone *<input required type="tel" value={customerAuthForm.phone} onChange={e=>setCustomerAuthForm({...customerAuthForm,phone:e.target.value})} placeholder="+225..."/></label></>}
+                    <label>Adresse e-mail *<input required type="email" autoComplete="email" value={customerAuthForm.email} onChange={e=>setCustomerAuthForm({...customerAuthForm,email:e.target.value})} placeholder="nom@exemple.com"/></label>
+                    <label>Mot de passe *<input required type="password" minLength={8} maxLength={128} autoComplete={customerAuthMode==="login"?"current-password":"new-password"} value={customerAuthForm.password} onChange={e=>setCustomerAuthForm({...customerAuthForm,password:e.target.value})} placeholder="8 caractères minimum"/></label>
+                    <button type="submit" disabled={customerAuthBusy}>{customerAuthBusy?"Traitement…":customerAuthMode==="login"?"Se connecter":"Créer mon compte"}</button>
+                  </form>
+                  <button type="button" onClick={()=>{setCustomerAuthMode(mode=>mode==="login"?"register":"login");setCustomerAuthError("");setCustomerAuthNotice("");}} style={{width:"100%",marginTop:10,padding:9,border:0,background:"transparent",color:"#9a753b",fontWeight:700,cursor:"pointer"}}>{customerAuthMode==="login"?"Créer un compte client":"J’ai déjà un compte — me connecter"}</button>
+                  {customerAuthError&&<p role="alert" style={{marginTop:10,padding:10,borderRadius:8,background:"#fff1ef",color:"#a52a21",fontSize:12}}>{customerAuthError}</p>}
+                  {customerAuthNotice&&<p role="status" style={{marginTop:10,padding:10,borderRadius:8,background:"#edf8f1",color:"#236b43",fontSize:12}}>{customerAuthNotice}</p>}
+                </section>
+              )}
+              <div style={{textAlign:"center",padding:"8px 0 18px"}}><h3 style={{margin:"10px 0 5px",color:"#172033",fontSize:15}}>Suivi sans compte</h3><p style={{margin:0,fontSize:12,color:"#788396"}}>Consultez l’avancement d’une commande avec son numéro et le téléphone utilisé.</p></div><form onSubmit={trackOrder} className="public-order-form" style={{marginTop:0}}><label>Numéro de commande *<input required value={trackingForm.order_number} onChange={e=>setTrackingForm({...trackingForm,order_number:e.target.value.toUpperCase()})} placeholder="SBC-CMD-20261208-ABC123"/></label><label>Téléphone utilisé lors de la commande *<input required type="tel" value={trackingForm.phone} onChange={e=>setTrackingForm({...trackingForm,phone:e.target.value})} placeholder="+225..."/></label><button type="submit" disabled={trackingBusy}>{trackingBusy?"Vérification…":"Consulter ma commande"}</button></form>{trackingError&&<p role="alert" style={{marginTop:14,padding:12,borderRadius:9,background:"#fff1ef",color:"#a52a21",fontSize:13}}>{trackingError}</p>}{trackingResult&&<div style={{marginTop:18,padding:16,border:"1px solid #e4e8ef",borderRadius:12,background:"#fafbfc"}}><small style={{color:"#788396"}}>COMMANDE {trackingResult.order_number}</small><h3 style={{margin:"8px 0",fontSize:18,color:"#14294b"}}>{orderStatusLabel(trackingResult.status)}</h3><p style={{fontSize:13,color:"#536176",margin:"5px 0"}}>Paiement : <b>{trackingResult.payment_status==="paid"?"Payé":"À régler à la boutique"}</b></p><p style={{fontSize:11,color:"#788396",margin:"10px 0 3px"}}>Montant des articles · hors livraison</p><p style={{fontSize:16,fontWeight:800,color:"#14294b",margin:"0 0 4px"}}>{money(Number(trackingResult.total)||0)}</p><p style={{fontSize:11,color:"#7b8797",margin:"0 0 8px"}}>Frais de livraison : à confirmer par la boutique.</p><div style={{borderTop:"1px solid #e4e8ef",paddingTop:10,marginTop:10}}>{trackingResult.items?.map((item:any,index:number)=><div key={index} style={{display:"flex",justifyContent:"space-between",gap:10,fontSize:13,padding:"5px 0",color:"#536176"}}><span>{item.product_name}</span><b>× {item.quantity}</b></div>)}</div><button type="button" onClick={()=>{setTrackingResult(null);setTrackingForm({order_number:"",phone:""});}} style={{marginTop:12,width:"100%",padding:10,border:"1px solid #dfe4eb",borderRadius:8,background:"#fff",color:"#536176",cursor:"pointer"}}>Vérifier une autre commande</button></div>}<p style={{fontSize:11,color:"#8993a3",lineHeight:1.5,marginTop:16}}>Pour protéger vos informations, le suivi exige le numéro exact de commande et le téléphone associé.</p></div>
           ) : (panel === "cart" ? cartProducts : favoriteProducts).length === 0 ? (
             <div className="panel-empty"><ShoppingBag size={36} /><h3>{panel === "cart" ? "Votre panier est vide" : "Aucun favori pour le moment"}</h3><p>Parcourez les articles et ajoutez ceux qui vous intéressent.</p><button type="button" onClick={() => { setPanel(null); scrollTo("produits"); }}>Découvrir les articles</button></div>
           ) : (
