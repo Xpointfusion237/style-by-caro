@@ -670,6 +670,17 @@ function Shop() {
               {visibleProducts.length === 0 && <div className="empty-state" role="status">{shopProducts.length === 0 && catalogError ? <><p>{catalogError}</p><button type="button" onClick={() => setCatalogRetry(value => value + 1)}>Réessayer</button></> : shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
 
             </section>
+            {customerAccount && <section aria-label="Mon programme fidélité" style={{margin:"28px 0 10px",padding:"20px",border:"1px solid #e8dfcf",borderRadius:12,background:"linear-gradient(135deg,#fffdf8,#f8f5ee)"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:12}}>
+                <div><small style={{fontSize:10,letterSpacing:".14em",fontWeight:800,color:"#a17c3d"}}>STYLE BY CARO</small><h2 style={{margin:"5px 0 0",fontSize:20,color:"#14294b"}}>Mon espace fidélité</h2><p style={{margin:"5px 0 0",fontSize:12,color:"#788396"}}>Retrouvez ici votre progression et vos achats cumulés.</p></div>
+                <button type="button" onClick={()=>openPanel("account")} style={{border:"1px solid #b58b43",background:"#fff",color:"#80602e",borderRadius:7,padding:"9px 13px",fontWeight:700,cursor:"pointer"}}>Mon compte</button>
+              </div>
+              <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Points fidélité</small><b style={{display:"block",fontSize:22,color:"#14294b"}}>{customerAccount.loyalty_points||0}</b></div>
+                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Achats cumulés</small><b style={{display:"block",fontSize:20,color:"#14294b"}}>{money(Number(customerAccount.lifetime_spend)||0)}</b></div>
+                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Statut fidélité</small><b style={{display:"block",fontSize:18,color:"#14294b",marginTop:3}}>{customerAccount.loyalty_tier||"Fidèle"}</b></div>
+              </div>
+            </section>}
           </div>
         </div>
       </main>
@@ -748,6 +759,16 @@ function Shop() {
           <span><Truck size={21} /> Livraison partout en CI</span>
           <span><ShieldCheck size={21} /> Paiement sécurisé</span>
         </div>
+        <section aria-labelledby="footer-social-title" style={{padding:"22px 0",borderTop:"1px solid rgba(255,255,255,.14)",borderBottom:"1px solid rgba(255,255,255,.14)",margin:"18px 0"}}>
+          <h3 id="footer-social-title" style={{margin:"0 0 14px",fontSize:15,letterSpacing:".04em"}}>Nous suivre</h3>
+          <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}>
+            <a href="https://www.tiktok.com/search?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur TikTok" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>♪</b><span>TikTok</span></a>
+            <a href="https://www.facebook.com/search/top?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur Facebook" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>f</b><span>Facebook</span></a>
+            <a href="https://wa.me/2250789469620" target="_blank" rel="noreferrer" aria-label="Contacter Style By Caro sur WhatsApp" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>◉</b><span>WhatsApp</span></a>
+            <a href="https://www.instagram.com/explore/search/keyword/?q=Style%20By%20Caro" target="_blank" rel="noreferrer" aria-label="Rechercher Style By Caro sur Instagram" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>◎</b><span>Instagram</span></a>
+            <a href="https://www.snapchat.com/explore" target="_blank" rel="noreferrer" aria-label="Découvrir Snapchat" style={{display:"inline-flex",alignItems:"center",gap:8,padding:"9px 13px",border:"1px solid rgba(255,255,255,.28)",borderRadius:30,color:"inherit",textDecoration:"none"}}><b style={{fontSize:18}}>👻</b><span>Snapchat</span></a>
+          </div>
+        </section>
         <div className="footer-partners-payments">
           <section className="footer-partner-section" aria-labelledby="footer-partners-title">
             <h3 id="footer-partners-title">Nos partenaires</h3>
@@ -795,11 +816,6 @@ function Shop() {
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",gap:10,flexWrap:"wrap"}}>
                     <div><small style={{fontSize:10,letterSpacing:".12em",fontWeight:800,color:"#9a7a42"}}>ESPACE CLIENT</small><h3 style={{margin:"6px 0",fontSize:18,color:"#14294b"}}>Bonjour {customerAccount.name||"et bienvenue"}</h3><p style={{fontSize:12,color:"#788396",margin:0}}>{customerAccount.email||"E-mail non renseigné"} · {customerAccount.phone||"Téléphone non renseigné"}</p></div>
                     <button type="button" onClick={()=>void logoutCustomer()} disabled={customerAuthBusy} style={{padding:"8px 11px",border:"1px solid #dfe4eb",borderRadius:8,background:"#fff",color:"#536176",cursor:"pointer"}}>Se déconnecter</button>
-                  </div>
-                  <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:14}}>
-                    <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Points fidélité</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{customerAccount.loyalty_points||0}</b></div>
-                    <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Achats cumulés</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{money(Number(customerAccount.lifetime_spend)||0)}</b></div>
-                    <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Statut fidélité</small><b style={{display:"block",fontSize:16,color:"#14294b",marginTop:3}}>{customerAccount.loyalty_tier||"Fidèle"}</b></div>
                   </div>
                   <div style={{display:"grid",gap:14,marginTop:16}}>
                     <form onSubmit={updateCustomerProfile} className="public-order-form" style={{marginTop:0,paddingTop:14,borderTop:"1px solid #e8ebf0"}}>
