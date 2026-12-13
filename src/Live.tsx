@@ -88,6 +88,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const liveSessionId=useRef("");
  const audioContextRef=useRef<AudioContext|null>(null);
  const hostAudioSourceRef=useRef<MediaStreamAudioSourceNode|null>(null);
+ const hostMonitorDestinationRef=useRef<MediaStreamAudioDestinationNode|null>(null);
  const mixDestinationsRef=useRef<Map<string,MediaStreamAudioDestinationNode>>(new Map());
  const speakerAudioSourcesRef=useRef<Map<string,MediaStreamAudioSourceNode>>(new Map());
  const speakerAudioTracksRef=useRef<Map<string,MediaStreamTrack>>(new Map());
@@ -100,11 +101,12 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{setPinnedProduct(products.find(product=>product.id===selected?.pinned_product_id)||null);},[selected?.id,selected?.pinned_product_id,products]);
- useEffect(()=>{if(cameraOn&&selected?.status==="live"&&previewRef.current&&mediaRef.current){previewRef.current.srcObject=mediaRef.current;void previewRef.current.play().catch(()=>{});}},[cameraOn,selected?.status]);
+ useEffect(()=>{if(cameraOn&&selected?.status==="live"&&previewRef.current&&mediaRef.current){previewRef.current.srcObject=mediaRef.current;void previewRef.current.play().catch(()=>{});}if(cameraOn&&selected?.status==="live"&&hostAudioMonitorRef.current&&hostMonitorDestinationRef.current){hostAudioMonitorRef.current.srcObject=hostMonitorDestinationRef.current.stream;void hostAudioMonitorRef.current.play().catch(()=>{});}},[cameraOn,selected?.status]);
  const sendHostSignal=useCallback((id:string,to:string,payload:Signal)=>api({action:"host_signal",id,to,payload}),[]);
  const closePeers=useCallback(()=>{
   hostPeers.current.forEach(peer=>peer.close());hostPeers.current.clear();
   mixDestinationsRef.current.forEach(destination=>destination.disconnect());mixDestinationsRef.current.clear();
+  hostMonitorDestinationRef.current?.disconnect();hostMonitorDestinationRef.current=null;
   speakerAudioSourcesRef.current.forEach(source=>source.disconnect());speakerAudioSourcesRef.current.clear();
   speakerAudioTracksRef.current.clear();hostAudioSourceRef.current?.disconnect();hostAudioSourceRef.current=null;
   const context=audioContextRef.current;audioContextRef.current=null;if(context)void context.close().catch(()=>{});
@@ -139,8 +141,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
         if(event.track.kind!=="audio")return;
         speakerAudioTracksRef.current.set(viewerId,event.track);
         const source=audioContextRef.current?.createMediaStreamSource(new MediaStream([event.track]));
-        if(source){speakerAudioSourcesRef.current.set(viewerId,source);mixDestinationsRef.current.forEach((target,targetId)=>{if(targetId!==viewerId)source.connect(target);});}
-        if(hostAudioMonitorRef.current){hostAudioMonitorRef.current.srcObject=new MediaStream([event.track]);void hostAudioMonitorRef.current.play().catch(()=>{});}
+        if(source){speakerAudioSourcesRef.current.set(viewerId,source);mixDestinationsRef.current.forEach((target,targetId)=>{if(targetId!==viewerId)source.connect(target);});if(hostMonitorDestinationRef.current)source.connect(hostMonitorDestinationRef.current);}
         event.track.onended=()=>{speakerAudioTracksRef.current.delete(viewerId);const activeSource=speakerAudioSourcesRef.current.get(viewerId);activeSource?.disconnect();speakerAudioSourcesRef.current.delete(viewerId);};
        };
        peer.onicecandidate=event=>{if(event.candidate)void sendHostSignal(selected.id,viewerId,{type:"candidate",candidate:event.candidate.toJSON()}).catch(()=>{});};
@@ -195,7 +196,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   if(!selected)return;setBusy(true);setError("");setMessage("");
   try{
    const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}},audio:true});
-   const audioContext=new AudioContext();await audioContext.resume();audioContextRef.current=audioContext;
+   const audioContext=new AudioContext();await audioContext.resume();audioContextRef.current=audioContext;hostMonitorDestinationRef.current=audioContext.createMediaStreamDestination();
    const hostAudioTrack=media.getAudioTracks()[0];if(hostAudioTrack)hostAudioSourceRef.current=audioContext.createMediaStreamSource(new MediaStream([hostAudioTrack]));
    mediaRef.current=media;if(previewRef.current)previewRef.current.srcObject=media;
    await api({action:"start",id:selected.id});liveSessionId.current=selected.id;setCameraOn(true);setSelected({...selected,status:"live"});
