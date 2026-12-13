@@ -20,9 +20,11 @@ async function api(payload:Record<string,unknown>){
 
 
 function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string;active?:boolean;moderate?:boolean}){
- const [messages,setMessages]=useState<Array<{id:number;display_name:string;message:string;created_at:string}>>([]);
+ const [messages,setMessages]=useState<Array<{id:number;participant_id:string;display_name:string;message:string;created_at:string}>>([]);
  const [chatError,setChatError]=useState("");
  const [deleting,setDeleting]=useState<number|null>(null);
+ const [blocking,setBlocking]=useState<string|null>(null);
+ const [blockedIds,setBlockedIds]=useState<string[]>([]);
  const cursor=useRef(0);
  useEffect(()=>{
   if(!sessionId||!active){setMessages([]);cursor.current=0;return;}
@@ -46,11 +48,18 @@ function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string
   catch(e){setChatError(e instanceof Error?e.message:"Suppression du commentaire impossible");}
   finally{setDeleting(null);}
  };
+ const blockParticipant=async(participantId:string)=>{
+  if(!moderate||blocking!==null)return;
+  setBlocking(participantId);setChatError("");
+  try{await api({action:"chat_block",id:sessionId,participant_id:participantId});setBlockedIds(current=>current.includes(participantId)?current:[...current,participantId]);setMessages(current=>current.filter(row=>row.participant_id!==participantId));}
+  catch(e){setChatError(e instanceof Error?e.message:"Blocage du spectateur impossible");}
+  finally{setBlocking(null);}
+ };
  return <section style={{border:"1px solid #e7eaf0",borderRadius:11,padding:13,marginBottom:14}}>
   <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><b style={{fontSize:13,color:"#14294b"}}>Commentaires du LIVE</b><small style={{color:"#7b8797"}}>{messages.length} affichés</small></div>
   {chatError&&<p role="alert" style={{fontSize:11,color:"#a52a21"}}>{chatError}</p>}
   <div aria-live="polite" style={{display:"flex",flexDirection:"column",gap:8,maxHeight:220,overflowY:"auto",marginTop:10}}>
-   {messages.length?messages.map(row=><div key={row.id} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 9px",background:"#f6f7f9",borderRadius:8,fontSize:12,color:"#27364c",overflowWrap:"anywhere"}}><div style={{flex:1,minWidth:0}}><b style={{color:"#9a753b",marginRight:6}}>{row.display_name}</b>{row.message}</div>{moderate&&<button type="button" onClick={()=>void removeMessage(row.id)} disabled={deleting!==null} aria-label="Supprimer ce commentaire" title="Supprimer ce commentaire" style={{border:0,background:"transparent",color:"#a52a21",fontWeight:700,cursor:"pointer",padding:"3px 6px"}}>{deleting===row.id?"…":"Retirer"}</button>}</div>):<p style={{fontSize:12,color:"#8792a1",margin:"4px 0"}}>{active?"En attente des commentaires des spectateurs…":"Les commentaires apparaîtront au démarrage du direct."}</p>}
+   {messages.length?messages.map(row=><div key={row.id} style={{display:"flex",alignItems:"center",gap:8,padding:"7px 9px",background:"#f6f7f9",borderRadius:8,fontSize:12,color:"#27364c",overflowWrap:"anywhere"}}><div style={{flex:1,minWidth:0}}><b style={{color:"#9a753b",marginRight:6}}>{row.display_name}</b>{row.message}</div>{moderate&&<><button type="button" onClick={()=>void removeMessage(row.id)} disabled={deleting!==null||blocking!==null} aria-label="Supprimer ce commentaire" title="Supprimer ce commentaire" style={{border:0,background:"transparent",color:"#a52a21",fontWeight:700,cursor:"pointer",padding:"3px 6px"}}>{deleting===row.id?"…":"Retirer"}</button>{blockedIds.includes(row.participant_id)?<small style={{color:"#a52a21"}}>Bloqué</small>:<button type="button" onClick={()=>void blockParticipant(row.participant_id)} disabled={blocking!==null||!row.participant_id} aria-label="Bloquer ce spectateur" title="Bloquer ce spectateur" style={{border:0,background:"transparent",color:"#8b3c2d",fontWeight:700,cursor:"pointer",padding:"3px 6px"}}>{blocking===row.participant_id?"…":"Bloquer"}</button>}</>}</div>):<p style={{fontSize:12,color:"#8792a1",margin:"4px 0"}}>{active?"En attente des commentaires des spectateurs…":"Les commentaires apparaîtront au démarrage du direct."}</p>}
   </div>
  </section>;
 }
