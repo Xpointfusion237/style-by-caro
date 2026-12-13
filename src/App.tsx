@@ -125,6 +125,7 @@ function Shop() {
   const [stylistBudget, setStylistBudget] = useState("50000");
   const [outfitOpen, setOutfitOpen] = useState(false);
   const [outfitSelection, setOutfitSelection] = useState<Record<string,string>>({});
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const toastTimer = useRef<number | null>(null);
 
   useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);setCustomerNotifications(data.notifications||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
@@ -142,13 +143,14 @@ function Shop() {
 
   // Fermer les fenêtres ouvertes avec Échap et empêcher le défilement derrière une fenêtre.
   useEffect(() => {
-    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || promoModalOpen || aboutOpen || panel);
+    const hasDialog = Boolean(lastPublicOrder || detailProductId || selectedCollection || promoModalOpen || aboutOpen || panel || sizeGuideOpen);
     const previousOverflow = document.body.style.overflow;
     if (hasDialog) document.body.style.overflow = "hidden";
 
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       if (lastPublicOrder) setLastPublicOrder(null);
+      else if (sizeGuideOpen) setSizeGuideOpen(false);
       else if (detailProductId) setDetailProductId(null);
       else if (selectedCollection) setSelectedCollection(null);
       else if (promoModalOpen) setPromoModalOpen(false);
@@ -164,7 +166,7 @@ function Shop() {
       window.removeEventListener("keydown", handleEscape);
       document.body.style.overflow = previousOverflow;
     };
-  }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu]);
+  }, [lastPublicOrder, detailProductId, selectedCollection, promoModalOpen, aboutOpen, panel, deliveryOpen, collectionsOpen, mobileMenu, sizeGuideOpen]);
 
   // Fermer les menus lorsqu'un clic est effectué hors de leur zone.
   useEffect(() => {
@@ -864,6 +866,7 @@ function Shop() {
               <div style={{display:"flex",alignItems:"baseline",gap:12,flexWrap:"wrap"}}><strong style={{fontSize:24,color:"#14294b"}}>{money(detailProduct.price)}</strong>{detailProduct.oldPrice&&<del style={{color:"#8993a3"}}>{money(detailProduct.oldPrice)}</del>}{detailProduct.discount&&<span style={{background:"#fff0ed",color:"#b43c2d",padding:"4px 8px",borderRadius:6,fontSize:12}}>{detailProduct.discount}</span>}</div>
               {detailVariants.length>1&&<div><b style={{display:"block",marginBottom:9,fontSize:14}}>Couleur : {detailProduct.color||"Non précisée"}</b><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{detailVariants.map((variant,index)=><button key={variant.id} type="button" onClick={()=>{setDetailVariantIndex(index);setDetailImageIndex(0);}} aria-pressed={detailVariantIndex===index} style={{border:detailVariantIndex===index?"2px solid #14294b":"1px solid #d8dee8",borderRadius:20,padding:"8px 13px",background:detailVariantIndex===index?"#edf2f8":"#fff",cursor:"pointer",fontSize:13}}>{variant.color||"Variante "+(index+1)}</button>)}</div></div>}
               {detailProduct.size&&<p style={{margin:0,fontSize:14}}>Taille : <b>{detailProduct.size}</b></p>}
+              <button type="button" onClick={()=>setSizeGuideOpen(true)} style={{alignSelf:"flex-start",padding:"8px 0",border:0,background:"transparent",color:"#9a753b",fontWeight:700,textDecoration:"underline",cursor:"pointer"}}>Guide des tailles · Comment prendre mes mesures ?</button>
               <p style={{margin:0,fontSize:14,color:Number(detailProduct.stock)>0?"#237347":"#b43c2d"}}>{Number(detailProduct.stock)>0?"Disponible · "+detailProduct.stock+" en stock":"Rupture de stock"}</p>
               <div style={{marginTop:"auto",display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" disabled={!detailProduct.real||Number(detailProduct.stock)<=0} onClick={()=>{addToCart(detailProduct.id);setDetailProductId(null);}} style={{minHeight:48,padding:"0 22px",border:0,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",opacity:(!detailProduct.real||Number(detailProduct.stock)<=0)?0.5:1}}>Ajouter au panier</button><button type="button" onClick={()=>toggleFavorite(detailProduct.id)} style={{minHeight:48,padding:"0 16px",border:"1px solid #d9dee7",borderRadius:9,background:"#fff",color:"#14294b",cursor:"pointer"}}>♡ Favoris</button></div>
               <small style={{color:"#788396",lineHeight:1.5}}>Les disponibilités affichées correspondent au stock enregistré par la boutique.</small>
@@ -871,6 +874,19 @@ function Shop() {
           </section>
         </div>;
       })()}
+      {sizeGuideOpen && <div role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSizeGuideOpen(false);}} style={{position:"fixed",inset:0,zIndex:1700,background:"rgba(12,20,34,.72)",display:"flex",alignItems:"center",justifyContent:"center",padding:16,overflowY:"auto"}}>
+        <section role="dialog" aria-modal="true" aria-labelledby="size-guide-title" style={{width:"min(560px,100%)",maxHeight:"90vh",overflowY:"auto",background:"#fff",borderRadius:16,padding:24,color:"#172033"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}><div><small style={{letterSpacing:1.3,color:"#9a753b",fontWeight:800}}>CONSEIL STYLE BY CARO</small><h2 id="size-guide-title" style={{margin:"6px 0 0",color:"#14294b"}}>Bien prendre vos mesures</h2></div><button type="button" onClick={()=>setSizeGuideOpen(false)} aria-label="Fermer le guide" style={{border:0,borderRadius:"50%",width:38,height:38,background:"#f1f3f6",fontSize:22,cursor:"pointer"}}>×</button></div>
+          <p style={{fontSize:13,lineHeight:1.6,color:"#667085"}}>Utilisez un mètre ruban souple, sans serrer. Tenez-vous droite et mesurez directement sur le corps, avec des vêtements fins.</p>
+          <div style={{display:"grid",gap:12}}>
+            <div style={{padding:13,border:"1px solid #e6e9ef",borderRadius:10}}><b style={{color:"#14294b"}}>1. Tour de poitrine</b><p style={{fontSize:12,color:"#667085",lineHeight:1.5,margin:"5px 0 0"}}>Passez le ruban autour de la partie la plus forte de la poitrine, bien horizontalement.</p></div>
+            <div style={{padding:13,border:"1px solid #e6e9ef",borderRadius:10}}><b style={{color:"#14294b"}}>2. Tour de taille</b><p style={{fontSize:12,color:"#667085",lineHeight:1.5,margin:"5px 0 0"}}>Mesurez autour de la taille naturelle, au creux du buste, sans rentrer le ventre.</p></div>
+            <div style={{padding:13,border:"1px solid #e6e9ef",borderRadius:10}}><b style={{color:"#14294b"}}>3. Tour de hanches</b><p style={{fontSize:12,color:"#667085",lineHeight:1.5,margin:"5px 0 0"}}>Mesurez la partie la plus large des hanches et des fesses, ruban horizontal.</p></div>
+          </div>
+          <div style={{marginTop:15,padding:14,borderRadius:10,background:"#f7f4ee",border:"1px solid #e8dfcf"}}><b style={{fontSize:13,color:"#14294b"}}>À savoir pour cet article</b><p style={{fontSize:12,lineHeight:1.6,color:"#667085",margin:"6px 0 0"}}>Les tailles peuvent varier selon la coupe et le fabricant. Ce guide explique comment mesurer votre silhouette, mais ne donne pas de taille automatique : aucun tableau de mesures spécifique à cet article n'est actuellement renseigné. Contactez la boutique avec vos mesures pour confirmation avant de commander.</p></div>
+          <a href="https://wa.me/2250789469620?text=Bonjour%20Style%20By%20Caro%2C%20je%20souhaite%20confirmer%20la%20taille%20d%E2%80%99un%20article." target="_blank" rel="noreferrer" style={{display:"flex",justifyContent:"center",alignItems:"center",marginTop:16,minHeight:46,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:700,textDecoration:"none"}}>Demander conseil à la boutique</a>
+        </section>
+      </div>}
       {lastPublicOrder && <div role="presentation" style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(12,20,34,.68)",display:"flex",alignItems:"center",justifyContent:"center",padding:16}}><section role="dialog" aria-modal="true" aria-label="Commande enregistrée" style={{width:"min(460px,100%)",background:"#fff",borderRadius:16,padding:24,color:"#172033",boxShadow:"0 20px 60px #0003"}}><div style={{display:"flex",alignItems:"center",gap:10,color:"#237347"}}><CheckCircle2 size={26}/><b>Commande enregistrée</b></div><p style={{fontSize:14,lineHeight:1.55,color:"#536176"}}>Votre demande a bien été transmise à Style By Caro. Conservez ce numéro pour suivre votre commande.</p><div style={{padding:14,borderRadius:10,background:"#f3f6fa",border:"1px solid #e1e7ef"}}><small style={{display:"block",color:"#778397",marginBottom:6}}>NUMÉRO DE COMMANDE</small><strong style={{fontSize:18,color:"#14294b",overflowWrap:"anywhere"}}>{lastPublicOrder.order_number}</strong><div style={{fontSize:12,color:"#68758a",marginTop:8}}>Téléphone : {lastPublicOrder.customer_phone}</div><div style={{fontSize:18,fontWeight:800,color:"#14294b",marginTop:10}}>{money(Number(lastPublicOrder.total)||0)}</div><small style={{display:"block",fontSize:11,color:"#68758a",marginTop:5}}>Montant des articles, hors frais de livraison. Ceux-ci seront confirmés par la boutique.</small></div><p style={{fontSize:12,color:"#7b8797",lineHeight:1.5}}>Aucun paiement n'a été prélevé. La boutique vous contactera pour confirmer la disponibilité et la livraison.</p><div style={{display:"flex",gap:9,flexWrap:"wrap",marginTop:16}}><button type="button" onClick={()=>{setTrackingForm({order_number:lastPublicOrder.order_number,phone:lastPublicOrder.customer_phone});setTrackingResult(null);setTrackingError("");setPanel("account");setLastPublicOrder(null);}} style={{flex:1,minHeight:44,border:0,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer"}}>Suivre ma commande</button><button type="button" onClick={()=>setLastPublicOrder(null)} style={{minHeight:44,padding:"0 16px",border:"1px solid #dfe4eb",borderRadius:9,background:"#fff",color:"#536176",cursor:"pointer"}}>Fermer</button></div></section></div>}
       {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
     </div>
