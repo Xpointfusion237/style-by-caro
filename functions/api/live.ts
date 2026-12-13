@@ -175,7 +175,6 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
   if(action==="chat_poll"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
-   const after=Number(body.after)||0;
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
    if(!sessions.length)return json({messages:[]});
    const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,display_name,message,created_at&session_id=eq."+sessionId+"&order=id.desc&limit=60");
