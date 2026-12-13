@@ -1,6 +1,6 @@
 import type * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CircleStop, ExternalLink, ImageOff, LoaderCircle, Radio, RefreshCw, ShoppingBag, VideoOff } from "lucide-react";
+import { Camera, CircleStop, ExternalLink, LoaderCircle, Radio, RefreshCw, VideoOff } from "lucide-react";
 
 type LiveProduct={id:string;name:string;image_url:string;images?:string[];stock:number;price:number};
 type Session={id:string;title:string;status:string;provider?:string;created_at?:string;started_at?:string|null;pinned_product_id?:string|null};
