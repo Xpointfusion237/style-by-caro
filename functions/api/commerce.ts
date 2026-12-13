@@ -93,7 +93,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action!=="create_order"&&action!=="track_order"){
    const actor=await currentAdminIdentity(request,env);
    if(!actor)return json({error:"Authentification administrateur requise."},401);
-   const requiredPermission:Record<string,string>={save_product:"products",stock:"stock",invoice:"pos",order_status:"orders",expense:"finance",customer:"customers",refund_payment:"finance"};
+   const requiredPermission:Record<string,string>={save_product:"products",stock:"stock",invoice:"pos",order_status:"orders",order_eta:"orders",expense:"finance",customer:"customers",refund_payment:"finance"};
    const required=requiredPermission[action];if(!required)return json({error:"Action non autorisée."},403);
    if(actor.role==="employee"&&actor.permissions?.[required]!==true)return json({error:"Cette opération n'est pas autorisée pour ton compte."},403);
   }
@@ -231,6 +231,29 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     supabaseSelect<any>(env,"order_status_history","select=event_type,status,payment_status,changed_at&order_id="+eq(order.id)+"&order=changed_at.asc,id.asc")
    ]);
    return json({success:true,order:{...order,items,timeline}});
+  }
+
+  if(action==="order_eta"){
+   const actor=await currentAdminIdentity(request,env);
+   if(!actor)return json({error:"Authentification administrateur requise."},401);
+   const orderId=text(b.order_id,80),raw=text(b.estimated_delivery_at,80);
+   if(!orderId)return json({error:"Référence de commande absente."},400);
+   let estimatedDeliveryAt:string|null=null;
+   if(raw){
+    const parsed=new Date(raw);
+    if(!Number.isFinite(parsed.getTime()))return json({error:"Date de livraison invalide."},400);
+    estimatedDeliveryAt=parsed.toISOString();
+   }
+   const shopFilter=actor.shop_id?eq(actor.shop_id):"is.null";
+   const order=(await supabaseSelect<any>(env,"orders","select=id,order_number,shop_id&id="+eq(orderId)+"&shop_id="+shopFilter+"&limit=1"))[0];
+   if(!order)return json({error:"Commande introuvable ou inaccessible."},404);
+   await supabaseUpdate(env,"orders","id="+eq(orderId)+"&shop_id="+shopFilter,{estimated_delivery_at:estimatedDeliveryAt,updated_at:new Date().toISOString()});
+   let auditLogged=false;
+   try{
+    await supabaseInsert(env,"admin_audit_logs",{actor_email:actor.email,action:"order_delivery_estimate_update",shop_id:actor.shop_id||null,details:{order_id:orderId,order_number:order.order_number,estimated_delivery_at:estimatedDeliveryAt}});
+    auditLogged=true;
+   }catch{}
+   return json({success:true,audit_logged:auditLogged,audit_warning:auditLogged?undefined:"La date est enregistrée, mais sa trace d'audit n'a pas pu être sauvegardée."});
   }
 
   if(action==="order_status"){
