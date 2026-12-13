@@ -81,6 +81,8 @@ function Shop() {
   const [trackingError,setTrackingError]=useState("");
   const [customerAccount,setCustomerAccount]=useState<any>(null);
   const [customerOrders,setCustomerOrders]=useState<any[]>([]);
+  const [customerNotifications,setCustomerNotifications]=useState<any[]>([]);
+  const [notificationBusy,setNotificationBusy]=useState(false);
   const [customerAuthMode,setCustomerAuthMode]=useState<"login"|"register">("login");
   const [customerAuthForm,setCustomerAuthForm]=useState({identifier:"",password:""});
   const [customerAuthBusy,setCustomerAuthBusy]=useState(false);
@@ -115,8 +117,9 @@ function Shop() {
   const [promoDay, setPromoDay] = useState(() => new Date().toLocaleDateString("fr-CA"));
   const toastTimer = useRef<number | null>(null);
 
-  useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);setCustomerNotifications(data.notifications||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
   useEffect(()=>{if(customerAccount){setOrderForm(current=>({...current,name:customerAccount.name||current.name,phone:customerAccount.phone||current.phone,email:customerAccount.email||current.email}));setCustomerProfileForm({name:customerAccount.name||"",phone:customerAccount.phone||"",email:customerAccount.email||""});}},[customerAccount]);
+  useEffect(()=>{if(!customerAccount)return;let active=true;const refresh=()=>fetch("/api/customer",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(active&&data.authenticated)setCustomerNotifications(data.notifications||[]);}).catch(()=>{});const timer=window.setInterval(refresh,30000);return()=>{active=false;window.clearInterval(timer);};},[customerAccount?.id]);
 
   useEffect(() => {
     let active = true;
@@ -370,14 +373,15 @@ function Shop() {
       const result=await response.json();if(!response.ok)throw new Error(result.error||"Connexion impossible");
       const accountResponse=await fetch("/api/customer",{cache:"no-store"});const accountData=await accountResponse.json();
       if(!accountResponse.ok||!accountData.authenticated)throw new Error("Session client non confirmée.");
-      setCustomerAccount(accountData.customer);setCustomerOrders(accountData.orders||[]);setCustomerAuthForm(current=>({...current,password:""}));
+      setCustomerAccount(accountData.customer);setCustomerOrders(accountData.orders||[]);setCustomerNotifications(accountData.notifications||[]);setCustomerAuthForm(current=>({...current,password:""}));
       setCustomerAuthNotice(customerAuthMode==="register"?"Compte client créé.":"Connexion réussie.");
     }catch(error){setCustomerAuthError(error instanceof Error?error.message:"Opération impossible");}
     finally{setCustomerAuthBusy(false);}
   };
+  const markCustomerNotification=async(notificationId?:string)=>{if(!customerAccount)return;setNotificationBusy(true);try{const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(notificationId?{action:"notification_read",notification_id:notificationId}:{action:"notifications_read_all"})});if(!response.ok)throw new Error("Mise à jour des notifications impossible.");const now=new Date().toISOString();setCustomerNotifications(current=>current.map(item=>!notificationId||item.id===notificationId?{...item,read_at:item.read_at||now}:item));}catch(error){setCustomerAuthError(error instanceof Error?error.message:"Notification indisponible.");}finally{setNotificationBusy(false);}};
   const logoutCustomer=async()=>{
     setCustomerAuthBusy(true);setCustomerAuthError("");setCustomerAuthNotice("");
-    try{const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});if(!response.ok)throw new Error("Déconnexion impossible");setCustomerAccount(null);setCustomerOrders([]);setCustomerAuthNotice("Vous êtes déconnecté.");}
+    try{const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});if(!response.ok)throw new Error("Déconnexion impossible");setCustomerAccount(null);setCustomerOrders([]);setCustomerNotifications([]);setCustomerAuthNotice("Vous êtes déconnecté.");}
     catch(error){setCustomerAuthError(error instanceof Error?error.message:"Déconnexion impossible");}
     finally{setCustomerAuthBusy(false);}
   };
@@ -709,6 +713,14 @@ function Shop() {
                       {customerPasswordNotice&&<p role="status" style={{fontSize:11,color:"#236b43"}}>{customerPasswordNotice}</p>}
                     </form>
                   </div>
+                  <section style={{marginTop:18,padding:12,border:"1px solid #e8ebf0",borderRadius:12,background:"#fff"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:8}}><h4 style={{fontSize:14,color:"#14294b",margin:0}}>Notifications <span style={{fontSize:11,color:"#9a753b"}}>({customerNotifications.filter(item=>!item.read_at).length} non lue(s))</span></h4>{customerNotifications.some(item=>!item.read_at)&&<button type="button" disabled={notificationBusy} onClick={()=>markCustomerNotification()} style={{border:0,background:"transparent",color:"#9a753b",fontSize:10,textDecoration:"underline",cursor:"pointer"}}>Tout marquer comme lu</button>}</div>
+                    {customerNotifications.length?customerNotifications.map(item=><div key={item.id} style={{padding:"9px 0",borderTop:"1px solid #edf0f4",opacity:item.read_at?0.72:1}}>
+                      <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><b style={{fontSize:12,color:"#14294b"}}>{item.title}</b>{!item.read_at&&<span style={{width:7,height:7,borderRadius:10,background:"#c69a52",flexShrink:0}}/>}</div>
+                      <p style={{fontSize:11,color:"#536176",margin:"4px 0"}}>{item.message}</p>
+                      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><time style={{fontSize:10,color:"#8993a3"}}>{new Date(item.created_at).toLocaleString("fr-FR")}</time>{!item.read_at&&<button type="button" disabled={notificationBusy} onClick={()=>markCustomerNotification(item.id)} style={{border:0,background:"transparent",color:"#9a753b",fontSize:10,cursor:"pointer"}}>Marquer comme lu</button>}</div>
+                    </div>):<p style={{fontSize:11,color:"#788396",margin:0}}>Aucune notification pour le moment. Les mises à jour de vos commandes apparaîtront ici.</p>}
+                  </section>
                   <h4 style={{fontSize:14,color:"#14294b",margin:"18px 0 8px"}}>Mes commandes</h4>
                   {customerOrders.length?customerOrders.map(order=><div key={order.id} style={{padding:"12px 0",borderTop:"1px solid #e8ebf0"}}>
                     <div style={{display:"flex",justifyContent:"space-between",gap:10,flexWrap:"wrap"}}><b style={{fontSize:12,color:"#14294b"}}>{order.order_number}</b><b style={{fontSize:12,color:"#9a753b"}}>{money(Number(order.total)||0)}</b></div>
