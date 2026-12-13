@@ -64,6 +64,78 @@ function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string
  </section>;
 }
 
+const liveMoney=(value:number)=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:0}).format(Number(value)||0)+" F CFA";
+type AuctionRow={id:string;session_id:string;product_id:string;status:string;starting_price:number;current_price:number;minimum_increment:number;duration_seconds:number;ends_at:string;winner_display_name?:string|null};
+function LiveAuctionManager({sessionId,active,productId,productPrice=0,canManage=true}:{sessionId:string;active:boolean;productId:string;productPrice?:number;canManage?:boolean}){
+ const [auction,setAuction]=useState<AuctionRow|null>(null);
+ const [bids,setBids]=useState<Array<{id:string;display_name:string;amount:number;created_at:string}>>([]);
+ const [startingPrice,setStartingPrice]=useState(String(productPrice||1000));
+ const [increment,setIncrement]=useState("500");
+ const [duration,setDuration]=useState("120");
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ useEffect(()=>{if(productPrice>0&&!auction)setStartingPrice(String(productPrice));},[productPrice,auction]);
+ useEffect(()=>{
+  if(!sessionId||!active){setAuction(null);setBids([]);return;}
+  let running=true,busyPoll=false;
+  const poll=async()=>{if(!running||busyPoll)return;busyPoll=true;try{const data=await api({action:"auction_poll",id:sessionId});if(running){setAuction(data.auction||null);setBids(data.bids||[]);setError("");}}catch(e){if(running)setError(e instanceof Error?e.message:"État de l’enchère indisponible");}finally{busyPoll=false;}};
+  void poll();const timer=window.setInterval(()=>void poll(),1500);
+  return()=>{running=false;window.clearInterval(timer);};
+ },[sessionId,active]);
+ const start=async()=>{setBusy(true);setError("");try{const data=await api({action:"auction_start",id:sessionId,starting_price:Number(startingPrice),minimum_increment:Number(increment),duration_seconds:Number(duration)});setAuction(data.auction);setBids([]);}catch(e){setError(e instanceof Error?e.message:"Démarrage de l’enchère impossible");}finally{setBusy(false);}};
+ const finish=async(cancel=false)=>{if(!auction)return;setBusy(true);setError("");try{const data=await api({action:cancel?"auction_cancel":"auction_end",id:sessionId,auction_id:auction.id});setAuction(data.auction);}catch(e){setError(e instanceof Error?e.message:"Impossible de terminer l’enchère");}finally{setBusy(false);}};
+ if(!active)return null;
+ const canStart=canManage&&productId&&(!auction||auction.status==="cancelled"||(auction.status==="ended"&&!auction.winner_display_name));
+ return <section style={{...panel,marginTop:14}}>
+  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><h3 style={{fontSize:14,color:"#14294b",margin:0}}>Vente aux enchères LIVE</h3><small style={{fontSize:10,color:"#9a753b",fontWeight:800}}>{auction?.status==="active"?"EN COURS":auction?.status==="ended"?"TERMINÉE":auction?.status==="claimed"?"LOT RÉCLAMÉ":auction?.status==="cancelled"?"ANNULÉE":"PRÊTE"}</small></div>
+  {auction?.status==="active"?<div style={{marginTop:12}}>
+   <div style={{fontSize:11,color:"#788396"}}>Mise actuelle</div><div style={{fontSize:25,fontWeight:850,color:"#14294b"}}>{liveMoney(auction.current_price)}</div>
+   <div style={{fontSize:12,color:"#536176",marginTop:4}}>Prochaine mise minimale : <b>{liveMoney(auction.current_price+auction.minimum_increment)}</b></div>
+   <div style={{fontSize:11,color:"#788396",marginTop:4}}>Fin prévue : {new Date(auction.ends_at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}</div>
+   {canManage&&<div style={{display:"flex",gap:8,marginTop:12,flexWrap:"wrap"}}><button type="button" style={primary} disabled={busy} onClick={()=>void finish(false)}>Clore l’enchère</button><button type="button" style={secondary} disabled={busy} onClick={()=>void finish(true)}>Annuler</button></div>}
+  </div>:auction?.status==="ended"?<p style={{fontSize:12,color:"#536176",margin:"12px 0"}}>{auction.winner_display_name?"Gagnant : "+auction.winner_display_name+" · "+liveMoney(auction.current_price):"Aucune mise enregistrée. L’article peut être remis en vente."}</p>:auction?.status==="claimed"?<p style={{fontSize:12,color:"#236b43",margin:"12px 0"}}>Le lot a été réclamé. La commande est créée et le stock réservé.</p>:canStart?<div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:9,marginTop:12}}>
+   <label style={label}>Prix de départ (F CFA)<input style={input} type="number" min="1" step="1" value={startingPrice} onChange={e=>setStartingPrice(e.target.value)}/></label>
+   <label style={label}>Incrément minimum<input style={input} type="number" min="1" step="1" value={increment} onChange={e=>setIncrement(e.target.value)}/></label>
+   <label style={{...label,gridColumn:"1 / -1"}}>Durée de l’enchère<select style={input} value={duration} onChange={e=>setDuration(e.target.value)}><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></label>
+   <button type="button" style={{...primary,gridColumn:"1 / -1"}} disabled={busy||!productId||Number(startingPrice)<=0||Number(increment)<=0} onClick={()=>void start()}>{busy?"Démarrage…":"Démarrer l’enchère sur l’article épinglé"}</button>
+  </div>:<p style={{fontSize:12,color:"#788396",margin:"12px 0"}}>{canManage?"Épingle un article disponible avant de démarrer une enchère.":"Aucune enchère active pour le moment."}</p>}
+  {bids.length>0&&<div style={{marginTop:12,borderTop:"1px solid #e8ebf0",paddingTop:10}}><b style={{fontSize:11,color:"#536176"}}>Dernières mises</b>{bids.slice(-5).reverse().map(bid=><div key={bid.id} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:11,color:"#536176",padding:"5px 0"}}><span>{bid.display_name}</span><b>{liveMoney(bid.amount)}</b></div>)}</div>}
+  {error&&<p role="alert" style={{fontSize:11,color:"#a52a21",margin:"10px 0 0"}}>{error}</p>}
+ </section>;
+}
+
+function LiveAuctionViewer({sessionId,viewerId,active,onLockChange}:{sessionId:string;viewerId:string;active:boolean;onLockChange:(locked:boolean)=>void}){
+ const [auction,setAuction]=useState<AuctionRow|null>(null);
+ const [bids,setBids]=useState<Array<{id:string;display_name:string;amount:number;created_at:string}>>([]);
+ const [isWinner,setIsWinner]=useState(false);
+ const [amount,setAmount]=useState("");
+ const [claimForm,setClaimForm]=useState({customer_name:"",customer_phone:"",customer_email:""});
+ const [claimBusy,setClaimBusy]=useState(false);
+ const [bidBusy,setBidBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [orderNumber,setOrderNumber]=useState("");
+ const [secondsLeft,setSecondsLeft]=useState(0);
+ useEffect(()=>{if(!active||!sessionId||!viewerId)return;let running=true,busy=false;
+  const poll=async()=>{if(!running||busy)return;busy=true;try{const data=await api({action:"auction_poll",id:sessionId,viewer_id:viewerId});if(!running)return;const next=data.auction||null;setAuction(next);setBids(data.bids||[]);setIsWinner(Boolean(data.is_winner));setError("");if(next?.status==="active"&&!amount)setAmount(String(Number(next.current_price)+Number(next.minimum_increment)));}catch(e){if(running)setError(e instanceof Error?e.message:"Enchère indisponible");}finally{busy=false;}};
+  void poll();const timer=window.setInterval(()=>void poll(),1500);return()=>{running=false;window.clearInterval(timer);};
+ },[active,sessionId,viewerId]);
+ useEffect(()=>{if(!active)return;const timer=window.setInterval(()=>setSecondsLeft(auction?.ends_at?Math.max(0,Math.ceil((new Date(auction.ends_at).getTime()-Date.now())/1000)):0),500);return()=>window.clearInterval(timer);},[active,auction?.ends_at]);
+ useEffect(()=>{const locked=Boolean(auction&&(auction.status==="active"||auction.status==="claimed"||(auction.status==="ended"&&auction.winner_display_name)));onLockChange(locked);},[auction?.id,auction?.status,auction?.winner_display_name]);
+ useEffect(()=>{if(!active)return;let running=true;fetch("/api/customer",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(running&&data.authenticated)setClaimForm(current=>({...current,customer_name:data.customer?.name||current.customer_name,customer_phone:data.customer?.phone||current.customer_phone,customer_email:data.customer?.email||current.customer_email}));}).catch(()=>{});return()=>{running=false;};},[active]);
+ const bid=async(event:React.FormEvent)=>{event.preventDefault();if(!auction||!viewerId)return;setBidBusy(true);setError("");try{await api({action:"auction_bid",id:sessionId,viewer_id:viewerId,amount:Number(amount)});setAmount("");}catch(e){setError(e instanceof Error?e.message:"Mise refusée");}finally{setBidBusy(false);}};
+ const claim=async(event:React.FormEvent)=>{event.preventDefault();if(!auction||!viewerId)return;setClaimBusy(true);setError("");try{const data=await api({action:"auction_claim",id:sessionId,auction_id:auction.id,viewer_id:viewerId,...claimForm});setOrderNumber(data.order?.order_number||"");}catch(e){setError(e instanceof Error?e.message:"Réclamation impossible");}finally{setClaimBusy(false);}};
+ if(!active||!auction)return null;
+ return <section style={{position:"absolute",zIndex:4,top:84,right:12,width:"min(270px,48%)",maxHeight:"55%",overflowY:"auto",padding:11,border:"1px solid rgba(255,255,255,.25)",borderRadius:13,background:"rgba(12,14,18,.76)",backdropFilter:"blur(10px)",color:"#fff",boxShadow:"0 6px 24px rgba(0,0,0,.18)"}}>
+  <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><b style={{fontSize:11,letterSpacing:".06em"}}>ENCHÈRE EN DIRECT</b><small style={{fontSize:9,color:"#f1d49b"}}>{auction.status==="active"?"ACTIVE":auction.status==="ended"?"TERMINÉE":auction.status==="claimed"?"VENDU":"ANNULÉE"}</small></div>
+  {auction.status==="active"?<><div style={{fontSize:10,color:"rgba(255,255,255,.72)",marginTop:9}}>Mise actuelle</div><div style={{fontSize:22,fontWeight:850,color:"#f1d49b"}}>{liveMoney(auction.current_price)}</div><div style={{fontSize:10,marginTop:2}}>Prochaine mise : {liveMoney(auction.current_price+auction.minimum_increment)} · {Math.floor(secondsLeft/60)}:{String(secondsLeft%60).padStart(2,"0")}</div>
+   <form onSubmit={bid} style={{display:"flex",gap:6,marginTop:9}}><input aria-label="Montant de la mise" type="number" min={auction.current_price+auction.minimum_increment} step="1" value={amount||String(auction.current_price+auction.minimum_increment)} onChange={e=>setAmount(e.target.value)} style={{minWidth:0,width:"100%",padding:"8px 9px",borderRadius:8,border:"1px solid rgba(255,255,255,.35)",background:"rgba(255,255,255,.12)",color:"#fff"}}/><button type="submit" disabled={bidBusy} style={{border:0,borderRadius:8,padding:"0 10px",background:"#f1d49b",color:"#172033",fontWeight:800,fontSize:10}}>{bidBusy?"…":"Miser"}</button></form>
+  </>:auction.status==="ended"&&isWinner&&!orderNumber?<><div style={{fontSize:12,color:"#f1d49b",marginTop:8}}>Tu as remporté l’article à {liveMoney(auction.current_price)}.</div><form onSubmit={claim} style={{display:"grid",gap:6,marginTop:8}}><input required minLength={2} placeholder="Nom complet" value={claimForm.customer_name} onChange={e=>setClaimForm({...claimForm,customer_name:e.target.value})} style={{...input,fontSize:11,padding:8}}/><input required type="tel" placeholder="Téléphone" value={claimForm.customer_phone} onChange={e=>setClaimForm({...claimForm,customer_phone:e.target.value})} style={{...input,fontSize:11,padding:8}}/><input type="email" placeholder="E-mail (facultatif)" value={claimForm.customer_email} onChange={e=>setClaimForm({...claimForm,customer_email:e.target.value})} style={{...input,fontSize:11,padding:8}}/><button type="submit" disabled={claimBusy} style={{border:0,borderRadius:8,padding:9,background:"#f1d49b",color:"#172033",fontWeight:800,fontSize:10}}>{claimBusy?"Réservation…":"Réclamer mon article"}</button></form></>:auction.status==="ended"?<div style={{fontSize:11,marginTop:8}}>{auction.winner_display_name?"Gagnant : "+auction.winner_display_name:"Aucune mise retenue"}</div>:auction.status==="claimed"?<div style={{fontSize:11,marginTop:8}}>Le lot a été réservé.</div>:<div style={{fontSize:11,marginTop:8}}>Enchère annulée.</div>}
+  {orderNumber&&<div style={{fontSize:11,color:"#c7f0d5",marginTop:8}}>Commande créée : <b>{orderNumber}</b>. La boutique confirmera la suite.</div>}
+  {bids.slice(-3).reverse().map(row=><div key={row.id} style={{display:"flex",justifyContent:"space-between",gap:6,fontSize:9,color:"rgba(255,255,255,.78)",marginTop:5}}><span>{row.display_name}</span><b>{liveMoney(row.amount)}</b></div>)}
+  {error&&<p role="alert" style={{fontSize:9,color:"#ffc0b8",margin:"7px 0 0"}}>{error}</p>}
+ </section>;
+}
+
 export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [title,setTitle]=useState("Présentation des nouveautés");
  const [sessions,setSessions]=useState<Session[]>([]);
