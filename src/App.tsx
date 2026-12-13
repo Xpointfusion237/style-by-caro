@@ -86,6 +86,14 @@ function Shop() {
   const [customerAuthBusy,setCustomerAuthBusy]=useState(false);
   const [customerAuthError,setCustomerAuthError]=useState("");
   const [customerAuthNotice,setCustomerAuthNotice]=useState("");
+  const [customerProfileForm,setCustomerProfileForm]=useState({name:"",phone:"",email:""});
+  const [customerProfileBusy,setCustomerProfileBusy]=useState(false);
+  const [customerProfileError,setCustomerProfileError]=useState("");
+  const [customerProfileNotice,setCustomerProfileNotice]=useState("");
+  const [customerPasswordForm,setCustomerPasswordForm]=useState({current:"",next:""});
+  const [customerPasswordBusy,setCustomerPasswordBusy]=useState(false);
+  const [customerPasswordError,setCustomerPasswordError]=useState("");
+  const [customerPasswordNotice,setCustomerPasswordNotice]=useState("");
   const [panel, setPanel] = useState<"cart" | "favorites" | "account" | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [collectionsOpen, setCollectionsOpen] = useState(false);
@@ -108,7 +116,7 @@ function Shop() {
   const toastTimer = useRef<number | null>(null);
 
   useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
-  useEffect(()=>{if(customerAccount)setOrderForm(current=>({...current,name:customerAccount.name||current.name,phone:customerAccount.phone||current.phone,email:customerAccount.email||current.email}));},[customerAccount]);
+  useEffect(()=>{if(customerAccount){setOrderForm(current=>({...current,name:customerAccount.name||current.name,phone:customerAccount.phone||current.phone,email:customerAccount.email||current.email}));setCustomerProfileForm({name:customerAccount.name||"",phone:customerAccount.phone||"",email:customerAccount.email||"");}},[customerAccount]);
 
   useEffect(() => {
     let active = true;
@@ -372,6 +380,18 @@ function Shop() {
     try{const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"logout"})});if(!response.ok)throw new Error("Déconnexion impossible");setCustomerAccount(null);setCustomerOrders([]);setCustomerAuthNotice("Vous êtes déconnecté.");}
     catch(error){setCustomerAuthError(error instanceof Error?error.message:"Déconnexion impossible");}
     finally{setCustomerAuthBusy(false);}
+  };
+  const updateCustomerProfile=async(event:React.FormEvent)=>{
+    event.preventDefault();setCustomerProfileBusy(true);setCustomerProfileError("");setCustomerProfileNotice("");
+    try{const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"profile_update",...customerProfileForm})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Mise à jour impossible");setCustomerAccount(result.customer);setCustomerProfileNotice("Coordonnées mises à jour.");}
+    catch(error){setCustomerProfileError(error instanceof Error?error.message:"Mise à jour impossible");}
+    finally{setCustomerProfileBusy(false);}
+  };
+  const changeCustomerPassword=async(event:React.FormEvent)=>{
+    event.preventDefault();setCustomerPasswordBusy(true);setCustomerPasswordError("");setCustomerPasswordNotice("");
+    try{const response=await fetch("/api/customer",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"password_update",current_password:customerPasswordForm.current,new_password:customerPasswordForm.next})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Changement impossible");setCustomerPasswordForm({current:"",next:""});setCustomerPasswordNotice("Mot de passe modifié. Les autres sessions ont été fermées.");}
+    catch(error){setCustomerPasswordError(error instanceof Error?error.message:"Changement impossible");}
+    finally{setCustomerPasswordBusy(false);}
   };
   const trackOrder=async(event:React.FormEvent)=>{event.preventDefault();setTrackingBusy(true);setTrackingError("");setTrackingResult(null);try{const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"track_order",order_number:trackingForm.order_number,customer_phone:trackingForm.phone})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Vérification impossible");setTrackingResult(result.order);}catch(error){setTrackingError(error instanceof Error?error.message:"Erreur de vérification");}finally{setTrackingBusy(false);}};
   const submitReview=async(event:React.FormEvent)=>{event.preventDefault();setReviewSending(true);setReviewFeedback("");try{const response=await fetch("/api/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(reviewForm)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Envoi impossible");setReviewFeedback(result.message||"Avis envoyé pour vérification.");setReviewForm({display_name:"",rating:5,comment:"",website:""});}catch(error){setReviewFeedback(error instanceof Error?error.message:"Impossible d'envoyer votre avis.");}finally{setReviewSending(false);}};
@@ -667,6 +687,25 @@ function Shop() {
                   <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:14}}>
                     <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Points fidélité</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{customerAccount.loyalty_points||0}</b></div>
                     <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Achats cumulés</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{money(Number(customerAccount.lifetime_spend)||0)}</b></div>
+                  </div>
+                  <div style={{display:"grid",gap:14,marginTop:16}}>
+                    <form onSubmit={updateCustomerProfile} className="public-order-form" style={{marginTop:0,paddingTop:14,borderTop:"1px solid #e8ebf0"}}>
+                      <h4 style={{fontSize:13,color:"#14294b",margin:"0 0 8px"}}>Mes coordonnées</h4>
+                      <label>Nom complet<input required minLength={2} maxLength={120} value={customerProfileForm.name} onChange={e=>setCustomerProfileForm({...customerProfileForm,name:e.target.value})}/></label>
+                      <label>Téléphone<input required type="tel" value={customerProfileForm.phone} onChange={e=>setCustomerProfileForm({...customerProfileForm,phone:e.target.value})}/></label>
+                      <label>Adresse e-mail<input required type="email" value={customerProfileForm.email} onChange={e=>setCustomerProfileForm({...customerProfileForm,email:e.target.value})}/></label>
+                      <button type="submit" disabled={customerProfileBusy}>{customerProfileBusy?"Enregistrement…":"Enregistrer mes coordonnées"}</button>
+                      {customerProfileError&&<p role="alert" style={{fontSize:11,color:"#a52a21"}}>{customerProfileError}</p>}
+                      {customerProfileNotice&&<p role="status" style={{fontSize:11,color:"#236b43"}}>{customerProfileNotice}</p>}
+                    </form>
+                    <form onSubmit={changeCustomerPassword} className="public-order-form" style={{marginTop:0,paddingTop:14,borderTop:"1px solid #e8ebf0"}}>
+                      <h4 style={{fontSize:13,color:"#14294b",margin:"0 0 8px"}}>Sécurité du compte</h4>
+                      <label>Mot de passe actuel<input required type="password" autoComplete="current-password" value={customerPasswordForm.current} onChange={e=>setCustomerPasswordForm({...customerPasswordForm,current:e.target.value})}/></label>
+                      <label>Nouveau mot de passe<input required type="password" minLength={8} maxLength={128} autoComplete="new-password" value={customerPasswordForm.next} onChange={e=>setCustomerPasswordForm({...customerPasswordForm,next:e.target.value})} placeholder="8 caractères minimum"/></label>
+                      <button type="submit" disabled={customerPasswordBusy}>{customerPasswordBusy?"Mise à jour…":"Modifier mon mot de passe"}</button>
+                      {customerPasswordError&&<p role="alert" style={{fontSize:11,color:"#a52a21"}}>{customerPasswordError}</p>}
+                      {customerPasswordNotice&&<p role="status" style={{fontSize:11,color:"#236b43"}}>{customerPasswordNotice}</p>}
+                    </form>
                   </div>
                   <h4 style={{fontSize:14,color:"#14294b",margin:"18px 0 8px"}}>Mes commandes</h4>
                   {customerOrders.length?customerOrders.map(order=><div key={order.id} style={{padding:"12px 0",borderTop:"1px solid #e8ebf0"}}>
