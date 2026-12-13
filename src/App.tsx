@@ -116,7 +116,7 @@ function Shop() {
   const toastTimer = useRef<number | null>(null);
 
   useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(async response=>{if(!response.ok)throw new Error("Compte client indisponible");return response.json();}).then(data=>{if(active&&data.authenticated){setCustomerAccount(data.customer);setCustomerOrders(data.orders||[]);}}).catch(()=>{});return()=>{active=false;};},[]);
-  useEffect(()=>{if(customerAccount){setOrderForm(current=>({...current,name:customerAccount.name||current.name,phone:customerAccount.phone||current.phone,email:customerAccount.email||current.email}));setCustomerProfileForm({name:customerAccount.name||"",phone:customerAccount.phone||"",email:customerAccount.email||"");}},[customerAccount]);
+  useEffect(()=>{if(customerAccount){setOrderForm(current=>({...current,name:customerAccount.name||current.name,phone:customerAccount.phone||current.phone,email:customerAccount.email||current.email}));setCustomerProfileForm({name:customerAccount.name||"",phone:customerAccount.phone||"",email:customerAccount.email||""});}},[customerAccount]);
 
   useEffect(() => {
     let active = true;
