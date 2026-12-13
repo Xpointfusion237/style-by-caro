@@ -66,6 +66,8 @@ function Shop() {
   const [cart, setCart] = useState<string[]>(() => readStoredIds("style-by-caro:cart"));
   const [shopProducts, setShopProducts] = useState<Product[]>([]);
   const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const [catalogError, setCatalogError] = useState("");
+  const [catalogRetry, setCatalogRetry] = useState(0);
   const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
   const [hoverVariantIndex, setHoverVariantIndex] = useState(0);
   const [hoverGalleryIndex, setHoverGalleryIndex] = useState(0);
@@ -299,13 +301,16 @@ function Shop() {
             spriteX: 0, image_url: p.image_url || undefined, images: Array.isArray(p.images) ? p.images : [],
             stock: Number(p.stock) || 0, color: p.color || "", size: p.size || "", real: true
           })));
+          setCatalogError("");
           setCatalogLoaded(true);
-        }).catch(() => {});
+        }).catch(() => {
+          if (active) setCatalogError("Le catalogue ne peut pas être chargé pour le moment. Vérifiez votre connexion puis réessayez.");
+        });
     };
     refreshCatalog();
     const timer = window.setInterval(refreshCatalog, 10 * 60 * 1000);
     return () => { active = false; window.clearInterval(timer); };
-  }, []);
+  }, [catalogRetry]);
 
   useEffect(() => {
     const previewMode = new URLSearchParams(window.location.search).has("phonePreview");
@@ -562,7 +567,7 @@ function Shop() {
                   );
                 })}
               </div>
-              {visibleProducts.length === 0 && <div className="empty-state">{shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
+              {visibleProducts.length === 0 && <div className="empty-state" role="status">{shopProducts.length === 0 && catalogError ? <><p>{catalogError}</p><button type="button" onClick={() => setCatalogRetry(value => value + 1)}>Réessayer</button></> : shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
 
             </section>
           </div>
