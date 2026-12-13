@@ -246,7 +246,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action==="auction_end"||action==="auction_cancel"){
    if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
    if(!validId(sessionId))return json({error:"Session invalide."},400);
-   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id,status&id=eq."+sessionId+"&limit=1");
    if(!sessions[0])return json({error:"Session introuvable."},404);
    if(actor?.role!=="developer"&&sessions[0].shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
    const auctionId=clean(body.auction_id,80);if(!validId(auctionId))return json({error:"Enchère invalide."},400);
