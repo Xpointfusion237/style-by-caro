@@ -116,7 +116,7 @@ function LiveAuctionViewer({sessionId,viewerId,active,onLockChange}:{sessionId:s
  const [error,setError]=useState("");
  const [orderNumber,setOrderNumber]=useState("");
  const [secondsLeft,setSecondsLeft]=useState(0);
- useEffect(()=>{if(!active||!sessionId||!viewerId)return;let running=true,busy=false;
+ useEffect(()=>{if(!active||!sessionId||!viewerId){setAuction(null);setBids([]);setIsWinner(false);onLockChange(false);return;}let running=true,busy=false;
   const poll=async()=>{if(!running||busy)return;busy=true;try{const data=await api({action:"auction_poll",id:sessionId,viewer_id:viewerId});if(!running)return;const next=data.auction||null;setAuction(next);setBids(data.bids||[]);setIsWinner(Boolean(data.is_winner));setError("");if(next?.status==="active"&&!amountTouchedRef.current)setAmount(String(Number(next.current_price)+Number(next.minimum_increment)));}catch(e){if(running)setError(e instanceof Error?e.message:"Enchère indisponible");}finally{busy=false;}};
   void poll();const timer=window.setInterval(()=>void poll(),1500);return()=>{running=false;window.clearInterval(timer);};
  },[active,sessionId,viewerId]);
