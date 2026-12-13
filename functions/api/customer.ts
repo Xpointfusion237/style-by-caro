@@ -58,17 +58,9 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(existingAccount.length)return json({error:"Un compte existe déjà avec cette adresse e-mail."},409);
    const byEmail=await supabaseSelect<any>(env,"customers","select=id,name,phone,email&email="+eq(email)+"&shop_id=is.null&limit=2");
    const byPhone=await supabaseSelect<any>(env,"customers","select=id,name,phone,email&phone="+eq(phone)+"&shop_id=is.null&limit=2");
-   let customer:any=null;
-   if(byEmail.length||byPhone.length){
-    if(byEmail.length!==1||byPhone.length!==1||byEmail[0].id!==byPhone[0].id)return json({error:"Ces coordonnées correspondent à une fiche client existante mais ne concordent pas. La boutique devra vérifier le rattachement du compte."},409);
-    customer=byEmail[0];
-    const linked=await supabaseSelect<any>(env,"customer_accounts","select=id&customer_id="+eq(customer.id)+"&limit=1");
-    if(linked.length)return json({error:"Cette fiche client possède déjà un compte."},409);
-    await supabaseUpdate(env,"customers","id="+eq(customer.id)+"&shop_id=is.null",{name,phone,email});
-   }else{
-    const rows=await supabaseInsert<any>(env,"customers",{id:crypto.randomUUID(),name,phone,email,notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:null});
-    customer=rows[0];
-   }
+   if(byEmail.length||byPhone.length)return json({error:"Une fiche client existe déjà avec ces coordonnées. Pour protéger son historique et ses points fidélité, la boutique doit vérifier et rattacher ce compte."},409);
+   const rows=await supabaseInsert<any>(env,"customers",{id:crypto.randomUUID(),name,phone,email,notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:null});
+   const customer=rows[0];
    const salt=makeSalt(),saltBytes=Uint8Array.from(atob(salt),value=>value.charCodeAt(0));
    const passwordHash=await derivePassword(password,saltBytes);
    const accounts=await supabaseInsert<any>(env,"customer_accounts",{customer_id:customer.id,email,password_hash:passwordHash,password_salt:salt,is_active:true});
