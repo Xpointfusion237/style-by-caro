@@ -226,8 +226,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!orderNo||phone.length<8)return json({error:"Numéro de commande et téléphone valides obligatoires."},400);
    const order=(await supabaseSelect<any>(env,"orders","select=id,order_number,customer_phone,status,payment_status,total,created_at&order_number="+eq(orderNo)+"&limit=1"))[0];
    if(!order||String(order.customer_phone||"").replace(/[^0-9]/g,"")!==phone)return json({error:"Commande introuvable. Vérifiez le numéro de commande et le téléphone utilisés."},404);
-   const items=await supabaseSelect<any>(env,"order_items","select=product_name,quantity&order_id="+eq(order.id));
-   return json({success:true,order:{...order,items}});
+   const [items,timeline]=await Promise.all([
+    supabaseSelect<any>(env,"order_items","select=product_name,quantity&order_id="+eq(order.id)),
+    supabaseSelect<any>(env,"order_status_history","select=event_type,status,payment_status,changed_at&order_id="+eq(order.id)+"&order=changed_at.asc,id.asc")
+   ]);
+   return json({success:true,order:{...order,items,timeline}});
   }
 
   if(action==="order_status"){
