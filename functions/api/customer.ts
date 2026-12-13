@@ -35,7 +35,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const identity=await currentCustomer(request,env);
   if(!identity)return json({authenticated:false});
   const customer=identity.customer;
-  const orders=await supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&shop_id=is.null&order=created_at.desc&limit=100");
+  const orders=await supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=100");
   const detailed=await Promise.all(orders.map(async(order:any)=>{
    const items=await supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order=id.asc");
    return {...order,items};
