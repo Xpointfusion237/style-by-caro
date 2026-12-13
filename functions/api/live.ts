@@ -222,9 +222,14 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     else{auctions=await supabaseSelect<any>(env,"live_auctions","select=*&session_id=eq."+sessionId+"&order=created_at.desc&limit=1");auction=auctions[0]||null;}
    }
    const bids=auction?await supabaseSelect<any>(env,"live_bids","select=id,display_name,amount,created_at&auction_id=eq."+auction.id+"&order=created_at.desc&limit=20"):[];
-   const safeAuction=auction?{id:auction.id,session_id:auction.session_id,product_id:auction.product_id,status:auction.status,starting_price:auction.starting_price,current_price:auction.current_price,minimum_increment:auction.minimum_increment,duration_seconds:auction.duration_seconds,ends_at:auction.ends_at,winner_display_name:auction.winner_display_name,created_at:auction.created_at}:null;
+   let displayStatus=auction?.status;
+   if(auction?.status==="claimed"&&auction.winner_order_id){
+    const order=(await supabaseSelect<any>(env,"orders","select=status&id=eq."+encodeURIComponent(auction.winner_order_id)+"&limit=1"))[0];
+    if(order?.status==="cancelled")displayStatus="cancelled";
+   }
+   const safeAuction=auction?{id:auction.id,session_id:auction.session_id,product_id:auction.product_id,status:displayStatus,starting_price:auction.starting_price,current_price:auction.current_price,minimum_increment:auction.minimum_increment,duration_seconds:auction.duration_seconds,ends_at:auction.ends_at,winner_display_name:auction.winner_display_name,created_at:auction.created_at}:null;
    const viewerId=clean(body.viewer_id,80);
-   return json({auction:safeAuction,bids:bids.reverse(),is_winner:Boolean(auction&&viewerId&&viewerId===auction.winner_participant_id)});
+   return json({auction:safeAuction,bids:bids.reverse(),is_winner:Boolean(auction&&viewerId&&viewerId===auction.winner_participant_id&&auction.status==="ended")});
   }
   if(action==="auction_start"){
    if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
