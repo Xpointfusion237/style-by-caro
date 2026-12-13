@@ -109,6 +109,7 @@ function Shop() {
   const [reviewForm, setReviewForm] = useState({ display_name:"", rating:5, comment:"", website:"" });
   const [reviewSending, setReviewSending] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState("");
+  const [reviewFormOpen, setReviewFormOpen] = useState(false);
   const adminSequence = useRef("");
   const adminSequenceTime = useRef(0);
   const [campaignIndex, setCampaignIndex] = useState(0);
@@ -604,6 +605,7 @@ function Shop() {
           <span className="reviews-kicker">VOTRE EXPÉRIENCE COMPTE</span>
           <h2 id="customer-reviews-title">Avis clients</h2>
           <p>Les retours sur votre expérience chez Style By Caro.</p>
+          <button type="button" className="review-open-button" aria-expanded={reviewFormOpen} aria-controls="review-submission-form" onClick={()=>setReviewFormOpen(open=>!open)}>{reviewFormOpen?"Fermer le formulaire":"Laisser un avis"}</button>
         </div>
         {reviews.length>0 && <div className="review-list" aria-label="Avis approuvés">
           {reviews.map(review=><article className="review-entry" key={review.id}>
@@ -612,7 +614,7 @@ function Shop() {
             <time dateTime={review.created_at}>{new Date(review.created_at).toLocaleDateString("fr-FR")}</time>
           </article>)}
         </div>}
-        <form className="review-form" onSubmit={submitReview}>
+        {reviewFormOpen && <form id="review-submission-form" className="review-form" onSubmit={submitReview}>
           <h3>Donnez votre avis</h3>
           <p>Votre avis sera vérifié par la boutique avant sa publication.</p>
           <label>Votre nom<input value={reviewForm.display_name} onChange={event=>setReviewForm(current=>({...current,display_name:event.target.value}))} minLength={2} maxLength={60} required placeholder="Nom ou prénom" /></label>
@@ -621,7 +623,7 @@ function Shop() {
           <input className="review-honeypot" tabIndex={-1} autoComplete="off" aria-hidden="true" value={reviewForm.website} onChange={event=>setReviewForm(current=>({...current,website:event.target.value}))} />
           <button className="review-submit" type="submit" disabled={reviewSending}>{reviewSending?"Envoi…":"Envoyer mon avis"}</button>
           {reviewFeedback && <p className="review-feedback" role="status">{reviewFeedback}</p>}
-        </form>
+        </form>}
       </section>
 
       <footer className="site-footer" id="contact">
