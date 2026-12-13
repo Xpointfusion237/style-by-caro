@@ -799,6 +799,7 @@ function Shop() {
                   <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:14}}>
                     <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Points fidélité</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{customerAccount.loyalty_points||0}</b></div>
                     <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Achats cumulés</small><b style={{display:"block",fontSize:19,color:"#14294b"}}>{money(Number(customerAccount.lifetime_spend)||0)}</b></div>
+                    <div style={{background:"#fff",borderRadius:9,padding:10,flex:"1 1 110px"}}><small style={{color:"#788396"}}>Statut fidélité</small><b style={{display:"block",fontSize:16,color:"#14294b",marginTop:3}}>{customerAccount.loyalty_tier||"Fidèle"}</b></div>
                   </div>
                   <div style={{display:"grid",gap:14,marginTop:16}}>
                     <form onSubmit={updateCustomerProfile} className="public-order-form" style={{marginTop:0,paddingTop:14,borderTop:"1px solid #e8ebf0"}}>
