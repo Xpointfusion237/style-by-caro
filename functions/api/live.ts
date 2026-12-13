@@ -126,6 +126,14 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(action==="viewer_signal"){
     const payload=body.payload as Record<string,unknown>|undefined,serialized=JSON.stringify(payload||{});
     if(serialized.length>12000||!payload||!["offer","candidate"].includes(clean(payload.type,20)))return json({error:"Signal WebRTC invalide."},400);
+    if(payload.type==="offer"&&typeof payload.sdp==="string"){
+     const audioSection=payload.sdp.split(/\r?\nm=/).find((section:string)=>section.startsWith("audio "));
+     const sendsAudio=Boolean(audioSection&&/(?:^|\r?\n)a=(?:sendrecv|sendonly)(?:\r?\n|$)/.test(audioSection));
+     if(sendsAudio){
+      const permission=await supabaseSelect<any>(env,"live_speaker_requests","select=id&session_id=eq."+sessionId+"&participant_id=eq."+viewerId+"&status=eq.approved&limit=1");
+      if(!permission.length)return json({error:"Le modérateur doit autoriser ton microphone avant son activation."},403);
+     }
+    }
     await supabaseInsert(env,"live_signals",{session_id:sessionId,from_id:viewerId,to_id:"host-"+sessionId,payload});
     return json({success:true});
    }
@@ -210,6 +218,15 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    else await supabaseInsert(env,"live_speaker_requests",{session_id:sessionId,participant_id:participantId,display_name:displayName});
    return json({success:true,status:"pending"});
   }
+  if(action==="speaker_status"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const participantId=clean(body.participant_id,80);
+   if(!validId(participantId))return json({error:"Participant invalide."},400);
+   const participants=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+participantId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
+   if(!participants.length)return json({error:"Connexion au direct introuvable."},403);
+   const rows=await supabaseSelect<any>(env,"live_speaker_requests","select=status&session_id=eq."+sessionId+"&participant_id=eq."+participantId+"&limit=1");
+   return json({status:rows[0]?.status||"none"});
+  }
   if(action==="speaker_poll"||action==="speaker_decide"){
    if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
    if(!validId(sessionId))return json({error:"Session invalide."},400);
@@ -222,8 +239,14 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    const requestId=clean(body.request_id,80),decision=clean(body.decision,20);
    if(!/^[0-9a-f-]{36}$/i.test(requestId)||!["approved","rejected","ended"].includes(decision))return json({error:"Décision invalide."},400);
+   const requestRows=await supabaseSelect<any>(env,"live_speaker_requests","select=id,participant_id,status&session_id=eq."+sessionId+"&id=eq."+requestId+"&limit=1");
+   if(!requestRows[0])return json({error:"Demande de parole introuvable."},404);
+   if(decision==="approved"){
+    const participant=await supabaseSelect<any>(env,"live_participants","select=id&session_id=eq."+sessionId+"&id=eq."+requestRows[0].participant_id+"&role=eq.viewer&limit=1");
+    if(!participant.length)return json({error:"Ce spectateur a quitté le direct."},409);
+   }
    await supabaseUpdate(env,"live_speaker_requests","id=eq."+requestId+"&session_id=eq."+sessionId,{status:decision,updated_at:new Date().toISOString()});
-   return json({success:true,status:decision});
+   return json({success:true,status:decision,participant_id:requestRows[0].participant_id});
   }
   return json({error:"Action LIVE inconnue."},400);
  }catch(e){return json({error:"Opération LIVE Supabase impossible.",detail:String(e)},500)}
