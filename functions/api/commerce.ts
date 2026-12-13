@@ -225,7 +225,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!await publicRateLimit(env,request,12))return json({error:"Trop de vérifications depuis cette connexion. Réessayez plus tard."},429,{"Retry-After":"3600"});
    const orderNo=text(b.order_number,80).toUpperCase(),phone=text(b.customer_phone,40).replace(/[^0-9]/g,"");
    if(!orderNo||phone.length<8)return json({error:"Numéro de commande et téléphone valides obligatoires."},400);
-   const order=(await supabaseSelect<any>(env,"orders","select=id,order_number,customer_phone,status,payment_status,total,created_at,estimated_delivery_at,delivered_at&order_number="+eq(orderNo)+"&limit=1"))[0];
+   const order=(await supabaseSelect<any>(env,"orders","select=id,order_number,customer_phone,status,payment_status,subtotal,delivery_fee,delivery_fee_confirmed,total,created_at,estimated_delivery_at,delivered_at&order_number="+eq(orderNo)+"&limit=1"))[0];
    if(!order||String(order.customer_phone||"").replace(/[^0-9]/g,"")!==phone)return json({error:"Commande introuvable. Vérifiez le numéro de commande et le téléphone utilisés."},404);
    const [items,timeline]=await Promise.all([
     supabaseSelect<any>(env,"order_items","select=product_name,quantity&order_id="+eq(order.id)),
