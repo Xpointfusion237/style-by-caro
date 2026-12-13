@@ -184,8 +184,9 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action==="create_order"){
    const origin=request.headers.get("Origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"Origine de commande refusée."},403);
    if(!await publicRateLimit(env,request,8))return json({error:"Trop de demandes depuis cette connexion. Réessayez plus tard."},429,{"Retry-After":"3600"});
-   const customerName=text(b.customer_name,160),phone=text(b.customer_phone,40),items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
-   if(!customerName||!phone||!items.length)return json({error:"Nom, téléphone et au moins un article sont obligatoires."},400);
+   const customerName=text(b.customer_name,160),phone=text(b.customer_phone,40),phoneDigits=phone.replace(/\\D/g,""),customerEmail=text(b.customer_email,160).toLowerCase(),items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
+   if(customerName.length<2||phoneDigits.length<8||phoneDigits.length>15||!items.length)return json({error:"Indiquez un nom valide, un téléphone valide et au moins un article."},400);
+   if(customerEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail))return json({error:"L’adresse e-mail indiquée n’est pas valide."},400);
    if(items.length>15)return json({error:"Une commande ne peut pas dépasser 15 références différentes."},400);
    const groupedOrderItems=new Map<string,number>();
    for(const item of items){const productId=text(item.product_id,80),qty=num(item.quantity);if(!productId||!Number.isInteger(qty)||qty<=0)return json({error:"Chaque quantité doit être un nombre entier positif."},400);groupedOrderItems.set(productId,(groupedOrderItems.get(productId)||0)+qty);}
@@ -202,7 +203,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    const deliveryFee=orderCreator?Math.max(0,Math.round(num(b.delivery_fee))):0,total=subtotal+deliveryFee,orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
-   const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:text(b.customer_email,160),delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total};
+   const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total};
    const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line}));
    const order=await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
    try{
