@@ -251,15 +251,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const session=sessions[0];if(!session)return json({error:"Le direct doit être en cours."},404);
    if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
    if(!session.pinned_product_id)return json({error:"Épingle d'abord l'article à mettre aux enchères."},409);
-   const shopFilter=session.shop_id?"eq."+session.shop_id:"is.null";
-   const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,active,shop_id&id=eq."+encodeURIComponent(session.pinned_product_id)+"&active=eq.true&shop_id="+shopFilter+"&limit=1"))[0];
-   if(!product||Number(product.stock)<1)return json({error:"L'article épinglé est indisponible ou en rupture de stock."},409);
    const startingPrice=Number(body.starting_price),increment=Number(body.minimum_increment),duration=Number(body.duration_seconds)||120;
    if(!Number.isSafeInteger(startingPrice)||startingPrice<1||!Number.isSafeInteger(increment)||increment<1||!Number.isInteger(duration)||duration<30||duration>600)return json({error:"Prix de départ, incrément et durée invalides."},400);
-   const existing=await supabaseSelect<any>(env,"live_auctions","select=id&session_id=eq."+sessionId+"&status=eq.active&limit=1");
-   if(existing.length)return json({error:"Une enchère est déjà active sur ce direct."},409);
-   const rows=await supabaseInsert<any>(env,"live_auctions",{session_id:sessionId,product_id:product.id,shop_id:session.shop_id,status:"active",starting_price:startingPrice,current_price:startingPrice,minimum_increment:increment,duration_seconds:duration,ends_at:new Date(Date.now()+duration*1000).toISOString(),created_by:actor?.email||""});
-   return json({success:true,auction:rows[0]},201);
+   const result=await supabaseRpc<any>(env,"start_live_auction_atomic",{p_session_id:sessionId,p_product_id:session.pinned_product_id,p_starting_price:startingPrice,p_increment:increment,p_duration:duration,p_created_by:actor?.email||""});
+   if(!result?.success)return json({error:result?.error||"Démarrage de l’enchère impossible."},409);
+   return json({success:true,auction:result.auction},201);
   }
   if(action==="auction_end"||action==="auction_cancel"){
    if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
