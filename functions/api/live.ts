@@ -228,8 +228,10 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     if(order?.status==="cancelled")displayStatus="cancelled";
    }
    const safeAuction=auction?{id:auction.id,session_id:auction.session_id,product_id:auction.product_id,status:displayStatus,starting_price:auction.starting_price,current_price:auction.current_price,minimum_increment:auction.minimum_increment,duration_seconds:auction.duration_seconds,ends_at:auction.ends_at,winner_display_name:auction.winner_display_name,created_at:auction.created_at}:null;
-   const viewerId=clean(body.viewer_id,80);
-   return json({auction:safeAuction,bids:bids.reverse(),is_winner:Boolean(auction&&viewerId&&viewerId===auction.winner_participant_id&&auction.status==="ended")});
+   const viewerId=clean(body.viewer_id,80),isWinner=Boolean(auction&&viewerId&&viewerId===auction.winner_participant_id&&displayStatus!=="cancelled");
+   let winnerOrderNumber="";
+   if(isWinner&&auction?.winner_order_id){const order=(await supabaseSelect<any>(env,"orders","select=order_number&id=eq."+encodeURIComponent(auction.winner_order_id)+"&limit=1"))[0];winnerOrderNumber=order?.order_number||"";}
+   return json({auction:safeAuction,bids:bids.reverse(),is_winner:isWinner,winner_order_number:winnerOrderNumber});
   }
   if(action==="auction_start"){
    if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
