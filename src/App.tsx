@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import mockup from "../photo/Boutique mode élégante Style by Caro.png";
 import Admin from "./Admin";
-import { LivePage } from "./Live";
+import { LiveModeratorPage, LivePage } from "./Live";
 
 type CustomerReview = { id:string; display_name:string; rating:number; comment:string; sentiment:"positive"|"neutral"|"negative"; created_at:string; };
 
@@ -684,7 +684,7 @@ function Shop() {
 
 function App() {
   const emailVerificationReturn = window.location.hash.includes("access_token=");
-  return (window.location.pathname === "/admin" || window.location.pathname === "/admin/" || emailVerificationReturn) ? <Admin /> : (window.location.pathname === "/live" || window.location.pathname === "/live/") ? <LivePage /> : <Shop />;
+  return (window.location.pathname === "/admin" || window.location.pathname === "/admin/" || emailVerificationReturn) ? <Admin /> : (window.location.pathname === "/live/moderation" || window.location.pathname === "/live/moderation/") ? <LiveModeratorPage /> : (window.location.pathname === "/live" || window.location.pathname === "/live/") ? <LivePage /> : <Shop />;
 }
 
 export default App;
