@@ -27,11 +27,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  let body:any;try{body=await request.json()}catch{return json({error:"Données invalides."},400)}
  const productId=clean(body.product_id,80),name=clean(body.name,120);
  const email=clean(body.email,160).toLowerCase(),rawPhone=clean(body.phone,40);
- const phoneDigits=rawPhone.replace(/\\D/g,"");
+ const phoneDigits=rawPhone.replace(/\D/g,"");
  const phone=rawPhone?(rawPhone.startsWith("+")?"+"+phoneDigits:phoneDigits.startsWith("225")?"+"+phoneDigits:phoneDigits.length===8||phoneDigits.length===10?"+225"+phoneDigits:"+"+phoneDigits):"";
  if(!productId||(!email&&!phone))return json({error:"Indiquez un e-mail ou un numéro de téléphone."},400);
- if(email&&!/^\\S+@\\S+\\.\\S+$/.test(email))return json({error:"Adresse e-mail invalide."},400);
- if(phone&&!/^\\+[1-9]\\d{7,14}$/.test(phone))return json({error:"Numéro de téléphone invalide."},400);
+ if(email&&!/^\S+@\S+\.\S+$/.test(email))return json({error:"Adresse e-mail invalide."},400);
+ if(phone&&!/^\+[1-9]\d{7,14}$/.test(phone))return json({error:"Numéro de téléphone invalide."},400);
  try{
   const product=(await supabaseSelect<any>(env,"products","select=id,name,stock,active,shop_id&id="+eq(productId)+"&active=eq.true&limit=1"))[0];
   if(!product)return json({error:"Cet article n'est plus disponible dans le catalogue."},404);
