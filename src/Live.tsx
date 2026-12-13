@@ -31,7 +31,6 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [videoEnabled,setVideoEnabled]=useState(true);
  const [productToPin,setProductToPin]=useState("");
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
- const [cartFeedback,setCartFeedback]=useState("");
  const [pinBusy,setPinBusy]=useState(false);
  const [viewerCount,setViewerCount]=useState(0);
  const [speakerRequests,setSpeakerRequests]=useState<Array<{id:string;participant_id:string;display_name:string;status:string;created_at:string}>>([]);
@@ -163,6 +162,7 @@ export function LivePage(){
  const [joined,setJoined]=useState(false);
  const [reconnecting,setReconnecting]=useState(false);
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
+ const [cartFeedback,setCartFeedback]=useState("");
  const [viewerAccess,setViewerAccess]=useState<{sessionId:string;viewerId:string}|null>(null);
  const [chatMessages,setChatMessages]=useState<Array<{id:number;display_name:string;message:string;created_at:string}>>([]);
  const [chatText,setChatText]=useState("");
