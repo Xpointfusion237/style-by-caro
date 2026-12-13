@@ -18,12 +18,12 @@ export async function currentCustomer(request:Request,env:Env){
  const now=new Date().toISOString();
  const sessions=await supabaseSelect<any>(env,"customer_sessions","select=id,account_id,expires_at&token_hash="+eq(tokenHash)+"&expires_at=gt."+encodeURIComponent(now)+"&limit=1");
  if(!sessions[0])return null;
- const accounts=await supabaseSelect<any>(env,"customer_accounts","select=id,customer_id,email,is_active&id="+eq(sessions[0].account_id)+"&is_active=eq.true&limit=1");
+ const accounts=await supabaseSelect<any>(env,"customer_accounts","select=id,customer_id,email,phone,is_active&id="+eq(sessions[0].account_id)+"&is_active=eq.true&limit=1");
  const account=accounts[0];
  if(!account)return null;
  const customers=await supabaseSelect<any>(env,"customers","select=id,name,phone,email,loyalty_points,lifetime_spend,loyalty_tier,shop_id&id="+eq(account.customer_id)+"&shop_id=is.null&limit=1");
  if(!customers[0])return null;
- return {accountId:account.id,customer:customers[0]};
+ return {accountId:account.id,accountEmail:account.email||"",accountPhone:account.phone||"",customer:customers[0]};
 }
 
 export function customerSessionCookie(token:string,maxAge=2592000){
