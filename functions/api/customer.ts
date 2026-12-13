@@ -121,7 +121,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(name.length<2||(!email&&!phone)||(email&&!/^\\S+@\\S+\\.\\S+$/.test(email))||(phone&&!validPhone(phone)))return json({error:"Nom valide et au moins un moyen de connexion valide requis."},400);
    if(email){const otherEmail=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");if(otherEmail.length)return json({error:"Cette adresse e-mail est déjà utilisée."},409);}
    if(phone){const otherPhone=await supabaseSelect<any>(env,"customer_accounts","select=id&phone="+eq(phone)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");if(otherPhone.length)return json({error:"Ce numéro de téléphone est déjà utilisé."},409);}
-   const customerPhoneMatch=phone?await supabaseSelect<any>(env,"customers","select=id&phone="+eq(phone)+"&id=neq."+eq(identity.customer.id)+"&shop_id=is.null&limit=1"):[];
+   const customerPhoneMatch=phone?await supabaseSelect<any>(env,"customers","select=id&phone="+eq(phone)+"&id=neq."+encodeURIComponent(identity.customer.id)+"&shop_id=is.null&limit=1"):[];
    if(customerPhoneMatch.length)return json({error:"Ce numéro est déjà associé à une autre fiche client."},409);
    await supabaseUpdate(env,"customers","id="+eq(identity.customer.id)+"&shop_id=is.null",{name,phone:phone||null,email:email||null});
    await supabaseUpdate(env,"customer_accounts","id="+eq(identity.accountId),{email:email||null,phone:phone||null,updated_at:new Date().toISOString()});
