@@ -23,5 +23,8 @@
     "vite": "^6.0.7",
     "wrangler": "^4.0.0",
     "@types/node": "^22.10.0"
+  },
+  "overrides": {
+    "rollup": "4.70.2"
   }
 }
