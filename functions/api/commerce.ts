@@ -1,5 +1,6 @@
 import { currentAdminIdentity, Env, originAllowed } from "./admin/_auth";
 import { supabaseConfigured, supabaseDelete, supabaseInsert, supabaseSelect, supabaseSelectAll, supabaseUpdate, supabaseRpc } from "./_supabase";
+import { currentCustomer } from "./_customer";
 
 const json=(data:unknown,status=200,headers:Record<string,string>={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
 const id=()=>crypto.randomUUID();
@@ -204,6 +205,15 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:text(b.customer_email,160),delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total};
    const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line}));
    const order=await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
+   const customerIdentity=await currentCustomer(request,env);
+   if(customerIdentity){
+    const accountCustomer=customerIdentity.customer;
+    const normalizedPhone=(value:string)=>value.replace(/\D/g,"");
+    const orderEmail=text(b.customer_email,160).toLowerCase();
+    if((orderEmail&&orderEmail===String(accountCustomer.email||"").toLowerCase())||normalizedPhone(phone)===normalizedPhone(String(accountCustomer.phone||""))){
+     await supabaseUpdate(env,"orders","id="+eq(orderId)+"&shop_id=is.null",{customer_id:accountCustomer.id});
+    }
+   }
    return json({success:true,order:{...order,items:normalized}},201);
   }
 
