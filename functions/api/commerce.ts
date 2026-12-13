@@ -196,9 +196,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    for(const [productId,qty] of groupedOrderItems){
     const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,sale_price,promo_price&id="+eq(productId)+"&active=eq.true&shop_id="+shopFilter+"&limit=1"))[0];
     if(!product)return json({error:"Un article du panier n'existe plus ou n'appartient pas à cette boutique."},404);
-    const auctions=await supabaseSelect<any>(env,"live_auctions","select=id,status,winner_participant_id&product_id="+eq(productId)+"&order=created_at.desc&limit=1");
-    const auctionReserved=auctions[0]&&(auctions[0].status==="active"||(auctions[0].status==="ended"&&auctions[0].winner_participant_id))?1:0;
-    if(num(product.stock)-auctionReserved<qty)return json({error:auctionReserved?"Une unité de cet article est réservée à l’enchère LIVE. Quantité disponible au prix fixe : "+Math.max(0,num(product.stock)-1)+".":"Stock insuffisant pour "+text(product.name,160)+"."},409);
+    if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
     const price=product.promo_price!=null?num(product.promo_price):num(product.sale_price),line=Math.round(price*qty);
     subtotal+=line;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
    }
