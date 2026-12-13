@@ -286,7 +286,7 @@ export function LivePage(){
       const messages=await post({action:"viewer_poll",id:sessionId,viewer_id:viewerId});
       for(const signal of (messages.messages||[]) as Signal[]){
        if(!peer||!active)break;
-       if(signal.type==="answer"&&signal.sdp&&!remoteReady){await peer.setRemoteDescription({type:"answer",sdp:signal.sdp});remoteReady=true;for(const candidate of pending.splice(0))await peer.addIceCandidate(candidate).catch(()=>{});}
+       if(signal.type==="answer"&&signal.sdp&&peer.signalingState==="have-local-offer"){await peer.setRemoteDescription({type:"answer",sdp:signal.sdp});remoteReady=true;for(const candidate of pending.splice(0))await peer.addIceCandidate(candidate).catch(()=>{});}
        else if(signal.type==="candidate"&&signal.candidate){if(remoteReady)await peer.addIceCandidate(signal.candidate).catch(()=>{});else pending.push(signal.candidate);}
       }
      }catch(e){if(active)setError(e instanceof Error?e.message:"Connexion au direct interrompue");}
