@@ -670,6 +670,8 @@ function Shop() {
               </div>
             </section>}
           </div>
+
+        </div>
             <div className="style-tools-after-products" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,360px),1fr))",gap:16,margin:"28px 0 18px"}}>
 <section aria-label="Conseil style personnalisé" style={{margin:"22px auto",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#f7f4ee",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap",border:"1px solid #e8dfcf"}}>
           <div style={{minWidth:220,flex:"1 1 300px"}}>
@@ -684,7 +686,6 @@ function Shop() {
           <button type="button" onClick={()=>setOutfitOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer"}}>Composer ma tenue <ArrowRight size={16}/></button>
         </section>
             </div>
-        </div>
       </main>
 
       {promoModalOpen && <div className="promo-modal-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setPromoModalOpen(false); }}>
