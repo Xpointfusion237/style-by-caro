@@ -286,6 +286,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const allowed:Record<string,string[]>={pending:["confirmed","cancelled"],confirmed:["preparing","cancelled"],preparing:["ready","cancelled"],ready:["delivered","cancelled"],delivered:[],cancelled:[]};
    if(status&&!allowed[String(order.status)]?.includes(status))return json({error:"Cette transition de statut n'est pas autorisée."},409);
    if(paymentStatus==="paid"&&(status==="cancelled"||(!status&&order.status==="cancelled")))return json({error:"Une commande annulée ne peut pas être marquée comme payée."},409);
+   if(paymentStatus==="paid"&&order.delivery_fee_confirmed!==true)return json({error:"Confirme d’abord les frais de livraison, même si la livraison est gratuite, avant d’enregistrer le paiement."},409);
    const result=await supabaseRpc<any>(env,"update_order_status_atomic",{
     p_order_id:orderId,p_shop_id:actor?.shop_id||null,p_status:status||null,p_payment_status:paymentStatus||null,p_payment_method:paymentMethod
    });
