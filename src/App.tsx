@@ -82,7 +82,7 @@ function Shop() {
   const [customerAccount,setCustomerAccount]=useState<any>(null);
   const [customerOrders,setCustomerOrders]=useState<any[]>([]);
   const [customerAuthMode,setCustomerAuthMode]=useState<"login"|"register">("login");
-  const [customerAuthForm,setCustomerAuthForm]=useState({name:"",phone:"",email:"",password:""});
+  const [customerAuthForm,setCustomerAuthForm]=useState({identifier:"",password:""});
   const [customerAuthBusy,setCustomerAuthBusy]=useState(false);
   const [customerAuthError,setCustomerAuthError]=useState("");
   const [customerAuthNotice,setCustomerAuthNotice]=useState("");
@@ -681,7 +681,7 @@ function Shop() {
               {customerAccount?(
                 <section style={{padding:15,border:"1px solid #e4e8ef",borderRadius:12,background:"#fafbfc",marginBottom:22}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",gap:10,flexWrap:"wrap"}}>
-                    <div><small style={{fontSize:10,letterSpacing:".12em",fontWeight:800,color:"#9a7a42"}}>ESPACE CLIENT</small><h3 style={{margin:"6px 0",fontSize:18,color:"#14294b"}}>Bonjour {customerAccount.name}</h3><p style={{fontSize:12,color:"#788396",margin:0}}>{customerAccount.email} · {customerAccount.phone}</p></div>
+                    <div><small style={{fontSize:10,letterSpacing:".12em",fontWeight:800,color:"#9a7a42"}}>ESPACE CLIENT</small><h3 style={{margin:"6px 0",fontSize:18,color:"#14294b"}}>Bonjour {customerAccount.name||"et bienvenue"}</h3><p style={{fontSize:12,color:"#788396",margin:0}}>{customerAccount.email||"E-mail non renseigné"} · {customerAccount.phone||"Téléphone non renseigné"}</p></div>
                     <button type="button" onClick={()=>void logoutCustomer()} disabled={customerAuthBusy} style={{padding:"8px 11px",border:"1px solid #dfe4eb",borderRadius:8,background:"#fff",color:"#536176",cursor:"pointer"}}>Se déconnecter</button>
                   </div>
                   <div style={{display:"flex",gap:12,flexWrap:"wrap",marginTop:14}}>
@@ -691,9 +691,10 @@ function Shop() {
                   <div style={{display:"grid",gap:14,marginTop:16}}>
                     <form onSubmit={updateCustomerProfile} className="public-order-form" style={{marginTop:0,paddingTop:14,borderTop:"1px solid #e8ebf0"}}>
                       <h4 style={{fontSize:13,color:"#14294b",margin:"0 0 8px"}}>Mes coordonnées</h4>
-                      <label>Nom complet<input required minLength={2} maxLength={120} value={customerProfileForm.name} onChange={e=>setCustomerProfileForm({...customerProfileForm,name:e.target.value})}/></label>
-                      <label>Téléphone<input required type="tel" value={customerProfileForm.phone} onChange={e=>setCustomerProfileForm({...customerProfileForm,phone:e.target.value})}/></label>
-                      <label>Adresse e-mail<input required type="email" value={customerProfileForm.email} onChange={e=>setCustomerProfileForm({...customerProfileForm,email:e.target.value})}/></label>
+                      {(!customerAccount.name||customerAccount.name==="Profil à compléter"||(!customerAccount.email&&!customerAccount.phone))&&<p style={{fontSize:12,color:"#8a6b35",margin:"0 0 10px"}}>Votre compte est actif. Vous pouvez compléter votre profil maintenant ou plus tard.</p>}
+                      <label>Nom complet<input minLength={2} maxLength={120} value={customerProfileForm.name} onChange={e=>setCustomerProfileForm({...customerProfileForm,name:e.target.value})}/></label>
+                      <label>Téléphone<input type="tel" value={customerProfileForm.phone} onChange={e=>setCustomerProfileForm({...customerProfileForm,phone:e.target.value})}/></label>
+                      <label>Adresse e-mail<input type="email" value={customerProfileForm.email} onChange={e=>setCustomerProfileForm({...customerProfileForm,email:e.target.value})}/></label>
                       <button type="submit" disabled={customerProfileBusy}>{customerProfileBusy?"Enregistrement…":"Enregistrer mes coordonnées"}</button>
                       {customerProfileError&&<p role="alert" style={{fontSize:11,color:"#a52a21"}}>{customerProfileError}</p>}
                       {customerProfileNotice&&<p role="status" style={{fontSize:11,color:"#236b43"}}>{customerProfileNotice}</p>}
@@ -718,8 +719,7 @@ function Shop() {
                 <section style={{padding:15,border:"1px solid #e4e8ef",borderRadius:12,marginBottom:22}}>
                   <div style={{textAlign:"center",marginBottom:14}}><UserRound size={30} color="#9a753b"/><h3 style={{margin:"8px 0 4px",fontSize:17,color:"#14294b"}}>{customerAuthMode==="login"?"Connexion client":"Créer mon compte client"}</h3><p style={{margin:0,fontSize:12,color:"#788396"}}>Retrouvez vos commandes et vos informations personnelles.</p></div>
                   <form onSubmit={submitCustomerAuth} className="public-order-form" style={{marginTop:0}}>
-                    {customerAuthMode==="register"&&<><label>Nom complet *<input required minLength={2} maxLength={120} value={customerAuthForm.name} onChange={e=>setCustomerAuthForm({...customerAuthForm,name:e.target.value})} placeholder="Votre nom"/></label><label>Téléphone *<input required type="tel" value={customerAuthForm.phone} onChange={e=>setCustomerAuthForm({...customerAuthForm,phone:e.target.value})} placeholder="+225..."/></label></>}
-                    <label>Adresse e-mail *<input required type="email" autoComplete="email" value={customerAuthForm.email} onChange={e=>setCustomerAuthForm({...customerAuthForm,email:e.target.value})} placeholder="nom@exemple.com"/></label>
+                    <label>{customerAuthMode==="login"?"E-mail ou numéro de téléphone *":"E-mail ou numéro de téléphone *"}<input required type="text" autoComplete="username" value={customerAuthForm.identifier} onChange={e=>setCustomerAuthForm({...customerAuthForm,identifier:e.target.value})} placeholder="nom@exemple.com ou +225 07…"/></label>
                     <label>Mot de passe *<input required type="password" minLength={8} maxLength={128} autoComplete={customerAuthMode==="login"?"current-password":"new-password"} value={customerAuthForm.password} onChange={e=>setCustomerAuthForm({...customerAuthForm,password:e.target.value})} placeholder="8 caractères minimum"/></label>
                     <button type="submit" disabled={customerAuthBusy}>{customerAuthBusy?"Traitement…":customerAuthMode==="login"?"Se connecter":"Créer mon compte"}</button>
                   </form>
