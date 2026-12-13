@@ -294,7 +294,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const name=clean(body.customer_name,120)||(account?.customer?.name||"");
    const phone=clean(body.customer_phone,40)||(account?.customer?.phone||"");
    const email=clean(body.customer_email,160)||(account?.customer?.email||"");
-   const accountMatches=Boolean(account&&account.customer.shop_id===session.shop_id&&((phone.replace(/\D/g,"")===String(account.customer.phone||"").replace(/\D/g,""))||(email&&email.toLowerCase()===String(account.customer.email||"").toLowerCase())));
+   const accountMatches=Boolean(account&&(account.customer.shop_id===null||account.customer.shop_id===session.shop_id)&&((phone.replace(/\D/g,"")&&phone.replace(/\D/g,"")===String(account.customer.phone||"").replace(/\D/g,""))||(email&&email.toLowerCase()===String(account.customer.email||"").toLowerCase())));
    const orderId=makeId(),orderNumber="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
    const result=await supabaseRpc<any>(env,"claim_live_auction_atomic",{p_auction_id:auctionId,p_session_id:sessionId,p_participant_id:viewerId,p_customer_name:name,p_customer_phone:phone,p_customer_email:email,p_order_id:orderId,p_order_number:orderNumber,p_customer_id:accountMatches?account.customer.id:null});
    if(!result?.success)return json({error:result?.error||"Réclamation impossible."},409);
