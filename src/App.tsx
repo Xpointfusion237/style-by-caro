@@ -240,6 +240,22 @@ function Shop() {
   const cartProducts = cart.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const favoriteProducts = favorites.map((id) => shopProducts.find((product) => product.id === id)!).filter(Boolean);
   const cartTotal = cartProducts.reduce((total, product) => total + product.price, 0);
+  const stylistRecommendations = useMemo(() => {
+    const occasionTerms: Record<string,string[]> = {
+      "Quotidien":["top","pantalon","jupe"], "Travail":["veste","pantalon","top"],
+      "Cérémonie":["robe","ensemble"], "Sortie":["robe","jupe","top"], "Soirée":["robe","ensemble"]
+    };
+    const styleTerms: Record<string,string[]> = {
+      "Élégant":["robe","ensemble","veste"], "Décontracté":["top","pantalon","jupe"],
+      "Chic":["robe","ensemble","accessoire"], "Moderne":["top","pantalon","veste"], "Classique":["robe","veste","jupe"]
+    };
+    const terms=[...(occasionTerms[stylistOccasion]||[]),...(styleTerms[stylistStyle]||[])];
+    return displayProducts.filter(p=>Number(p.stock)>0&&p.real&&p.price<=Math.max(0,Number(stylistBudget)||0))
+      .sort((a,b)=>{
+        const score=(p:Product)=>terms.reduce((total,term)=>total+(p.category+" "+p.name).toLocaleLowerCase("fr").includes(term)?1:0,0);
+        return score(b)-score(a);
+      }).slice(0,8);
+  },[displayProducts,stylistOccasion,stylistStyle,stylistBudget]);
   const dailyCampaignImages = useMemo(() => {
     if (campaignImages.length <= 2) return campaignImages;
     const fixedFirst = campaignImages.slice(0, 1);
@@ -539,12 +555,12 @@ function Shop() {
             </div>
             <p style={{fontSize:12,color:"#788396",margin:"14px 0"}}>Sélection basée sur les articles réellement enregistrés et disponibles. Le conseil ne remplace pas un essayage.</p>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(135px,1fr))",gap:12}}>
-              {displayProducts.filter(p=>Number(p.stock)>0&&p.real&&p.price<=Math.max(0,Number(stylistBudget)||0)).slice(0,8).map(p=><button type="button" key={p.id} onClick={()=>{setStylistOpen(false);openProductDetails(p);}} style={{textAlign:"left",padding:8,border:"1px solid #e5e8ee",borderRadius:10,background:"#fff",cursor:"pointer",color:"#14294b"}}>
+              {stylistRecommendations.map(p=><button type="button" key={p.id} onClick={()=>{setStylistOpen(false);openProductDetails(p);}} style={{textAlign:"left",padding:8,border:"1px solid #e5e8ee",borderRadius:10,background:"#fff",cursor:"pointer",color:"#14294b"}}>
                 {(p.images?.[0]||p.image_url)?<img src={p.images?.[0]||p.image_url} alt={p.name} style={{width:"100%",height:145,objectFit:"contain",background:"#f7f7f7",borderRadius:7}}/>:<div style={{height:145,display:"grid",placeItems:"center",background:"#f5f6f8",borderRadius:7}}><ShoppingBag/></div>}
                 <b style={{display:"block",fontSize:12,marginTop:7}}>{p.name}</b><strong style={{display:"block",fontSize:13,marginTop:4}}>{money(p.price)}</strong><small style={{display:"block",color:"#28764a",marginTop:3}}>Disponible</small>
               </button>)}
             </div>
-            {displayProducts.filter(p=>Number(p.stock)>0&&p.real&&p.price<=Math.max(0,Number(stylistBudget)||0)).length===0&&<p style={{padding:18,background:"#f7f8fa",borderRadius:9,color:"#667085",fontSize:13}}>Aucun article disponible dans ce budget pour le moment. Augmentez le budget ou consultez toutes les collections.</p>}
+            {stylistRecommendations.length===0&&<p style={{padding:18,background:"#f7f8fa",borderRadius:9,color:"#667085",fontSize:13}}>Aucun article disponible dans ce budget pour le moment. Augmentez le budget ou consultez toutes les collections.</p>}
             <p style={{fontSize:11,color:"#8a93a2",marginBottom:0}}>Votre choix : {stylistOccasion} · {stylistStyle}. Les suggestions affichées respectent le budget et le stock actuel.</p>
           </section>
         </div>}
