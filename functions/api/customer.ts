@@ -36,7 +36,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   if(!identity)return json({authenticated:false});
   const customer=identity.customer;
   const [orders,notifications]=await Promise.all([
-   supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=100"),
+   supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,subtotal,delivery_fee,delivery_fee_confirmed,total,created_at,delivery_address,delivery_zone,estimated_delivery_at,delivered_at&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=100"),
    supabaseSelect<any>(env,"customer_notifications","select=id,order_id,notification_type,title,message,created_at,read_at&customer_id="+eq(customer.id)+"&order=created_at.desc&limit=50")
   ]);
   const orderIds=orders.map((order:any)=>String(order.id)).filter((value:string)=>/^[0-9a-f-]{36}$/i.test(value));
