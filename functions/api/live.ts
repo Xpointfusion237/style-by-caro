@@ -51,6 +51,18 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    await supabaseInsert(env,"live_participants",{id:"host-"+id,session_id:id,role:"host"});
    return json({success:true,session:{id,title,status:"ready",provider:"webrtc_p2p"}},201);
   }
+  if(action==="product_list"){
+   if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id&id=eq."+sessionId+"&limit=1");
+   const session=sessions[0];if(!session)return json({error:"Session introuvable."},404);
+   if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   const scope=actor?.role==="developer"?"":session.shop_id?"&shop_id=eq."+session.shop_id:"&shop_id=is.null";
+   const products=await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock&active=eq.true"+scope+"&order=name.asc&limit=200");
+   const enriched=await Promise.all(products.map(async(p:any)=>{const photos=await supabaseSelect<any>(env,"product_images","select=image_url,is_primary,sort_order&product_id=eq."+encodeURIComponent(p.id)+"&order=is_primary.desc,sort_order.asc");const images=photos.map((photo:any)=>photo.image_url).filter(Boolean);return {id:p.id,name:p.name,image_url:images[0]||p.image_url||"",images,price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};}));
+   const current=await supabaseSelect<any>(env,"live_sessions","select=pinned_product_id&id=eq."+sessionId+"&limit=1");
+   return json({products:enriched,pinned_product_id:current[0]?.pinned_product_id||null});
+  }
   if(action==="pin_product"||action==="unpin_product"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sessionId+"&limit=1");
