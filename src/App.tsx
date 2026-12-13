@@ -412,12 +412,14 @@ function Shop() {
   };
 
 
-  const addToCart = (id: string) => {
-    const product=shopProducts.find(p=>p.id===id); if(!product)return;
-    if(product.real&&Number(product.stock)<=cart.filter(x=>x===id).length){notify("Stock disponible insuffisant.");return;}
-    if(!product.real){notify("Catalogue de présentation : article non commandable en ligne.");return;}
+  const addToCart = (id: string): boolean => {
+    const product=shopProducts.find(p=>p.id===id);
+    if(!product){notify("Cet article n’est plus disponible dans le catalogue.");return false;}
+    if(product.real&&Number(product.stock)<=cart.filter(x=>x===id).length){notify("Stock disponible insuffisant.");return false;}
+    if(!product.real){notify("Catalogue de présentation : article non commandable en ligne.");return false;}
     setCart((current) => [...current, id]);
     notify("Article ajouté au panier");
+    return true;
   };
 
   const submitPublicOrder=async(event:React.FormEvent)=>{event.preventDefault();if(orderSubmitLock.current||!cartProducts.length)return;orderSubmitLock.current=true;setOrderSending(true);try{const items=Array.from(new Set(cart)).map(productId=>({product_id:productId,quantity:cart.filter(id=>id===productId).length}));const response=await fetch("/api/commerce",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create_order",customer_name:orderForm.name,customer_phone:orderForm.phone,customer_email:orderForm.email,delivery_zone:orderForm.zone,delivery_address:orderForm.address,notes:orderForm.notes,delivery_fee:0,items})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Commande impossible");setLastPublicOrder(result.order);setCart([]);setOrderForm(customerAccount?{name:customerAccount.name||"",phone:customerAccount.phone||"",email:customerAccount.email||"",zone:"",address:"",notes:""}:{name:"",phone:"",email:"",zone:"",address:"",notes:""});if(customerAccount){try{const accountResponse=await fetch("/api/customer",{cache:"no-store"});const accountData=await accountResponse.json();if(accountResponse.ok&&accountData.authenticated){setCustomerAccount(accountData.customer);setCustomerOrders(accountData.orders||[]);}}catch{ /* La commande reste confirmée même si l'historique ne se recharge pas. */ }}notify("Commande "+result.order.order_number+" enregistrée.");}catch(error){notify(error instanceof Error?error.message:"Erreur lors de la commande");}finally{orderSubmitLock.current=false;setOrderSending(false);}};
@@ -913,7 +915,7 @@ function Shop() {
               {detailProduct.size&&<p style={{margin:0,fontSize:14}}>Taille : <b>{detailProduct.size}</b></p>}
               <button type="button" onClick={()=>setSizeGuideOpen(true)} style={{alignSelf:"flex-start",padding:"8px 0",border:0,background:"transparent",color:"#9a753b",fontWeight:700,textDecoration:"underline",cursor:"pointer"}}>Guide des tailles · Comment prendre mes mesures ?</button>
               <p style={{margin:0,fontSize:14,color:Number(detailProduct.stock)>0?"#237347":"#b43c2d"}}>{Number(detailProduct.stock)>0?"Disponible · "+detailProduct.stock+" en stock":"Rupture de stock"}</p>
-              <div style={{marginTop:"auto",display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" disabled={!detailProduct.real||Number(detailProduct.stock)<=0} onClick={()=>{addToCart(detailProduct.id);setDetailProductId(null);}} style={{minHeight:48,padding:"0 22px",border:0,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",opacity:(!detailProduct.real||Number(detailProduct.stock)<=0)?0.5:1}}>Ajouter au panier</button><button type="button" onClick={()=>toggleFavorite(detailProduct.id)} style={{minHeight:48,padding:"0 16px",border:"1px solid #d9dee7",borderRadius:9,background:"#fff",color:"#14294b",cursor:"pointer"}}>♡ Favoris</button></div>
+              <div style={{marginTop:"auto",display:"flex",gap:10,flexWrap:"wrap"}}><button type="button" disabled={!detailProduct.real||Number(detailProduct.stock)<=0} onClick={()=>{if(addToCart(detailProduct.id))setDetailProductId(null);}} style={{minHeight:48,padding:"0 22px",border:0,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer",opacity:(!detailProduct.real||Number(detailProduct.stock)<=0)?0.5:1}}>Ajouter au panier</button><button type="button" onClick={()=>toggleFavorite(detailProduct.id)} style={{minHeight:48,padding:"0 16px",border:"1px solid #d9dee7",borderRadius:9,background:"#fff",color:"#14294b",cursor:"pointer"}}>♡ Favoris</button></div>
               {detailProduct.real&&Number(detailProduct.stock)<=0&&<button type="button" onClick={()=>{setRestockProductId(detailProduct.id);setRestockForm({name:customerAccount?.name||"",email:customerAccount?.email||"",phone:customerAccount?.phone||""});setRestockFeedback("");setRestockOpen(true);}} style={{minHeight:44,padding:"0 16px",border:"1px solid #c9a96b",borderRadius:9,background:"#fbf8f1",color:"#73551e",fontWeight:750,cursor:"pointer"}}>M’avertir du retour en stock</button>}
               <small style={{color:"#788396",lineHeight:1.5}}>Les disponibilités affichées correspondent au stock enregistré par la boutique.</small>
             </div>
