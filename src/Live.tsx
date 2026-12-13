@@ -28,6 +28,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [message,setMessage]=useState("");
  const [cameraOn,setCameraOn]=useState(false);
  const [audioEnabled,setAudioEnabled]=useState(true);
+ const [videoEnabled,setVideoEnabled]=useState(true);
  const [productToPin,setProductToPin]=useState("");
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
  const [pinBusy,setPinBusy]=useState(false);
@@ -131,7 +132,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
       {pinnedProduct.image_url&&<img src={pinnedProduct.image_url} alt="" style={{width:58,height:68,objectFit:"cover",borderRadius:8,background:"#eee"}}/>}
       <div><b style={{fontSize:13}}>{pinnedProduct.name}</b><div style={{fontSize:13,color:"#a8792e",fontWeight:800,marginTop:4}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.price)}</div><small style={{color:"#718096"}}>Stock : {pinnedProduct.stock}</small></div>
      </div>}
-    </div><div style={{padding:12,background:"#fff4f2",color:"#b42318",borderRadius:9,fontSize:13,marginBottom:12,fontWeight:700}}>● DIFFUSION EN COURS · {viewerCount} spectateur{viewerCount>1?"s":""}</div><video ref={previewRef} autoPlay muted playsInline style={{width:"min(100%,720px)",aspectRatio:"16/9",background:"#111827",borderRadius:12,objectFit:"cover"}}/><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" style={secondary} onClick={()=>setAudioEnabled(value=>{const track=mediaRef.current?.getAudioTracks()[0];if(track)track.enabled=!value;return !value;})}>{audioEnabled?"Couper le son":"Activer le son"}</button><button type="button" style={{...primary,background:"#a52a21"}} disabled={busy} onClick={()=>void stopLocal()}><CircleStop size={17}/> Terminer le direct</button></div></div>}
+    </div><div style={{padding:12,background:"#fff4f2",color:"#b42318",borderRadius:9,fontSize:13,marginBottom:12,fontWeight:700}}>● DIFFUSION EN COURS · {viewerCount} spectateur{viewerCount>1?"s":""}</div><video ref={previewRef} autoPlay muted playsInline style={{width:"min(100%,720px)",aspectRatio:"16/9",background:"#111827",borderRadius:12,objectFit:"cover"}}/><div style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:12}}><button type="button" style={secondary} onClick={()=>setAudioEnabled(value=>{const track=mediaRef.current?.getAudioTracks()[0];if(track)track.enabled=!value;return !value;})}>{audioEnabled?"Couper le son":"Activer le son"}</button><button type="button" style={secondary} onClick={()=>setVideoEnabled(value=>{mediaRef.current?.getVideoTracks().forEach(track=>track.enabled=!value);return !value;})}>{videoEnabled?"Couper la caméra":"Réactiver la caméra"}</button><button type="button" style={{...primary,background:"#a52a21"}} disabled={busy} onClick={()=>void stopLocal()}><CircleStop size={17}/> Terminer le direct</button></div></div>}
   </div>}
  </div>;
 }
