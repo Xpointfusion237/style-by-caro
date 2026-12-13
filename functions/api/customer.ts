@@ -35,7 +35,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const customer=identity.customer;
   const orders=await supabaseSelect<any>(env,"orders","select=id,order_number,customer_name,customer_phone,status,payment_status,total,created_at,delivery_address,delivery_zone&customer_id="+eq(customer.id)+"&shop_id=is.null&order=created_at.desc&limit=100");
   const detailed=await Promise.all(orders.map(async(order:any)=>{
-   const items=await supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order= id.asc");
+   const items=await supabaseSelect<any>(env,"order_items","select=product_name,quantity,unit_price,line_total&order_id="+eq(order.id)+"&order=id.asc");
    return {...order,items};
   }));
   return json({authenticated:true,customer,orders:detailed});
@@ -101,7 +101,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!identity)return json({error:"Connexion client requise."},401);
    const name=clean(body.name,120),phone=clean(body.phone,40),email=clean(body.email,160).toLowerCase();
    if(name.length<2||phone.replace(/\D/g,"").length<8||!/^\S+@\S+\.\S+$/.test(email))return json({error:"Nom, téléphone et e-mail valides requis."},400);
-   const other=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&id=neq."+eq(identity.accountId)+"&limit=1");
+   const other=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");
    if(other.length)return json({error:"Cette adresse e-mail est déjà utilisée."},409);
    await supabaseUpdate(env,"customers","id="+eq(identity.customer.id)+"&shop_id=is.null",{name,phone,email});
    await supabaseUpdate(env,"customer_accounts","id="+eq(identity.accountId),{email,updated_at:new Date().toISOString()});
