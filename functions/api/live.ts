@@ -13,7 +13,18 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
  try{
   const actor=await currentAdminIdentity(request,env);
   const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
-  if(canManage){const sessions=await supabaseSelect<LiveRow>(env,"live_sessions","select=*&order=created_at.desc&limit=30");return json({sessions});}
+  if(canManage){
+   const scope=actor?.role==="developer"?"":actor?.shop_id?"&shop_id=eq."+actor.shop_id:"&shop_id=is.null";
+   const sessions=await supabaseSelect<LiveRow>(env,"live_sessions","select=*&order=created_at.desc"+scope+"&limit=30");
+   const active=await supabaseSelect<any>(env,"live_sessions","select=id,title,status,provider,created_at,pinned_product_id&status=eq.live&provider=eq.webrtc_p2p"+scope+"&order=created_at.desc&limit=1");
+   const live=active[0]||null;
+   let pinned_product=null;
+   if(live?.pinned_product_id){
+    const products=await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock&active=eq.true&id=eq."+encodeURIComponent(live.pinned_product_id)+"&limit=1");
+    const p=products[0];if(p)pinned_product={id:p.id,name:p.name,image_url:p.image_url,price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};
+   }
+   return json({sessions,live,pinned_product});
+  }
   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,title,status,provider,created_at,pinned_product_id&status=eq.live&provider=eq.webrtc_p2p&order=created_at.desc&limit=1");
   const live=sessions[0]||null;
   let pinned_product=null;
@@ -114,7 +125,9 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const messages=await supabaseSelect<any>(env,"live_signals","select=id,from_id,payload&session_id=eq."+sessionId+"&to_id=eq."+hostId+"&order=id.asc&limit=50");
    if(messages.length)await supabaseDelete(env,"live_signals","id=in.("+messages.map(x=>x.id).join(",")+")");
    await supabaseUpdate(env,"live_participants","id=eq."+hostId,{last_seen:new Date().toISOString()});
-   return json({messages:messages.map(x=>({from:x.from_id,...(x.payload||{})}))});
+   const cutoff=new Date(Date.now()-45000).toISOString();
+   const viewers=await supabaseSelect<any>(env,"live_participants","select=id&session_id=eq."+sessionId+"&role=eq.viewer&last_seen=gte."+encodeURIComponent(cutoff));
+   return json({messages:messages.map(x=>({from:x.from_id,...(x.payload||{})})),viewer_count:viewers.length});
   }
   return json({error:"Action LIVE inconnue."},400);
  }catch(e){return json({error:"Opération LIVE Supabase impossible.",detail:String(e)},500)}
