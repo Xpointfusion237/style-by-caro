@@ -326,6 +326,7 @@ export function LivePage(){
  const [viewerAccess,setViewerAccess]=useState<{sessionId:string;viewerId:string}|null>(null);
  const [chatMessages,setChatMessages]=useState<Array<{id:number;display_name:string;message:string;created_at:string}>>([]);
  const [chatText,setChatText]=useState("");
+ const [viewerDisplayName,setViewerDisplayName]=useState("Visiteur");
  const [chatBusy,setChatBusy]=useState(false);
  const [speakerStatus,setSpeakerStatus]=useState("");
  const [speakerPermission,setSpeakerPermission]=useState("none");
@@ -338,6 +339,7 @@ export function LivePage(){
  const chatCursor=useRef(0);
  const chatListRef=useRef<HTMLDivElement>(null);
  const videoRef=useRef<HTMLVideoElement>(null);
+ useEffect(()=>{let active=true;fetch("/api/customer",{cache:"no-store"}).then(response=>response.json()).then(data=>{if(active&&data.authenticated){const name=String(data.customer?.name||"").trim();if(name&&name!=="Profil à compléter")setViewerDisplayName(name.slice(0,40));}}).catch(()=>{});return()=>{active=false;};},[]);
  useEffect(()=>{
   let active=true,peer:RTCPeerConnection|null=null,viewerId="",sessionId="";
   let pollTimer=0,pollBusy=false,remoteReady=false;
@@ -383,8 +385,8 @@ export function LivePage(){
   const refreshPin=window.setInterval(async()=>{try{const response=await fetch("/api/live",{cache:"no-store"});const data=await response.json();if(active){setPinnedProduct(data.pinned_product||null);if(data.live)setLive(data.live);}}catch{}},4000);
   return()=>{active=false;window.clearInterval(refreshPin);window.clearInterval(pollTimer);peer?.close();viewerPeerRef.current=null;viewerMicRef.current?.getTracks().forEach(track=>track.stop());viewerMicRef.current=null;if(viewerId)void post({action:"leave",id:sessionId,viewer_id:viewerId}).catch(()=>{});};
  },[]);
- const sendChat=async(event:React.FormEvent)=>{event.preventDefault();if(!viewerAccess||!chatText.trim()||chatBusy)return;setChatBusy(true);setError("");setChatError("");try{await api({action:"chat_send",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId,display_name:"Visiteur",message:chatText.trim()});setChatText("");}catch(e){const message=e instanceof Error?e.message:"Envoi du commentaire impossible";setChatError(message);setError(message);}finally{setChatBusy(false);}};
- const requestSpeaker=async()=>{if(!viewerAccess)return;setError("");try{const data=await api({action:"speaker_request",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId,display_name:"Visiteur"});setSpeakerPermission(data.status);setSpeakerStatus(data.status==="approved"?"Demande déjà autorisée.":"Demande envoyée au modérateur.");}catch(e){setError(e instanceof Error?e.message:"Demande de parole impossible");}};
+ const sendChat=async(event:React.FormEvent)=>{event.preventDefault();if(!viewerAccess||!chatText.trim()||chatBusy)return;setChatBusy(true);setError("");setChatError("");try{await api({action:"chat_send",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId,display_name:viewerDisplayName,message:chatText.trim()});setChatText("");}catch(e){const message=e instanceof Error?e.message:"Envoi du commentaire impossible";setChatError(message);setError(message);}finally{setChatBusy(false);}};
+ const requestSpeaker=async()=>{if(!viewerAccess)return;setError("");try{const data=await api({action:"speaker_request",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId,display_name:viewerDisplayName});setSpeakerPermission(data.status);setSpeakerStatus(data.status==="approved"?"Demande déjà autorisée.":"Demande envoyée au modérateur.");}catch(e){setError(e instanceof Error?e.message:"Demande de parole impossible");}};
  const enableSpeakerMic=async()=>{
   if(!viewerAccess||!viewerPeerRef.current||speakerPermission!=="approved")return;
   setMicError("");
