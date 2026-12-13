@@ -69,6 +69,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sessionId+"&limit=1");
    const session=sessions[0];if(!session)return json({error:"Session introuvable."},404);
    if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   const openAuction=(await supabaseSelect<any>(env,"live_auctions","select=id,status,winner_participant_id&session_id=eq."+sessionId+"&status=in.(active,ended)&order=created_at.desc&limit=1"))[0];
+   if(openAuction&&(openAuction.status==="active"||openAuction.winner_participant_id))return json({error:"Termine ou libère l’enchère avant de changer l’article épinglé."},409);
    if(action==="unpin_product"){
     await supabaseUpdate(env,"live_sessions","id=eq."+sessionId,{pinned_product_id:null});
     return json({success:true,pinned_product:null});
