@@ -349,7 +349,11 @@ export function LivePage(){
     if(!active)return;const session=data.live as Session|null;setLive(session);setPinnedProduct(data.pinned_product||null);
     if(!session){setLoading(false);return}
     sessionId=session.id;
-    const joinedData=await post({action:"join",id:session.id});viewerId=joinedData.viewer_id;setViewerAccess({sessionId:session.id,viewerId});
+    const viewerStorageKey="style-by-caro:live-viewer:"+session.id;
+    let savedViewerId="";try{savedViewerId=window.localStorage.getItem(viewerStorageKey)||"";}catch{}
+    const joinedData=await post({action:"join",id:session.id,viewer_id:savedViewerId||undefined});viewerId=joinedData.viewer_id;
+    try{window.localStorage.setItem(viewerStorageKey,viewerId);}catch{}
+    setViewerAccess({sessionId:session.id,viewerId});
     peer=new RTCPeerConnection(ICE);viewerPeerRef.current=peer;
     const stream=new MediaStream();if(videoRef.current)videoRef.current.srcObject=stream;
     peer.ontrack=event=>{const tracks=event.streams[0]?.getTracks()||[event.track];tracks.forEach(track=>{if(!stream.getTracks().some(existing=>existing.id===track.id))stream.addTrack(track);});setVideoStatus("Flux reçu · lecture disponible");if(videoRef.current){videoRef.current.srcObject=stream;void videoRef.current.play().catch(()=>setVideoStatus("Flux reçu · appuie sur Lecture pour démarrer"));}};
