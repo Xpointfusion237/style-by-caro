@@ -93,7 +93,16 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    return json({success:true,status:action==="start"?"live":"ended"});
   }
-  if(action==="join"){
+  if(action==="moderator_join"){
+    if(!canManage)return json({error:"Accès modérateur requis."},actor?403:401);
+    if(!validId(sessionId))return json({error:"Session invalide."},400);
+    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id&id=eq."+sessionId+"&status=eq.live&limit=1");
+    if(!sessions[0])return json({error:"Aucun direct disponible."},404);
+    if(actor?.role!=="developer"&&sessions[0].shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+    const moderatorId=makeId();await supabaseInsert(env,"live_participants",{id:moderatorId,session_id:sessionId,role:"moderator"});
+    return json({success:true,viewer_id:moderatorId});
+   }
+   if(action==="join"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
    if(!sessions.length)return json({error:"Aucun direct disponible."},404);
