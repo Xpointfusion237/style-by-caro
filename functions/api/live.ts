@@ -178,8 +178,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const after=Number(body.after)||0;
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
    if(!sessions.length)return json({messages:[]});
-   const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,display_name,message,created_at&session_id=eq."+sessionId+"&id=gt."+Math.max(0,Math.floor(after))+"&order=id.asc&limit=60");
-   return json({messages});
+   const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,display_name,message,created_at&session_id=eq."+sessionId+"&order=id.desc&limit=60");
+   return json({messages:messages.reverse()});
   }
   if(action==="speaker_request"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
