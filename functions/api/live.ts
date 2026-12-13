@@ -129,6 +129,54 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const viewers=await supabaseSelect<any>(env,"live_participants","select=id&session_id=eq."+sessionId+"&role=eq.viewer&last_seen=gte."+encodeURIComponent(cutoff));
    return json({messages:messages.map(x=>({from:x.from_id,...(x.payload||{})})),viewer_count:viewers.length});
   }
+  if(action==="chat_send"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const participantId=clean(body.participant_id,80),displayName=clean(body.display_name,40)||"Visiteur",message=clean(body.message,500);
+   if(!validId(participantId)||!message)return json({error:"Écris un commentaire avant l’envoi."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   const participants=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+participantId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
+   if(!sessions.length||!participants.length)return json({error:"Tu n’es plus connecté à ce direct."},403);
+   const recent=await supabaseSelect<any>(env,"live_chat_messages","select=id&session_id=eq."+sessionId+"&participant_id=eq."+participantId+"&created_at=gte."+encodeURIComponent(new Date(Date.now()-10000).toISOString()));
+   if(recent.length>=4)return json({error:"Patiente quelques secondes avant de commenter à nouveau."},429);
+   const rows=await supabaseInsert(env,"live_chat_messages",{session_id:sessionId,participant_id:participantId,display_name:displayName,message});
+   return json({success:true});
+  }
+  if(action==="chat_poll"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const after=Number(body.after)||0;
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   if(!sessions.length)return json({messages:[]});
+   const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,display_name,message,created_at&session_id=eq."+sessionId+"&id=gt."+Math.max(0,Math.floor(after))+"&order=id.asc&limit=60");
+   return json({messages});
+  }
+  if(action==="speaker_request"){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const participantId=clean(body.participant_id,80),displayName=clean(body.display_name,40)||"Visiteur";
+   if(!validId(participantId))return json({error:"Participant invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   const participants=await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+participantId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1");
+   if(!sessions.length||!participants.length)return json({error:"Connexion au direct introuvable."},403);
+   const existing=await supabaseSelect<any>(env,"live_speaker_requests","select=id,status&session_id=eq."+sessionId+"&participant_id=eq."+participantId+"&limit=1");
+   if(existing[0]?.status==="pending"||existing[0]?.status==="approved")return json({success:true,status:existing[0].status});
+   if(existing[0])await supabaseUpdate(env,"live_speaker_requests","id=eq."+existing[0].id,{status:"pending",display_name:displayName,updated_at:new Date().toISOString()});
+   else await supabaseInsert(env,"live_speaker_requests",{session_id:sessionId,participant_id:participantId,display_name:displayName});
+   return json({success:true,status:"pending"});
+  }
+  if(action==="speaker_poll"||action==="speaker_decide"){
+   if(!canManage)return json({error:"Permission LIVE requise."},actor?403:401);
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   if(!sessions[0])return json({error:"Session introuvable."},404);
+   if(actor?.role!=="developer"&&sessions[0].shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   if(action==="speaker_poll"){
+    const requests=await supabaseSelect<any>(env,"live_speaker_requests","select=id,participant_id,display_name,status,created_at&session_id=eq."+sessionId+"&status=in.(pending,approved)&order=created_at.asc&limit=30");
+    return json({requests});
+   }
+   const requestId=clean(body.request_id,80),decision=clean(body.decision,20);
+   if(!/^[0-9a-f-]{36}$/i.test(requestId)||!["approved","rejected","ended"].includes(decision))return json({error:"Décision invalide."},400);
+   await supabaseUpdate(env,"live_speaker_requests","id=eq."+requestId+"&session_id=eq."+sessionId,{status:decision,updated_at:new Date().toISOString()});
+   return json({success:true,status:decision});
+  }
   return json({error:"Action LIVE inconnue."},400);
  }catch(e){return json({error:"Opération LIVE Supabase impossible.",detail:String(e)},500)}
 };
