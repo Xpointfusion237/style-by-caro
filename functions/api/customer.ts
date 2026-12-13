@@ -4,8 +4,8 @@ import { currentCustomer, customerSessionCookie, customerTokenHash } from "./_cu
 
 const eq=(value:string)=>"eq."+encodeURIComponent(value);
 const clean=(value:unknown,max=160)=>typeof value==="string"?value.trim().slice(0,max):"";
-const normalizePhone=(value:string)=>{const raw=value.trim(),digits=raw.replace(/\\D/g,"");if(!digits)return "";if(raw.startsWith("+"))return "+"+digits;if(digits.startsWith("00"))return "+"+digits.slice(2);if(digits.startsWith("225"))return "+"+digits;if(digits.length===8||digits.length===10)return "+225"+digits;return "+"+digits;};
-const validPhone=(value:string)=>/^\\+[1-9]\\d{7,14}$/.test(value);
+const normalizePhone=(value:string)=>{const raw=value.trim(),digits=raw.replace(/\D/g,"");if(!digits)return "";if(raw.startsWith("+"))return "+"+digits;if(digits.startsWith("00"))return "+"+digits.slice(2);if(digits.startsWith("225"))return "+"+digits;if(digits.length===8||digits.length===10)return "+225"+digits;return "+"+digits;};
+const validPhone=(value:string)=>/^\+[1-9]\d{7,14}$/.test(value);
 const makeSalt=()=>{
  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
  let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
@@ -56,7 +56,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!await rateLimit(env,request,5))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
    const identifier=clean(body.identifier||body.email||body.phone,160),password=typeof body.password==="string"?body.password:"";
    const email=identifier.includes("@")?identifier.toLowerCase():"",phone=email?"":normalizePhone(identifier);
-   if((email?!/^\\S+@\\S+\\.\\S+$/.test(email):!validPhone(phone))||password.length<8||password.length>128)return json({error:"Saisis une adresse e-mail valide ou un numéro de téléphone valide, puis un mot de passe de 8 caractères minimum."},400);
+   if((email?!/^\S+@\S+\.\S+$/.test(email):!validPhone(phone))||password.length<8||password.length>128)return json({error:"Saisis une adresse e-mail valide ou un numéro de téléphone valide, puis un mot de passe de 8 caractères minimum."},400);
    const existingAccount=await supabaseSelect<any>(env,"customer_accounts","select=id&"+(email?"email="+eq(email):"phone="+eq(phone))+"&limit=1");
    if(existingAccount.length)return json({error:"Un compte existe déjà avec cet identifiant."},409);
    const existingCustomer=await supabaseSelect<any>(env,"customers","select=id&"+(email?"email="+eq(email):"phone="+eq(phone))+"&shop_id=is.null&limit=1");
@@ -74,7 +74,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!await rateLimit(env,request,8))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
    const identifier=clean(body.identifier||body.email||body.phone,160),password=typeof body.password==="string"?body.password:"";
    const email=identifier.includes("@")?identifier.toLowerCase():"",phone=email?"":normalizePhone(identifier);
-   if((email?!/^\\S+@\\S+\\.\\S+$/.test(email):!validPhone(phone))||!password)return json({error:"Adresse e-mail ou numéro de téléphone et mot de passe requis."},400);
+   if((email?!/^\S+@\S+\.\S+$/.test(email):!validPhone(phone))||!password)return json({error:"Adresse e-mail ou numéro de téléphone et mot de passe requis."},400);
    const accounts=await supabaseSelect<any>(env,"customer_accounts","select=id,customer_id,email,phone,password_hash,password_salt,is_active&"+(email?"email="+eq(email):"phone="+eq(phone))+"&is_active=eq.true&limit=1");
    const account=accounts[0];
    if(!account)return json({error:"Identifiants incorrects."},401);
@@ -118,7 +118,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const submittedEmail=clean(body.email,160).toLowerCase(),submittedPhone=clean(body.phone,40);
    const email=submittedEmail||identity.accountEmail||identity.customer.email||"";
    const phone=submittedPhone?normalizePhone(submittedPhone):(identity.accountPhone||identity.customer.phone||"");
-   if(name.length<2||(!email&&!phone)||(email&&!/^\\S+@\\S+\\.\\S+$/.test(email))||(phone&&!validPhone(phone)))return json({error:"Nom valide et au moins un moyen de connexion valide requis."},400);
+   if(name.length<2||(!email&&!phone)||(email&&!/^\S+@\S+\.\S+$/.test(email))||(phone&&!validPhone(phone)))return json({error:"Nom valide et au moins un moyen de connexion valide requis."},400);
    if(email){const otherEmail=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");if(otherEmail.length)return json({error:"Cette adresse e-mail est déjà utilisée."},409);}
    if(phone){const otherPhone=await supabaseSelect<any>(env,"customer_accounts","select=id&phone="+eq(phone)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");if(otherPhone.length)return json({error:"Ce numéro de téléphone est déjà utilisé."},409);}
    const customerPhoneMatch=phone?await supabaseSelect<any>(env,"customers","select=id&phone="+eq(phone)+"&id=neq."+encodeURIComponent(identity.customer.id)+"&shop_id=is.null&limit=1"):[];
