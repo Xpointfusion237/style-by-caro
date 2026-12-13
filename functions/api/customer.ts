@@ -4,6 +4,8 @@ import { currentCustomer, customerSessionCookie, customerTokenHash } from "./_cu
 
 const eq=(value:string)=>"eq."+encodeURIComponent(value);
 const clean=(value:unknown,max=160)=>typeof value==="string"?value.trim().slice(0,max):"";
+const normalizePhone=(value:string)=>{const raw=value.trim(),digits=raw.replace(/\\D/g,"");if(!digits)return "";if(raw.startsWith("+"))return "+"+digits;if(digits.startsWith("00"))return "+"+digits.slice(2);if(digits.startsWith("225"))return "+"+digits;if(digits.length===8||digits.length===10)return "+225"+digits;return "+"+digits;};
+const validPhone=(value:string)=>/^\\+[1-9]\\d{7,14}$/.test(value);
 const makeSalt=()=>{
  const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
  let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);
@@ -52,27 +54,28 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  try{
   if(action==="register"){
    if(!await rateLimit(env,request,5))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
-   const name=clean(body.name,120),phone=clean(body.phone,40),email=clean(body.email,160).toLowerCase(),password=typeof body.password==="string"?body.password:"";
-   if(name.length<2||phone.replace(/\D/g,"").length<8||!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128)return json({error:"Nom, téléphone, e-mail et mot de passe (8 caractères minimum) requis."},400);
-   const existingAccount=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&limit=1");
-   if(existingAccount.length)return json({error:"Un compte existe déjà avec cette adresse e-mail."},409);
-   const byEmail=await supabaseSelect<any>(env,"customers","select=id,name,phone,email&email="+eq(email)+"&shop_id=is.null&limit=2");
-   const byPhone=await supabaseSelect<any>(env,"customers","select=id,name,phone,email&phone="+eq(phone)+"&shop_id=is.null&limit=2");
-   if(byEmail.length||byPhone.length)return json({error:"Une fiche client existe déjà avec ces coordonnées. Pour protéger son historique et ses points fidélité, la boutique doit vérifier et rattacher ce compte."},409);
-   const rows=await supabaseInsert<any>(env,"customers",{id:crypto.randomUUID(),name,phone,email,notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:null});
+   const identifier=clean(body.identifier||body.email||body.phone,160),password=typeof body.password==="string"?body.password:"";
+   const email=identifier.includes("@")?identifier.toLowerCase():"",phone=email?"":normalizePhone(identifier);
+   if((email?!/^\\S+@\\S+\\.\\S+$/.test(email):!validPhone(phone))||password.length<8||password.length>128)return json({error:"Saisis une adresse e-mail valide ou un numéro de téléphone valide, puis un mot de passe de 8 caractères minimum."},400);
+   const existingAccount=await supabaseSelect<any>(env,"customer_accounts","select=id&"+(email?"email="+eq(email):"phone="+eq(phone))+"&limit=1");
+   if(existingAccount.length)return json({error:"Un compte existe déjà avec cet identifiant."},409);
+   const existingCustomer=await supabaseSelect<any>(env,"customers","select=id&"+(email?"email="+eq(email):"phone="+eq(phone))+"&shop_id=is.null&limit=1");
+   if(existingCustomer.length)return json({error:"Une fiche client existe déjà avec cet identifiant. La boutique doit vérifier et rattacher son historique avant toute création de compte."},409);
+   const name=clean(body.name,120)||"Profil à compléter";
+   const rows=await supabaseInsert<any>(env,"customers",{id:crypto.randomUUID(),name,phone:phone||null,email:email||null,notes:"",loyalty_points:0,lifetime_spend:0,loyalty_tier:"Fidèle",shop_id:null});
    const customer=rows[0];
    const salt=makeSalt(),saltBytes=Uint8Array.from(atob(salt),value=>value.charCodeAt(0));
    const passwordHash=await derivePassword(password,saltBytes);
-   const accounts=await supabaseInsert<any>(env,"customer_accounts",{customer_id:customer.id,email,password_hash:passwordHash,password_salt:salt,is_active:true});
+   const accounts=await supabaseInsert<any>(env,"customer_accounts",{customer_id:customer.id,email:email||null,phone:phone||null,password_hash:passwordHash,password_salt:salt,is_active:true});
    const token=await createSession(env,accounts[0].id);
-   await supabaseUpdate(env,"orders","customer_email="+eq(email)+"&customer_phone="+eq(phone)+"&shop_id=is.null&customer_id=is.null",{customer_id:customer.id});
-   return json({success:true,authenticated:true,customer:{...customer,name,phone,email}},201,{"Set-Cookie":customerSessionCookie(token)});
+   return json({success:true,authenticated:true,customer},201,{"Set-Cookie":customerSessionCookie(token)});
   }
   if(action==="login"){
    if(!await rateLimit(env,request,8))return json({error:"Trop de tentatives. Réessaie plus tard."},429,{"Retry-After":"3600"});
-   const email=clean(body.email,160).toLowerCase(),password=typeof body.password==="string"?body.password:"";
-   if(!/^\S+@\S+\.\S+$/.test(email)||!password)return json({error:"Adresse e-mail et mot de passe requis."},400);
-   const accounts=await supabaseSelect<any>(env,"customer_accounts","select=id,customer_id,email,password_hash,password_salt,is_active&email="+eq(email)+"&is_active=eq.true&limit=1");
+   const identifier=clean(body.identifier||body.email||body.phone,160),password=typeof body.password==="string"?body.password:"";
+   const email=identifier.includes("@")?identifier.toLowerCase():"",phone=email?"":normalizePhone(identifier);
+   if((email?!/^\\S+@\\S+\\.\\S+$/.test(email):!validPhone(phone))||!password)return json({error:"Adresse e-mail ou numéro de téléphone et mot de passe requis."},400);
+   const accounts=await supabaseSelect<any>(env,"customer_accounts","select=id,customer_id,email,phone,password_hash,password_salt,is_active&"+(email?"email="+eq(email):"phone="+eq(phone))+"&is_active=eq.true&limit=1");
    const account=accounts[0];
    if(!account)return json({error:"Identifiants incorrects."},401);
    const saltBytes=Uint8Array.from(atob(account.password_salt),value=>value.charCodeAt(0));
@@ -111,13 +114,18 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action==="profile_update"){
    const identity=await currentCustomer(request,env);
    if(!identity)return json({error:"Connexion client requise."},401);
-   const name=clean(body.name,120),phone=clean(body.phone,40),email=clean(body.email,160).toLowerCase();
-   if(name.length<2||phone.replace(/\D/g,"").length<8||!/^\S+@\S+\.\S+$/.test(email))return json({error:"Nom, téléphone et e-mail valides requis."},400);
-   const other=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");
-   if(other.length)return json({error:"Cette adresse e-mail est déjà utilisée."},409);
-   await supabaseUpdate(env,"customers","id="+eq(identity.customer.id)+"&shop_id=is.null",{name,phone,email});
-   await supabaseUpdate(env,"customer_accounts","id="+eq(identity.accountId),{email,updated_at:new Date().toISOString()});
-   return json({success:true,customer:{...identity.customer,name,phone,email}});
+   const name=clean(body.name,120)||identity.customer.name||"Profil à compléter";
+   const submittedEmail=clean(body.email,160).toLowerCase(),submittedPhone=clean(body.phone,40);
+   const email=submittedEmail||identity.accountEmail||identity.customer.email||"";
+   const phone=submittedPhone?normalizePhone(submittedPhone):(identity.accountPhone||identity.customer.phone||"");
+   if(name.length<2||(!email&&!phone)||(email&&!/^\\S+@\\S+\\.\\S+$/.test(email))||(phone&&!validPhone(phone)))return json({error:"Nom valide et au moins un moyen de connexion valide requis."},400);
+   if(email){const otherEmail=await supabaseSelect<any>(env,"customer_accounts","select=id&email="+eq(email)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");if(otherEmail.length)return json({error:"Cette adresse e-mail est déjà utilisée."},409);}
+   if(phone){const otherPhone=await supabaseSelect<any>(env,"customer_accounts","select=id&phone="+eq(phone)+"&id=neq."+encodeURIComponent(identity.accountId)+"&limit=1");if(otherPhone.length)return json({error:"Ce numéro de téléphone est déjà utilisé."},409);}
+   const customerPhoneMatch=phone?await supabaseSelect<any>(env,"customers","select=id&phone="+eq(phone)+"&id=neq."+eq(identity.customer.id)+"&shop_id=is.null&limit=1"):[];
+   if(customerPhoneMatch.length)return json({error:"Ce numéro est déjà associé à une autre fiche client."},409);
+   await supabaseUpdate(env,"customers","id="+eq(identity.customer.id)+"&shop_id=is.null",{name,phone:phone||null,email:email||null});
+   await supabaseUpdate(env,"customer_accounts","id="+eq(identity.accountId),{email:email||null,phone:phone||null,updated_at:new Date().toISOString()});
+   return json({success:true,customer:{...identity.customer,name,phone:phone||null,email:email||null}});
   }
   return json({error:"Action client inconnue."},400);
  }catch{return json({error:"Opération du compte client impossible."},500)}
