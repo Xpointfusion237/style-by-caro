@@ -162,6 +162,17 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const rows=await supabaseInsert(env,"live_chat_messages",{session_id:sessionId,participant_id:participantId,display_name:displayName,message});
    return json({success:true});
   }
+  if(action==="chat_delete"){
+   if(!canManage)return json({error:"Permission de modération LIVE requise."},actor?403:401);
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,shop_id&id=eq."+sessionId+"&status=eq.live&limit=1");
+   if(!sessions[0])return json({error:"Session introuvable ou terminée."},404);
+   if(actor?.role!=="developer"&&sessions[0].shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   const messageId=Number(body.message_id);
+   if(!Number.isSafeInteger(messageId)||messageId<=0)return json({error:"Commentaire invalide."},400);
+   await supabaseDelete(env,"live_chat_messages","id=eq."+messageId+"&session_id=eq."+sessionId);
+   return json({success:true,deleted_id:messageId});
+  }
   if(action==="chat_poll"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
    const after=Number(body.after)||0;
