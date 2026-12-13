@@ -21,7 +21,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
    let pinned_product=null;
    if(live?.pinned_product_id){
     const products=await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock&active=eq.true&id=eq."+encodeURIComponent(live.pinned_product_id)+"&limit=1");
-    const p=products[0];if(p)pinned_product={id:p.id,name:p.name,image_url:p.image_url,price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};
+    const p=products[0];if(p){const photos=await supabaseSelect<any>(env,"product_images","select=image_url,is_primary,sort_order&product_id=eq."+encodeURIComponent(p.id)+"&order=is_primary.desc,sort_order.asc");const images=photos.map((photo:any)=>photo.image_url).filter(Boolean);pinned_product={id:p.id,name:p.name,image_url:images[0]||p.image_url,images:images.length?images:(p.image_url?[p.image_url]:[]),price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};}
    }
    return json({sessions,live,pinned_product});
   }
@@ -31,7 +31,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   if(live?.pinned_product_id){
    const products=await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock&active=eq.true&id=eq."+encodeURIComponent(live.pinned_product_id)+"&limit=1");
    const p=products[0];
-   if(p)pinned_product={id:p.id,name:p.name,image_url:p.image_url,price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};
+   if(p){const photos=await supabaseSelect<any>(env,"product_images","select=image_url,is_primary,sort_order&product_id=eq."+encodeURIComponent(p.id)+"&order=is_primary.desc,sort_order.asc");const images=photos.map((photo:any)=>photo.image_url).filter(Boolean);pinned_product={id:p.id,name:p.name,image_url:images[0]||p.image_url,images:images.length?images:(p.image_url?[p.image_url]:[]),price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};}
   }
   return json({live,pinned_product});
  }catch{return json({error:"Le service LIVE Supabase est temporairement indisponible."},500)}
