@@ -254,7 +254,7 @@ function Shop() {
     const terms=[...(occasionTerms[stylistOccasion]||[]),...(styleTerms[stylistStyle]||[])];
     return displayProducts.filter(p=>Number(p.stock)>0&&p.real&&p.price<=Math.max(0,Number(stylistBudget)||0))
       .sort((a,b)=>{
-        const score=(p:Product)=>terms.reduce((total,term)=>total+(p.category+" "+p.name).toLocaleLowerCase("fr").includes(term)?1:0,0);
+        const score=(p:Product)=>terms.reduce((total,term)=>total+((p.category+" "+p.name).toLocaleLowerCase("fr").includes(term)?1:0),0);
         return score(b)-score(a);
       }).slice(0,8);
   },[displayProducts,stylistOccasion,stylistStyle,stylistBudget]);
