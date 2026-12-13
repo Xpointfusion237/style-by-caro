@@ -32,7 +32,7 @@ function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string
    try{
     const data=await api({action:"chat_poll",id:sessionId,after:cursor.current});
     const rows=(data.messages||[]) as Array<{id:number;display_name:string;message:string;created_at:string}>;
-    if(running&&rows.length){cursor.current=Math.max(cursor.current,...rows.map(row=>Number(row.id)||0));setMessages(current=>[...current,...rows].slice(-100));setChatError("");}
+    if(running){setMessages(rows.slice(-100));setChatError("");}
    }catch(e){if(running)setChatError(e instanceof Error?e.message:"Commentaires indisponibles");}
    finally{busy=false;}
   };
@@ -266,7 +266,7 @@ export function LivePage(){
    setCartFeedback("Article ajouté au panier. Vous pourrez finaliser votre commande depuis le panier de la boutique.");
   }catch{setCartFeedback("Impossible d’enregistrer l’article dans le panier. Réessaie.");}
  };
- useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"chat_poll",id:viewerAccess.sessionId,after:chatCursor.current});const rows=data.messages||[];if(rows.length){chatCursor.current=Math.max(chatCursor.current,...rows.map((row:any)=>Number(row.id)||0));setChatMessages(current=>[...current,...rows].slice(-100));setChatError("");}}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chargement des commentaires impossible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
+ useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"chat_poll",id:viewerAccess.sessionId,after:chatCursor.current});const rows=data.messages||[];setChatMessages(rows.slice(-60));setChatError("");}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chargement des commentaires impossible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
  useEffect(()=>{const node=chatListRef.current;if(node)node.scrollTo({top:node.scrollHeight,behavior:"smooth"});},[chatMessages]);
  return <main style={{minHeight:"100vh",background:"#101216",padding:"clamp(8px,2vw,22px)",fontFamily:"Inter,Arial,sans-serif",color:"#fff"}}>
   <style>{`
