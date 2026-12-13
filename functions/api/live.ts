@@ -90,6 +90,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     if(!["ready","live"].includes(session.status))return json({error:"Cette session ne peut pas démarrer."},409);
     await supabaseUpdate(env,"live_sessions","id=eq."+sessionId,{status:"live",started_at:new Date().toISOString(),ended_at:null});
    }else{
+    const activeAuctions=await supabaseSelect<any>(env,"live_auctions","select=id&session_id=eq."+sessionId+"&status=eq.active");
+    for(const auction of activeAuctions)await supabaseRpc<any>(env,"end_live_auction_atomic",{p_auction_id:auction.id,p_session_id:sessionId,p_cancel:false});
     await supabaseUpdate(env,"live_sessions","id=eq."+sessionId,{status:"ended",ended_at:new Date().toISOString()});
     await supabaseDelete(env,"live_participants","session_id=eq."+sessionId);
     await supabaseDelete(env,"live_signals","session_id=eq."+sessionId);
