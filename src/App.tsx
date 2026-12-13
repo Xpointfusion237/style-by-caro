@@ -658,6 +658,18 @@ function Shop() {
               {visibleProducts.length === 0 && <div className="empty-state" role="status">{shopProducts.length === 0 && catalogError ? <><p>{catalogError}</p><button type="button" onClick={() => setCatalogRetry(value => value + 1)}>Réessayer</button></> : shopProducts.length === 0 ? "Aucun article n’est encore publié. Les nouveaux articles apparaîtront ici dès leur ajout dans l’administration." : "Aucun article ne correspond à cette sélection."}</div>}
 
             </section>
+            {customerAccount && <section aria-label="Mon programme fidélité" style={{margin:"28px 0 10px",padding:"20px",border:"1px solid #e8dfcf",borderRadius:12,background:"linear-gradient(135deg,#fffdf8,#f8f5ee)"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:12}}>
+                <div><small style={{fontSize:10,letterSpacing:".14em",fontWeight:800,color:"#a17c3d"}}>STYLE BY CARO</small><h2 style={{margin:"5px 0 0",fontSize:20,color:"#14294b"}}>Mon espace fidélité</h2><p style={{margin:"5px 0 0",fontSize:12,color:"#788396"}}>Retrouvez ici votre progression et vos achats cumulés.</p></div>
+                <button type="button" onClick={()=>openPanel("account")} style={{border:"1px solid #b58b43",background:"#fff",color:"#80602e",borderRadius:7,padding:"9px 13px",fontWeight:700,cursor:"pointer"}}>Mon compte</button>
+              </div>
+              <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Points fidélité</small><b style={{display:"block",fontSize:22,color:"#14294b"}}>{customerAccount.loyalty_points||0}</b></div>
+                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Achats cumulés</small><b style={{display:"block",fontSize:20,color:"#14294b"}}>{money(Number(customerAccount.lifetime_spend)||0)}</b></div>
+                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Statut fidélité</small><b style={{display:"block",fontSize:18,color:"#14294b",marginTop:3}}>{customerAccount.loyalty_tier||"Fidèle"}</b></div>
+              </div>
+            </section>}
+          </div>
             <div className="style-tools-after-products" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,360px),1fr))",gap:16,margin:"28px 0 18px"}}>
 <section aria-label="Conseil style personnalisé" style={{margin:"22px auto",maxWidth:1180,padding:"22px 24px",borderRadius:16,background:"#f7f4ee",display:"flex",alignItems:"center",justifyContent:"space-between",gap:18,flexWrap:"wrap",border:"1px solid #e8dfcf"}}>
           <div style={{minWidth:220,flex:"1 1 300px"}}>
@@ -672,18 +684,6 @@ function Shop() {
           <button type="button" onClick={()=>setOutfitOpen(true)} style={{border:0,borderRadius:8,padding:"13px 20px",background:"#14294b",color:"#fff",fontWeight:700,cursor:"pointer"}}>Composer ma tenue <ArrowRight size={16}/></button>
         </section>
             </div>
-            {customerAccount && <section aria-label="Mon programme fidélité" style={{margin:"28px 0 10px",padding:"20px",border:"1px solid #e8dfcf",borderRadius:12,background:"linear-gradient(135deg,#fffdf8,#f8f5ee)"}}>
-              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",marginBottom:12}}>
-                <div><small style={{fontSize:10,letterSpacing:".14em",fontWeight:800,color:"#a17c3d"}}>STYLE BY CARO</small><h2 style={{margin:"5px 0 0",fontSize:20,color:"#14294b"}}>Mon espace fidélité</h2><p style={{margin:"5px 0 0",fontSize:12,color:"#788396"}}>Retrouvez ici votre progression et vos achats cumulés.</p></div>
-                <button type="button" onClick={()=>openPanel("account")} style={{border:"1px solid #b58b43",background:"#fff",color:"#80602e",borderRadius:7,padding:"9px 13px",fontWeight:700,cursor:"pointer"}}>Mon compte</button>
-              </div>
-              <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
-                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Points fidélité</small><b style={{display:"block",fontSize:22,color:"#14294b"}}>{customerAccount.loyalty_points||0}</b></div>
-                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Achats cumulés</small><b style={{display:"block",fontSize:20,color:"#14294b"}}>{money(Number(customerAccount.lifetime_spend)||0)}</b></div>
-                <div style={{background:"#fff",borderRadius:9,padding:12,flex:"1 1 140px"}}><small style={{color:"#788396"}}>Statut fidélité</small><b style={{display:"block",fontSize:18,color:"#14294b",marginTop:3}}>{customerAccount.loyalty_tier||"Fidèle"}</b></div>
-              </div>
-            </section>}
-          </div>
         </div>
       </main>
 
