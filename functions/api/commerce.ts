@@ -204,7 +204,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     if(!Number.isSafeInteger(line)||!Number.isSafeInteger(nextSubtotal))return json({error:"Le montant de la commande dépasse la limite autorisée."},400);
     subtotal=nextSubtotal;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
    }
-   const deliveryFee=orderCreator?Math.max(0,Math.round(num(b.delivery_fee))):0,total=subtotal+deliveryFee,orderId=id();
+   const rawDeliveryFee=orderCreator?num(b.delivery_fee):0;if(!Number.isFinite(rawDeliveryFee)||rawDeliveryFee<0||rawDeliveryFee>Number.MAX_SAFE_INTEGER)return json({error:"Les frais de livraison indiqués sont invalides."},400);const deliveryFee=orderCreator?Math.round(rawDeliveryFee):0,total=subtotal+deliveryFee;if(!Number.isSafeInteger(total))return json({error:"Le total de la commande dépasse la limite autorisée."},400);const orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
    const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total,delivery_fee_confirmed:Boolean(orderCreator)};
    const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line}));
