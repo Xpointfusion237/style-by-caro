@@ -198,8 +198,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,sale_price,promo_price&id="+eq(productId)+"&active=eq.true&shop_id="+shopFilter+"&limit=1"))[0];
     if(!product)return json({error:"Un article du panier n'existe plus ou n'appartient pas à cette boutique."},404);
     if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
-    const price=product.promo_price!=null?num(product.promo_price):num(product.sale_price),line=Math.round(price*qty);
-    subtotal+=line;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
+    const rawPrice=product.promo_price!=null?num(product.promo_price):num(product.sale_price);
+    if(!Number.isFinite(rawPrice)||rawPrice<0)return json({error:"Le prix de cet article est invalide. Contactez la boutique."},409);
+    const price=Math.round(rawPrice),line=price*qty,nextSubtotal=subtotal+line;
+    if(!Number.isSafeInteger(line)||!Number.isSafeInteger(nextSubtotal))return json({error:"Le montant de la commande dépasse la limite autorisée."},400);
+    subtotal=nextSubtotal;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
    }
    const deliveryFee=orderCreator?Math.max(0,Math.round(num(b.delivery_fee))):0,total=subtotal+deliveryFee,orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
