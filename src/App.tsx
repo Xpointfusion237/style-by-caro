@@ -301,7 +301,7 @@ function Shop() {
 
   const promoSlides = useMemo(() => {
     const slides: Array<{ id: string; title: string; subtitle: string; image?: string; product?: Product; original?: boolean }> = [
-      { id: "signature", title: "Nouvelle collection", subtitle: "L’élégance au quotidien", original: true }
+      { id: "signature", title: "Nouvelle collection", subtitle: "L’élégance au quotidien" }
     ];
     promoProducts.forEach((product) => slides.push({ id: product.promoKey, title: product.name, subtitle: product.category || "Sélection Style By Caro", image: product.promoImage, product }));
     if (slides.length < 3) campaignImages.forEach((item, index) => {
