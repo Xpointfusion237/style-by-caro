@@ -35,7 +35,7 @@ function LiveChatPanel({sessionId,active=false,moderate=false}:{sessionId:string
    try{
     const data=await api({action:"chat_poll",id:sessionId,after:cursor.current});
     const rows=(data.messages||[]) as Array<{id:number;participant_id:string;display_name:string;message:string;created_at:string}>;
-    if(running){setMessages(rows.slice(-100));setChatError("");}
+    if(running){if(rows.length)cursor.current=Math.max(cursor.current,...rows.map(row=>row.id));setMessages(current=>[...current,...rows].slice(-100));setChatError("");}
    }catch(e){if(running)setChatError(e instanceof Error?e.message:"Commentaires indisponibles");}
    finally{busy=false;}
   };
@@ -468,7 +468,7 @@ export function LivePage(){
    setCartFeedback("Article ajouté au panier. Vous pourrez finaliser votre commande depuis le panier de la boutique.");
   }catch{setCartFeedback("Impossible d’enregistrer l’article dans le panier. Réessaie.");}
  };
- useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"chat_poll",id:viewerAccess.sessionId,after:chatCursor.current});const rows=data.messages||[];setChatMessages(rows.slice(-60));setChatError("");}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chargement des commentaires impossible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
+ useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"chat_poll",id:viewerAccess.sessionId,after:chatCursor.current});const rows=data.messages||[];if(rows.length)chatCursor.current=Math.max(chatCursor.current,...rows.map((row:any)=>Number(row.id)||0));setChatMessages(current=>[...current,...rows].slice(-60));setChatError("");}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chargement des commentaires impossible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
  useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"speaker_status",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId});if(active)setSpeakerPermission(data.status||"none");}catch(e){if(active)setMicError(e instanceof Error?e.message:"État du microphone indisponible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
  useEffect(()=>{if(speakerPermission!=="approved"&&micActive)void disableSpeakerMic();},[speakerPermission,micActive]);
  useEffect(()=>{const node=chatListRef.current;if(node)node.scrollTo({top:node.scrollHeight,behavior:"smooth"});},[chatMessages]);
