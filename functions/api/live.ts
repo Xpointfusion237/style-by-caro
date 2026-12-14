@@ -264,8 +264,9 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!validId(sessionId))return json({error:"Session invalide."},400);
    const sessions=await supabaseSelect<any>(env,"live_sessions","select=id&id=eq."+sessionId+"&status=eq.live&limit=1");
    if(!sessions.length)return json({messages:[]});
-   const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,participant_id,display_name,message,created_at&session_id=eq."+sessionId+"&order=id.desc&limit=60");
-   return json({messages:messages.reverse()});
+   const afterId=Number(body.after),hasCursor=Number.isSafeInteger(afterId)&&afterId>0;
+   const messages=await supabaseSelect<any>(env,"live_chat_messages","select=id,participant_id,display_name,message,created_at&session_id=eq."+sessionId+(hasCursor?"&id=gt."+afterId+"&order=id.asc":"&order=id.desc")+"&limit=60");
+   return json({messages:hasCursor?messages:messages.reverse()});
   }
   if(action==="auction_poll"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
