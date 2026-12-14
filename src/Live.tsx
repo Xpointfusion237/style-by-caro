@@ -347,7 +347,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  <div style={{display:"grid",gap:7,marginTop:12}}>
   {productQueue.length?productQueue.map(item=><div key={item.id} style={{display:"flex",alignItems:"center",gap:9,padding:"8px 9px",background:"#fff",border:"1px solid #e9e5dc",borderRadius:9}}>
    {item.image_url?<img src={item.image_url} alt="" style={{width:42,height:48,objectFit:"contain",borderRadius:6,background:"#f4f4f4"}}/>:null}
-   <div style={{flex:1,minWidth:0}}><b style={{display:"block",fontSize:12,color:"#27364c"}}>{item.name}</b><small style={{fontSize:10,color:"#7b8797"}}>{item.price.toLocaleString("fr-FR")} F CFA · Stock {item.stock} · {item.status==="featured"?"À l’écran":item.status==="shown"?"Déjà présenté":"En attente"}</small></div>
+   <div style={{flex:1,minWidth:0}}><b style={{display:"block",fontSize:12,color:"#27364c"}}>{item.name}</b><small style={{fontSize:10,color:"#7b8797"}}>{Number(item.price||0).toLocaleString("fr-FR")} F CFA · Stock {item.stock} · {item.status==="featured"?"À l’écran":item.status==="shown"?"Déjà présenté":"En attente"}</small></div>
    {item.status==="queued"&&<button type="button" style={{...secondary,minHeight:30,padding:"5px 8px",fontSize:10}} disabled={queueBusy} onClick={()=>void removeQueueProduct(item.id)}>Retirer</button>}
   </div>):<p style={{fontSize:11,color:"#8792a1",margin:"5px 0"}}>La file est vide. Ajoute les produits à présenter.</p>}
  </div>
