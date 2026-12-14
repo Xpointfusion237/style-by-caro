@@ -48,7 +48,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   const orderRows=orders.map((x:any)=>({...x,items:orderItems.filter((it:any)=>it.order_id===x.id)}));
   const movementRows=movements.map((x:any)=>({...x,product_name:productById.get(x.product_id)?.name||""}));
   const loyaltyRows=loyalty.map((x:any)=>({...x,customer_name:customerById.get(x.customer_id)?.name||"",phone:customerById.get(x.customer_id)?.phone||""}));
-  const paid=invoices.filter((x:any)=>x.status==="paid"),today=new Date().toISOString().slice(0,10),month=today.slice(0,7);
+  const paid=invoices.filter((x:any)=>x.status==="paid"),today=new Date().toISOString().slice(0,10),month=today.slice(0,7);\n  const stockWindowStart=new Date();stockWindowStart.setUTCDate(stockWindowStart.getUTCDate()-30);\n  const soldUnitsByProduct=new Map<string,number>();\n  const paidInvoiceIds=new Set(paid.filter((x:any)=>{const created=Date.parse(x.created_at||"");return Number.isFinite(created)&&created>=stockWindowStart.getTime()&&created<=Date.now()}).map((x:any)=>x.id));\n  invoiceItems.filter((it:any)=>paidInvoiceIds.has(it.invoice_id)&&it.product_id).forEach((it:any)=>soldUnitsByProduct.set(it.product_id,(soldUnitsByProduct.get(it.product_id)||0)+num(it.quantity)));\n  const stockInsights=products.map((p:any)=>{const sold30d=soldUnitsByProduct.get(p.id)||0,dailyAverage=sold30d/30,stock=num(p.stock);return {product_id:p.id,product_name:p.name,stock,stock_alert:num(p.stock_alert),sold_30d:sold30d,daily_average:dailyAverage,days_cover:dailyAverage>0?stock/dailyAverage:null,suggested_reorder:dailyAverage>0?Math.max(0,Math.ceil(sold30d-stock)):0}});
   const sum=(rows:any[],field:string)=>rows.reduce((n,x)=>n+num(x[field]),0);
   const todayInvoices=paid.filter((x:any)=>String(x.created_at||"").slice(0,10)===today);
   const monthInvoices=paid.filter((x:any)=>String(x.created_at||"").slice(0,7)===month);
@@ -70,7 +70,7 @@ export const onRequestGet=async({request,env}:{request:Request;env:Env})=>{
   // Les coûts unitaires des factures restent réservés aux comptes ayant accès aux rapports.
   const visibleInvoices=employee&&!can("finance")?invoiceRows.map((invoice:any)=>({...invoice,items:invoice.items.map(({unit_cost,...item}:any)=>item)})):invoiceRows;
   return json({
-   products:showProducts?visibleProducts:[],invoices:showInvoices?visibleInvoices:[],orders:can("orders")?orderRows:[],
+   products:showProducts?visibleProducts:[],stock_insights:can("stock")?stockInsights:[],invoices:showInvoices?visibleInvoices:[],orders:can("orders")?orderRows:[],
    expenses:can("finance")?expenses:[],movements:can("stock")?movementRows:[],customers:showCustomers?customers:[],
    live:can("live")?live:[],loyalty_transactions:can("loyalty")?loyaltyRows:[],
    payments:showFinance?payments:[],
