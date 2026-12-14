@@ -5,6 +5,7 @@ import { Camera, CircleStop, ExternalLink, LoaderCircle, Radio, RefreshCw, Video
 type LiveProduct={id:string;name:string;image_url:string;images?:string[];stock:number;price:number};
 type Session={id:string;title:string;status:string;provider?:string;created_at?:string;started_at?:string|null;pinned_product_id?:string|null};
 type Signal={type:"offer"|"answer"|"candidate";sdp?:string;candidate?:RTCIceCandidateInit};
+type QueueEntry={id:string;product_id:string;position:number;status:"queued"|"featured"|"shown";name:string;image_url:string;price:number;stock:number;active:boolean};
 const ICE: RTCConfiguration={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
 const panel:React.CSSProperties={background:"#fff",border:"1px solid #e7eaf0",borderRadius:14,padding:18};
 const primary:React.CSSProperties={display:"inline-flex",alignItems:"center",justifyContent:"center",gap:8,minHeight:42,padding:"10px 14px",border:0,borderRadius:9,background:"#14294b",color:"#fff",fontWeight:750,cursor:"pointer"};
@@ -153,6 +154,8 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [videoEnabled,setVideoEnabled]=useState(true);
  const [productToPin,setProductToPin]=useState("");
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
+ const [productQueue,setProductQueue]=useState<QueueEntry[]>([]);
+ const [queueBusy,setQueueBusy]=useState(false);
  const [pinBusy,setPinBusy]=useState(false);
  const [viewerCount,setViewerCount]=useState(0);
  const [speakerRequests,setSpeakerRequests]=useState<Array<{id:string;participant_id:string;display_name:string;status:string;created_at:string}>>([]);
@@ -177,6 +180,31 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{setPinnedProduct(products.find(product=>product.id===selected?.pinned_product_id)||null);},[selected?.id,selected?.pinned_product_id,products]);
+ useEffect(()=>{
+  if(!selected){setProductQueue([]);return;}
+  let active=true;
+  const loadQueue=async()=>{try{const data=await api({action:"queue_list",id:selected.id});if(active)setProductQueue(data.queue||[]);}catch(e){if(active)setError(e instanceof Error?e.message:"File de présentation indisponible");}};
+  void loadQueue();return()=>{active=false;};
+ },[selected?.id]);
+ const addQueueProduct=async()=>{
+  if(!selected||!productToPin)return;setQueueBusy(true);setError("");
+  try{await api({action:"queue_add",id:selected.id,product_id:productToPin});const data=await api({action:"queue_list",id:selected.id});setProductQueue(data.queue||[]);setMessage("Article ajouté à la file de présentation.");}
+  catch(e){setError(e instanceof Error?e.message:"Ajout à la file impossible");}
+  finally{setQueueBusy(false);}
+ };
+ const removeQueueProduct=async(queueId:string)=>{
+  if(!selected)return;setQueueBusy(true);setError("");
+  try{await api({action:"queue_remove",id:selected.id,queue_id:queueId});const data=await api({action:"queue_list",id:selected.id});setProductQueue(data.queue||[]);}
+  catch(e){setError(e instanceof Error?e.message:"Retrait de la file impossible");}
+  finally{setQueueBusy(false);}
+ };
+ const presentNextProduct=async()=>{
+  if(!selected)return;setQueueBusy(true);setError("");
+  try{const data=await api({action:"queue_next",id:selected.id});setPinnedProduct(data.pinned_product);setSelected({...selected,pinned_product_id:data.pinned_product.id});const queue=await api({action:"queue_list",id:selected.id});setProductQueue(queue.queue||[]);setMessage("Produit suivant présenté aux spectateurs.");}
+  catch(e){setError(e instanceof Error?e.message:"Passage au produit suivant impossible");}
+  finally{setQueueBusy(false);}
+ };
+
  useEffect(()=>{if(cameraOn&&selected?.status==="live"&&previewRef.current&&mediaRef.current){previewRef.current.srcObject=mediaRef.current;void previewRef.current.play().catch(()=>{});}if(cameraOn&&selected?.status==="live"&&hostAudioMonitorRef.current&&hostMonitorDestinationRef.current){hostAudioMonitorRef.current.srcObject=hostMonitorDestinationRef.current.stream;void hostAudioMonitorRef.current.play().catch(()=>{});}},[cameraOn,selected?.status]);
  const sendHostSignal=useCallback((id:string,to:string,payload:Signal)=>api({action:"host_signal",id,to,payload}),[]);
  const closePeers=useCallback(()=>{
@@ -306,6 +334,25 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
       <div><b style={{fontSize:13}}>{pinnedProduct.name}</b><div style={{fontSize:13,color:"#a8792e",fontWeight:800,marginTop:4}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.price)}</div><small style={{color:"#718096"}}>Stock : {pinnedProduct.stock}</small></div>
      </div>}
     </div><div style={{padding:12,background:"#fff4f2",color:"#b42318",borderRadius:9,fontSize:13,marginBottom:12,fontWeight:700}}>● DIFFUSION EN COURS · {viewerCount} spectateur{viewerCount>1?"s":""}</div>
+<section style={{...panel,marginBottom:14,borderColor:"#e8e2d7",background:"#fbfaf7"}}>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><b style={{fontSize:13,color:"#14294b"}}>File de présentation des produits</b><small style={{fontSize:11,color:"#7b8797"}}>{productQueue.filter(item=>item.status==="queued").length} à présenter</small></div>
+ <p style={{fontSize:11,color:"#68758a",margin:"6px 0 10px"}}>Prépare les articles à l’avance. « Présenter le suivant » remplace automatiquement l’article épinglé chez les spectateurs, sans couper la vidéo.</p>
+ <div style={{display:"flex",gap:8,alignItems:"end",flexWrap:"wrap"}}>
+  <label style={{flex:"1 1 220px",fontSize:12,color:"#536176",fontWeight:700}}>Ajouter un article
+   <select value={productToPin} onChange={event=>setProductToPin(event.target.value)} style={{...input,display:"block",marginTop:6}}><option value="">Choisir dans le catalogue…</option>{products.filter(product=>product.stock>0).map(product=><option key={product.id} value={product.id}>{product.name} · {product.stock} en stock</option>)}</select>
+  </label>
+  <button type="button" style={secondary} disabled={queueBusy||!productToPin} onClick={()=>void addQueueProduct()}>{queueBusy?"…":"Ajouter à la file"}</button>
+  <button type="button" style={primary} disabled={queueBusy||!productQueue.some(item=>item.status==="queued")} onClick={()=>void presentNextProduct()}>Présenter le suivant</button>
+ </div>
+ <div style={{display:"grid",gap:7,marginTop:12}}>
+  {productQueue.length?productQueue.map(item=><div key={item.id} style={{display:"flex",alignItems:"center",gap:9,padding:"8px 9px",background:"#fff",border:"1px solid #e9e5dc",borderRadius:9}}>
+   {item.image_url?<img src={item.image_url} alt="" style={{width:42,height:48,objectFit:"contain",borderRadius:6,background:"#f4f4f4"}}/>:null}
+   <div style={{flex:1,minWidth:0}}><b style={{display:"block",fontSize:12,color:"#27364c"}}>{item.name}</b><small style={{fontSize:10,color:"#7b8797"}}>{item.price.toLocaleString("fr-FR")} F CFA · Stock {item.stock} · {item.status==="featured"?"À l’écran":item.status==="shown"?"Déjà présenté":"En attente"}</small></div>
+   {item.status==="queued"&&<button type="button" style={{...secondary,minHeight:30,padding:"5px 8px",fontSize:10}} disabled={queueBusy} onClick={()=>void removeQueueProduct(item.id)}>Retirer</button>}
+  </div>):<p style={{fontSize:11,color:"#8792a1",margin:"5px 0"}}>La file est vide. Ajoute les produits à présenter.</p>}
+ </div>
+</section>
+
     <LiveChatPanel sessionId={selected.id} active={selected.status==="live"} moderate/>
     <LiveAuctionManager sessionId={selected.id} active={selected.status==="live"} productId={pinnedProduct?.id||""} productPrice={pinnedProduct?.price||0} canManage={false}/>
     <section style={{border:"1px solid #e7eaf0",borderRadius:11,padding:13,marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><b style={{fontSize:13,color:"#14294b"}}>Demandes de prise de parole</b><small style={{color:"#7b8797"}}>{speakerRequests.filter(row=>row.status==="pending").length} en attente</small></div>{speakerRequests.length?speakerRequests.map(row=><div key={row.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"10px 0",borderBottom:"1px solid #eef1f4"}}><div><b style={{fontSize:12}}>{row.display_name}</b><small style={{display:"block",fontSize:10,color:"#7b8797"}}>{row.status==="pending"?"Demande en attente":row.status==="approved"?"Micro autorisé":"Demande refusée"}</small></div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{row.status==="pending"&&<><button type="button" style={secondary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"rejected")}>Refuser</button><button type="button" style={primary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"approved")}>{speakerBusy===row.id?"…":"Accepter"}</button></>}{row.status==="approved"&&<button type="button" style={secondary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"ended")}>Couper le micro</button>}</div></div>):<p style={{fontSize:12,color:"#8792a1",margin:"12px 0 2px"}}>Aucune demande pour le moment.</p>}<p style={{fontSize:10,color:"#8a6b35",margin:"10px 0 0",lineHeight:1.5}}>Les microphones invités autorisés sont reçus par le studio et redistribués aux spectateurs et au modérateur. Le retrait de l’autorisation coupe leur contribution audio.</p></section>
