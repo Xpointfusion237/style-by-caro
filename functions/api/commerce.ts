@@ -266,6 +266,20 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     p_order_id:orderId,p_shop_id:actor.shop_id||null,p_delivery_fee:deliveryFee
    });
    if(!result?.success)return json({error:result?.error||"Impossible de confirmer les frais de livraison."},409);
+   let customerNotified=false;
+   try{
+    const linkedCustomerId=text(result.order?.customer_id,100);
+    if(linkedCustomerId){
+     await supabaseInsert(env,"customer_notifications",{
+      id:id(),customer_id:linkedCustomerId,order_id:orderId,shop_id:actor.shop_id||null,
+      notification_type:"delivery_fee_confirmed",
+      title:"Frais de livraison confirmés",
+      message:"Les frais de livraison de la commande "+text(result.order?.order_number,80)+" sont de "+deliveryFee.toLocaleString("fr-FR")+" F CFA. Total à régler : "+num(result.order?.total).toLocaleString("fr-FR")+" F CFA.",
+      created_at:new Date().toISOString()
+     });
+     customerNotified=true;
+    }
+   }catch{ /* La confirmation des frais reste valide si la notification échoue. */ }
    let auditLogged=false;
    try{
     await supabaseInsert(env,"admin_audit_logs",{actor_email:actor.email,action:"order_delivery_fee_update",shop_id:actor.shop_id||null,details:{order_id:orderId,delivery_fee:deliveryFee,total:result.order?.total}});
