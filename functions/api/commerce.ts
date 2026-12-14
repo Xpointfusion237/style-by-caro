@@ -192,9 +192,9 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action==="create_order"){
    const origin=request.headers.get("Origin");if(!origin||origin!==new URL(request.url).origin)return json({error:"Origine de commande refusée."},403);
    if(!await publicRateLimit(env,request,8))return json({error:"Trop de demandes depuis cette connexion. Réessayez plus tard."},429,{"Retry-After":"3600"});
-   const customerName=text(b.customer_name,160),phone=text(b.customer_phone,40),phoneDigits=phone.replace(/\\D/g,""),customerEmail=text(b.customer_email,160).toLowerCase(),items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
+   const customerName=text(b.customer_name,160),phone=text(b.customer_phone,40),phoneDigits=phone.replace(/\D/g,""),customerEmail=text(b.customer_email,160).toLowerCase(),items=Array.isArray(b.items)?b.items as Record<string,unknown>[]:[];
    if(customerName.length<2||phoneDigits.length<8||phoneDigits.length>15||!items.length)return json({error:"Indiquez un nom valide, un téléphone valide et au moins un article."},400);
-   if(customerEmail&&!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(customerEmail))return json({error:"L’adresse e-mail indiquée n’est pas valide."},400);
+   if(customerEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail))return json({error:"L’adresse e-mail indiquée n’est pas valide."},400);
    if(items.length>15)return json({error:"Une commande ne peut pas dépasser 15 références différentes."},400);
    const groupedOrderItems=new Map<string,number>();
    for(const item of items){const productId=text(item.product_id,80),qty=num(item.quantity);if(!productId||!Number.isInteger(qty)||qty<=0)return json({error:"Chaque quantité doit être un nombre entier positif."},400);groupedOrderItems.set(productId,(groupedOrderItems.get(productId)||0)+qty);}
