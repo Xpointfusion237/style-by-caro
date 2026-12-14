@@ -246,9 +246,23 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     estimatedDeliveryAt=parsed.toISOString();
    }
    const shopFilter=actor.shop_id?eq(actor.shop_id):"is.null";
-   const order=(await supabaseSelect<any>(env,"orders","select=id,order_number,shop_id&id="+eq(orderId)+"&shop_id="+shopFilter+"&limit=1"))[0];
+   const order=(await supabaseSelect<any>(env,"orders","select=id,order_number,shop_id,customer_id&id="+eq(orderId)+"&shop_id="+shopFilter+"&limit=1"))[0];
    if(!order)return json({error:"Commande introuvable ou inaccessible."},404);
    await supabaseUpdate(env,"orders","id="+eq(orderId)+"&shop_id="+shopFilter,{estimated_delivery_at:estimatedDeliveryAt,updated_at:new Date().toISOString()});
+   let customerNotified=false;
+   try{
+    const linkedCustomerId=text(order.customer_id,100);
+    if(linkedCustomerId){
+     await supabaseInsert(env,"customer_notifications",{
+      id:id(),customer_id:linkedCustomerId,order_id:orderId,shop_id:actor.shop_id||null,
+      notification_type:"delivery_estimate",
+      title:estimatedDeliveryAt?"Date de livraison mise à jour":"Date de livraison retirée",
+      message:estimatedDeliveryAt?"La livraison de votre commande "+text(order.order_number,80)+" est prévue le "+new Date(estimatedDeliveryAt).toLocaleString("fr-FR")+".":"La date prévisionnelle de livraison de votre commande "+text(order.order_number,80)+" a été retirée.",
+      created_at:new Date().toISOString()
+     });
+     customerNotified=true;
+    }
+   }catch{ /* La date de livraison reste enregistrée si la notification échoue. */ }
    let auditLogged=false;
    try{
     await supabaseInsert(env,"admin_audit_logs",{actor_email:actor.email,action:"order_delivery_estimate_update",shop_id:actor.shop_id||null,details:{order_id:orderId,order_number:order.order_number,estimated_delivery_at:estimatedDeliveryAt}});
