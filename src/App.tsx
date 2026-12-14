@@ -576,14 +576,17 @@ function Shop() {
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:12,marginTop:18}}>
               <label style={{fontSize:13,fontWeight:700,color:"#536176"}}>Occasion<select value={stylistOccasion} onChange={e=>setStylistOccasion(e.target.value)} style={{display:"block",width:"100%",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8,background:"#fff"}}>{["Quotidien","Travail","Cérémonie","Sortie","Soirée"].map(x=><option key={x}>{x}</option>)}</select></label>
               <label style={{fontSize:13,fontWeight:700,color:"#536176"}}>Style souhaité<select value={stylistStyle} onChange={e=>setStylistStyle(e.target.value)} style={{display:"block",width:"100%",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8,background:"#fff"}}>{["Élégant","Décontracté","Chic","Moderne","Classique"].map(x=><option key={x}>{x}</option>)}</select></label>
-              <label style={{fontSize:13,fontWeight:700,color:"#536176"}}>Budget maximum (F CFA)<input type="number" min="0" step="1000" value={stylistBudget} onChange={e=>setStylistBudget(e.target.value)} style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8}}/></label>
+              <label style={{fontSize:13,fontWeight:700,color:"#536176"}}>Prix maximum par article (F CFA)<input type="number" min="0" step="1000" value={stylistBudget} onChange={e=>setStylistBudget(e.target.value)} style={{display:"block",width:"100%",boxSizing:"border-box",marginTop:7,padding:11,border:"1px solid #dce1e8",borderRadius:8}}/></label>
             </div>
             <p style={{fontSize:12,color:"#788396",margin:"14px 0"}}>Sélection basée sur les articles réellement enregistrés et disponibles. Le conseil ne remplace pas un essayage.</p>
             <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(135px,1fr))",gap:12}}>
-              {stylistRecommendations.map(p=><button type="button" key={p.id} onClick={()=>{setStylistOpen(false);openProductDetails(p);}} style={{textAlign:"left",padding:8,border:"1px solid #e5e8ee",borderRadius:10,background:"#fff",cursor:"pointer",color:"#14294b"}}>
-                {(p.images?.[0]||p.image_url)?<img src={p.images?.[0]||p.image_url} alt={p.name} style={{width:"100%",height:145,objectFit:"contain",background:"#f7f7f7",borderRadius:7}}/>:<div style={{height:145,display:"grid",placeItems:"center",background:"#f5f6f8",borderRadius:7}}><ShoppingBag/></div>}
-                <b style={{display:"block",fontSize:12,marginTop:7}}>{p.name}</b><strong style={{display:"block",fontSize:13,marginTop:4}}>{money(p.price)}</strong><small style={{display:"block",color:"#28764a",marginTop:3}}>Disponible</small>
-              </button>)}
+              {stylistRecommendations.map(p=><article key={p.id} style={{padding:8,border:"1px solid #e5e8ee",borderRadius:10,background:"#fff",color:"#14294b"}}>
+                <button type="button" onClick={()=>{setStylistOpen(false);openProductDetails(p);}} style={{display:"block",width:"100%",textAlign:"left",padding:0,border:0,background:"transparent",cursor:"pointer",color:"inherit"}}>
+                  {(p.images?.[0]||p.image_url)?<img src={p.images?.[0]||p.image_url} alt={p.name} style={{width:"100%",height:145,objectFit:"contain",background:"#f7f7f7",borderRadius:7}}/>:<div style={{height:145,display:"grid",placeItems:"center",background:"#f5f6f8",borderRadius:7}}><ShoppingBag/></div>}
+                  <b style={{display:"block",fontSize:12,marginTop:7}}>{p.name}</b><strong style={{display:"block",fontSize:13,marginTop:4}}>{money(p.price)}</strong><small style={{display:"block",color:"#28764a",marginTop:3}}>{Number(p.stock)} disponible(s)</small>
+                </button>
+                <button type="button" onClick={()=>addToCart(p.id)} style={{width:"100%",marginTop:9,padding:"9px 7px",border:0,borderRadius:7,background:"#14294b",color:"#fff",fontSize:11,fontWeight:700,cursor:"pointer"}}>Ajouter au panier</button>
+              </article>)}
             </div>
             {stylistRecommendations.length===0&&<p style={{padding:18,background:"#f7f8fa",borderRadius:9,color:"#667085",fontSize:13}}>Aucun article disponible dans ce budget pour le moment. Augmentez le budget ou consultez toutes les collections.</p>}
             <p style={{fontSize:11,color:"#8a93a2",marginBottom:0}}>Votre choix : {stylistOccasion} · {stylistStyle}. Les suggestions affichées respectent le budget et le stock actuel.</p>
