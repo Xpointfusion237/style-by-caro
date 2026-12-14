@@ -45,7 +45,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  const action=clean(body.action,30),actor=await currentAdminIdentity(request,env),sessionId=clean(body.id,80);
  const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
  try{
-  if(["create","start","stop","pin_product","unpin_product","product_list","host_poll","host_signal","auction_start","auction_end","auction_cancel"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
+  if(["create","start","stop","pin_product","unpin_product","product_list","queue_list","queue_add","queue_remove","queue_next","host_poll","host_signal","auction_start","auction_end","auction_cancel"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
   if(action==="create"){
    const title=clean(body.title,160);if(!title)return json({error:"Le titre du direct est obligatoire."},400);
    const id=makeId();await supabaseInsert(env,"live_sessions",{id,title,status:"ready",provider:"webrtc_p2p",shop_id:actor?.role==="developer"?null:actor?.shop_id??null});
@@ -63,6 +63,52 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const enriched=await Promise.all(products.map(async(p:any)=>{const photos=await supabaseSelect<any>(env,"product_images","select=image_url,is_primary,sort_order&product_id=eq."+encodeURIComponent(p.id)+"&order=is_primary.desc,sort_order.asc");const images=photos.map((photo:any)=>photo.image_url).filter(Boolean);return {id:p.id,name:p.name,image_url:images[0]||p.image_url||"",images,price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};}));
    const current=await supabaseSelect<any>(env,"live_sessions","select=pinned_product_id&id=eq."+sessionId+"&limit=1");
    return json({products:enriched,pinned_product_id:current[0]?.pinned_product_id||null});
+  }
+  if(["queue_list","queue_add","queue_remove","queue_next"].includes(action)){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const sessions=await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id,pinned_product_id&id=eq."+sessionId+"&limit=1");
+   const session=sessions[0];if(!session)return json({error:"Session introuvable."},404);
+   if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   if(action==="queue_list"){
+    const rows=await supabaseSelect<any>(env,"live_product_queue","select=id,product_id,position,status,created_at&session_id=eq."+sessionId+"&order=position.asc");
+    const products=await Promise.all(rows.map(async(row:any)=>{
+     const product=(await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock,active&id=eq."+encodeURIComponent(row.product_id)+"&limit=1"))[0];
+     return product?{id:row.id,product_id:product.id,position:row.position,status:row.status,name:product.name,image_url:product.image_url||"",price:product.promo_price??product.sale_price,stock:Number(product.stock)||0,active:product.active===true}:null;
+    }));
+    return json({queue:products.filter(Boolean),pinned_product_id:session.pinned_product_id||null});
+   }
+   if(action==="queue_add"){
+    const productId=clean(body.product_id,100);if(!productId)return json({error:"Choisis un article à ajouter à la file."},400);
+    const scope=session.shop_id?"&shop_id=eq."+session.shop_id:"&shop_id=is.null";
+    const product=(await supabaseSelect<any>(env,"products","select=id,stock,active&id=eq."+encodeURIComponent(productId)+scope+"&limit=1"))[0];
+    if(!product||product.active!==true)return json({error:"Article actif introuvable dans cette boutique."},404);
+    if(Number(product.stock)<=0)return json({error:"Cet article est en rupture de stock."},409);
+    const existing=(await supabaseSelect<any>(env,"live_product_queue","select=id&session_id=eq."+sessionId+"&product_id=eq."+encodeURIComponent(productId)+"&limit=1"))[0];
+    if(existing)return json({error:"Cet article est déjà dans la file de présentation."},409);
+    const last=(await supabaseSelect<any>(env,"live_product_queue","select=position&session_id=eq."+sessionId+"&order=position.desc&limit=1"))[0];
+    const position=Number(last?.position||0)+1;
+    const row=(await supabaseInsert<any>(env,"live_product_queue",{id:makeId(),session_id:sessionId,product_id:productId,position,status:"queued"}))[0];
+    return json({success:true,item:{id:row?.id,product_id:productId,position,status:"queued"}},201);
+   }
+   if(action==="queue_remove"){
+    const queueId=clean(body.queue_id,80);if(!validId(queueId))return json({error:"Entrée de file invalide."},400);
+    await supabaseDelete(env,"live_product_queue","id=eq."+queueId+"&session_id=eq."+sessionId+"&status=eq.queued");
+    return json({success:true});
+   }
+   if(session.status!=="live")return json({error:"Le direct doit être actif pour passer au produit suivant."},409);
+   const next=(await supabaseSelect<any>(env,"live_product_queue","select=id,product_id,position&session_id=eq."+sessionId+"&status=eq.queued&order=position.asc&limit=1"))[0];
+   if(!next)return json({error:"La file de présentation est vide."},404);
+   const product=(await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock,active&id=eq."+encodeURIComponent(next.product_id)+"&limit=1"))[0];
+   if(!product||product.active!==true||Number(product.stock)<=0){
+    await supabaseUpdate(env,"live_product_queue","id=eq."+next.id,{status:"shown"});
+    return json({error:"Le prochain article n’est plus disponible. Il a été écarté de la file."},409);
+   }
+   await supabaseUpdate(env,"live_product_queue","session_id=eq."+sessionId+"&status=eq.featured",{status:"shown"});
+   await supabaseUpdate(env,"live_product_queue","id=eq."+next.id,{status:"featured"});
+   await supabaseUpdate(env,"live_sessions","id=eq."+sessionId,{pinned_product_id:product.id});
+   const photos=await supabaseSelect<any>(env,"product_images","select=image_url,is_primary,sort_order&product_id=eq."+encodeURIComponent(product.id)+"&order=is_primary.desc,sort_order.asc");
+   const images=photos.map((photo:any)=>photo.image_url).filter(Boolean);
+   return json({success:true,pinned_product:{id:product.id,name:product.name,image_url:images[0]||product.image_url||"",images,price:product.promo_price??product.sale_price,stock:Number(product.stock)||0},queue_item_id:next.id});
   }
   if(action==="pin_product"||action==="unpin_product"){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
