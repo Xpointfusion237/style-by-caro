@@ -79,7 +79,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    if(action==="queue_add"){
     const productId=clean(body.product_id,100);if(!productId)return json({error:"Choisis un article à ajouter à la file."},400);
-    const scope=session.shop_id?"&shop_id=eq."+session.shop_id:"&shop_id=is.null";
+    const scope=actor?.role==="developer"?"":session.shop_id?"&shop_id=eq."+session.shop_id:"&shop_id=is.null";
     const product=(await supabaseSelect<any>(env,"products","select=id,stock,active&id=eq."+encodeURIComponent(productId)+scope+"&limit=1"))[0];
     if(!product||product.active!==true)return json({error:"Article actif introuvable dans cette boutique."},404);
     if(Number(product.stock)<=0)return json({error:"Cet article est en rupture de stock."},409);
