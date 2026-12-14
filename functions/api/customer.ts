@@ -102,9 +102,10 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const saltBytes=Uint8Array.from(atob(account.password_salt),value=>value.charCodeAt(0));
    const candidate=await derivePassword(password,saltBytes);
    if(!constantTimeEqual(candidate,account.password_hash))return json({error:"Identifiants incorrects."},401);
-   const token=await createSession(env,account.id);
    const customers=await supabaseSelect<any>(env,"customers","select=id,name,phone,email,loyalty_points,lifetime_spend,loyalty_tier&id="+eq(account.customer_id)+"&shop_id=is.null&limit=1");
    if(!customers[0])return json({error:"Fiche client introuvable."},404);
+   // Ne créer une session qu'après validation de la fiche client associée.
+   const token=await createSession(env,account.id);
    return json({success:true,authenticated:true,customer:customers[0]},200,{"Set-Cookie":customerSessionCookie(token)});
   }
   if(action==="logout"){
