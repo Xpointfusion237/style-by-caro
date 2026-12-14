@@ -372,8 +372,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   }
 
   if(action==="expense"){
-   const label=text(b.label,160),amount=Math.round(num(b.amount));
-   if(!label||amount<=0)return json({error:"Libellé et montant positif requis."},400);
+   const label=text(b.label,160),amount=num(b.amount);
+   if(!label||!Number.isSafeInteger(amount)||amount<=0||amount>1000000000)return json({error:"Le libellé est obligatoire et le montant doit être un entier compris entre 1 et 1 000 000 000 F CFA."},400);
    const actor=await currentAdminIdentity(request,env);
    if(!actor)return json({error:"Authentification administrateur requise."},401);
    const row=(await supabaseInsert<any>(env,"expenses",{id:id(),label,category:text(b.category,80)||"Autres",amount,payment_method:text(b.payment_method,40),notes:text(b.note,500),shop_id:actor.shop_id}))[0];
