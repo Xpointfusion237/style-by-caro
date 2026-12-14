@@ -415,7 +415,9 @@ function Shop() {
   const addToCart = (id: string): boolean => {
     const product=shopProducts.find(p=>p.id===id);
     if(!product){notify("Cet article n’est plus disponible dans le catalogue.");return false;}
-    if(product.real&&Number(product.stock)<=cart.filter(x=>x===id).length){notify("Stock disponible insuffisant.");return false;}
+    const currentQuantity=cart.filter(x=>x===id).length;
+    if(currentQuantity>=20){notify("La quantité maximale est de 20 exemplaires par article.");return false;}
+    if(product.real&&Number(product.stock)<=currentQuantity){notify("Stock disponible insuffisant.");return false;}
     if(!product.real){notify("Catalogue de présentation : article non commandable en ligne.");return false;}
     setCart((current) => [...current, id]);
     notify("Article ajouté au panier");
