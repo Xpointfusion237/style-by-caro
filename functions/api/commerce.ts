@@ -104,10 +104,12 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const shopParam=actor.shop_id?"&shop_id="+eq(actor.shop_id):"&shop_id=is.null";
    const name=text(b.name,160);if(!name)return json({error:"Le nom de l'article est obligatoire."},400);
    const productId=text(b.id,80)||id(),sku=text(b.sku,80)||("SBC-"+productId.slice(0,8).toUpperCase());
+   const purchasePrice=num(b.purchase_price),salePrice=num(b.sale_price),promoPrice=b.promo_price===""||b.promo_price==null?null:num(b.promo_price),stockAlert=num(b.stock_alert);
+   if(!Number.isSafeInteger(purchasePrice)||purchasePrice<0||purchasePrice>1000000000||!Number.isSafeInteger(salePrice)||salePrice<0||salePrice>1000000000||(promoPrice!==null&&(!Number.isSafeInteger(promoPrice)||promoPrice<0||promoPrice>1000000000)))return json({error:"Les prix d’achat, de vente et de promotion doivent être des montants entiers compris entre 0 et 1 000 000 000 F CFA."},400);
+   if(!Number.isFinite(stockAlert)||stockAlert<0||stockAlert>1000000)return json({error:"Le seuil d’alerte du stock doit être compris entre 0 et 1 000 000."},400);
    const values={name,sku,barcode:text(b.barcode,100)||null,category:text(b.category,80)||"Autres",description:text(b.description,2000),
-    purchase_price:Math.max(0,Math.round(num(b.purchase_price))),sale_price:Math.max(0,Math.round(num(b.sale_price))),
-    promo_price:b.promo_price===""||b.promo_price==null?null:Math.max(0,Math.round(num(b.promo_price))),
-    stock_alert:Math.max(0,num(b.stock_alert)),size:text(b.size,80),color:text(b.color,80),image_url:text(b.image_url,1000),supplier:text(b.supplier,160),shop_id:actor.shop_id,updated_at:new Date().toISOString()};
+    purchase_price:purchasePrice,sale_price:salePrice,promo_price:promoPrice,
+    stock_alert:stockAlert,size:text(b.size,80),color:text(b.color,80),image_url:text(b.image_url,1000),supplier:text(b.supplier,160),shop_id:actor.shop_id,updated_at:new Date().toISOString()};
    const exists=await supabaseSelect<any>(env,"products","select=id&id="+eq(productId)+shopParam+"&limit=1");
    if(exists.length)await supabaseUpdate(env,"products","id="+eq(productId),values);
    else await supabaseInsert(env,"products",{id:productId,...values,stock:0,active:true});
