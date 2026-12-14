@@ -121,12 +121,13 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
   if(action==="stock"){
    const actor=await currentAdminIdentity(request,env);
    if(!actor)return json({error:"Authentification administrateur requise."},401);
-   const productId=text(b.product_id,80),qty=num(b.quantity),type=text(b.movement_type,20);
-   if(!productId||!Number.isFinite(qty)||qty<0||((type==="in"||type==="out")&&qty<=0)||!["in","out","adjust"].includes(type))return json({error:"Mouvement de stock invalide."},400);
+   const productId=text(b.product_id,80),qty=num(b.quantity),type=text(b.movement_type,20),unitCost=num(b.unit_cost);
+   if(!productId||!Number.isSafeInteger(qty)||qty<0||qty>1000000||((type==="in"||type==="out")&&qty<=0)||!["in","out","adjust"].includes(type))return json({error:"La quantité doit être un nombre entier compris entre 0 et 1 000 000 (strictement supérieur à zéro pour une entrée ou une sortie)."},400);
+   if(!Number.isSafeInteger(unitCost)||unitCost<0||unitCost>100000000)return json({error:"Le coût d’achat unitaire doit être un montant entier compris entre 0 et 100 000 000 F CFA."},400);
    try{
     const result=await supabaseRpc<any>(env,"apply_stock_movement_atomic",{
      p_product_id:productId,p_quantity:qty,p_movement_type:type,p_note:text(b.note,300),
-     p_unit_cost:Math.max(0,Math.round(num(b.unit_cost))),p_shop_id:actor.shop_id
+     p_unit_cost:unitCost,p_shop_id:actor.shop_id
     });
     return json({success:true,stock:num(result?.stock)});
    }catch(error){
