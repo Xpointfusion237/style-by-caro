@@ -270,6 +270,36 @@ function Shop() {
         return score(b)-score(a);
       }).slice(0,8);
   },[displayProducts,stylistOccasion,stylistStyle,stylistBudget]);
+  const cartComplementaryProducts = useMemo(() => {
+    if (!cartProducts.length) return [];
+    const classify = (product: Product) => {
+      const value=(product.category+" "+product.name).toLocaleLowerCase("fr");
+      if (["robe","ensemble"].some(term=>value.includes(term))) return "dress";
+      if (["haut","top","chemise","blouse","t-shirt","polo"].some(term=>value.includes(term))) return "top";
+      if (["bas","pantalon","jupe","short"].some(term=>value.includes(term))) return "bottom";
+      if (["chaussure","sandale","talon","basket","escarpin"].some(term=>value.includes(term))) return "shoes";
+      if (["accessoire","sac","bijou","ceinture","foulard"].some(term=>value.includes(term))) return "accessory";
+      if (["veste","blazer","manteau"].some(term=>value.includes(term))) return "jacket";
+      return "other";
+    };
+    const present=new Set(cartProducts.map(classify));
+    const score=(kind:string) => {
+      if (present.has("dress")) return ({shoes:5,accessory:4,jacket:2,top:0,bottom:0} as Record<string,number>)[kind]||0;
+      if (present.has("top") && !present.has("bottom")) return ({bottom:5,shoes:3,accessory:2,jacket:1} as Record<string,number>)[kind]||0;
+      if (present.has("bottom") && !present.has("top")) return ({top:5,shoes:3,accessory:2,jacket:1} as Record<string,number>)[kind]||0;
+      if (present.has("shoes")) return ({dress:3,top:2,bottom:2,accessory:3,jacket:1} as Record<string,number>)[kind]||0;
+      if (present.has("accessory")) return ({dress:3,top:2,bottom:2,shoes:3,jacket:1} as Record<string,number>)[kind]||0;
+      return ({shoes:2,accessory:2,top:1,bottom:1,dress:1} as Record<string,number>)[kind]||0;
+    };
+    const inCart=new Set(cart.map(id=>id));
+    return displayProducts
+      .filter(product=>product.real&&Number(product.stock)>cart.filter(id=>id===product.id).length&&!inCart.has(product.id))
+      .map(product=>({product,rank:score(classify(product))}))
+      .filter(item=>item.rank>0)
+      .sort((a,b)=>b.rank-a.rank||a.product.price-b.product.price)
+      .slice(0,4)
+      .map(item=>item.product);
+  },[cartProducts,cart,displayProducts]);
   const dailyCampaignImages = useMemo(() => {
     if (campaignImages.length <= 2) return campaignImages;
     const fixedFirst = campaignImages.slice(0, 1);
@@ -892,6 +922,17 @@ function Shop() {
                   </div>
                 ))}
               </div>
+              {panel === "cart" && cartComplementaryProducts.length>0 && <section style={{margin:"14px 0",padding:13,border:"1px solid #e8ebf0",borderRadius:10,background:"#fbfcfd"}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:10}}><strong style={{fontSize:13,color:"#14294b"}}>Complétez votre look</strong><small style={{fontSize:10,color:"#7b8797"}}>Articles en stock</small></div>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:9}}>
+                  {cartComplementaryProducts.map(product=><article key={product.id} style={{minWidth:0,border:"1px solid #edf0f4",borderRadius:8,padding:7,background:"#fff"}}>
+                    {(product.images?.[0]||product.image_url)?<img src={product.images?.[0]||product.image_url} alt={product.name} loading="lazy" style={{width:"100%",height:92,objectFit:"contain",background:"#f7f7f7",borderRadius:6}}/>:<div style={{height:92,display:"grid",placeItems:"center",background:"#f5f6f8",borderRadius:6}}><ShoppingBag size={20}/></div>}
+                    <strong style={{display:"block",fontSize:11,marginTop:6,overflowWrap:"anywhere"}}>{product.name}</strong>
+                    <b style={{display:"block",fontSize:12,marginTop:3,color:"#14294b"}}>{money(product.price)}</b>
+                    <button type="button" onClick={()=>addToCart(product.id)} style={{width:"100%",marginTop:7,padding:"8px 5px",border:0,borderRadius:6,background:"#14294b",color:"#fff",fontSize:10,fontWeight:700,cursor:"pointer"}}>Ajouter</button>
+                  </article>)}
+                </div>
+              </section>}
               {panel === "cart" && <div className="cart-total"><span>Total provisoire des articles</span><strong>{money(cartTotal)}</strong><p style={{fontSize:11,color:"#7b8797",lineHeight:1.5,margin:"6px 0 12px"}}>Les frais de livraison ne sont pas inclus. La boutique les confirmera selon votre zone avant la remise de la commande.</p>{cartProducts.some(p=>!p.real)&&<p>Les articles de présentation ne sont pas commandables. Le catalogue réel sera disponible après ajout des produits dans l’administration.</p>}{cartProducts.length>0&&cartProducts.every(p=>p.real)&&<form onSubmit={submitPublicOrder} className="public-order-form"><h3>Coordonnées et livraison</h3><label>Nom complet *<input required minLength={2} maxLength={160} autoComplete="name" value={orderForm.name} onChange={e=>setOrderForm({...orderForm,name:e.target.value})}/></label><label>Téléphone *<input required type="tel" inputMode="tel" autoComplete="tel" minLength={8} maxLength={20} pattern="[+0-9\s().-]{8,20}" title="Saisissez un numéro valide avec indicatif si nécessaire." value={orderForm.phone} onChange={e=>setOrderForm({...orderForm,phone:e.target.value})} placeholder="+225..."/></label><label>E-mail<input type="email" maxLength={160} autoComplete="email" value={orderForm.email} onChange={e=>setOrderForm({...orderForm,email:e.target.value})}/></label><label>Quartier / zone de livraison<input value={orderForm.zone} onChange={e=>setOrderForm({...orderForm,zone:e.target.value})}/></label><label>Adresse / repère<input value={orderForm.address} onChange={e=>setOrderForm({...orderForm,address:e.target.value})}/></label><label>Précisions<textarea value={orderForm.notes} onChange={e=>setOrderForm({...orderForm,notes:e.target.value})}/></label><button type="submit" disabled={orderSending}>{orderSending?"Enregistrement...":"Valider ma commande"}</button><small>Aucun paiement en ligne n’est demandé. La boutique vous contacte pour confirmer la commande.</small></form>}</div>}
             </>
           )}
