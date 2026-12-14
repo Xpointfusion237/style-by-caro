@@ -305,6 +305,20 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     p_order_id:orderId,p_shop_id:actor?.shop_id||null,p_status:status||null,p_payment_status:paymentStatus||null,p_payment_method:paymentMethod
    });
    if(!result?.success)return json({error:result?.error||"Modification de la commande impossible."},409);
+   let customerNotified=false;
+   try{
+    const linkedCustomerId=text(order.customer_id,100);
+    if(linkedCustomerId){
+     const statusLabels:Record<string,string>={confirmed:"confirmée",preparing:"en préparation",ready:"prête",delivered:"livrée",cancelled:"annulée"};
+     const title=status?("Commande "+(statusLabels[status]||status)):"Paiement mis à jour";
+     const detail=status?("Le statut de votre commande "+text(order.order_number,80)+" est maintenant : "+(statusLabels[status]||status)+"."):"Le paiement de votre commande "+text(order.order_number,80)+" est maintenant "+(paymentStatus==="paid"?"enregistré":"en attente")+".";
+     await supabaseInsert(env,"customer_notifications",{
+      id:id(),customer_id:linkedCustomerId,order_id:orderId,shop_id:actor?.shop_id||null,
+      notification_type:status?"order_status":"payment_status",title,message:detail,created_at:new Date().toISOString()
+     });
+     customerNotified=true;
+    }
+   }catch{ /* La mise à jour de commande reste valide si la notification échoue. */ }
    let auditLogged=false;
    try{
     await supabaseInsert(env,"admin_audit_logs",{actor_email:actor?.email||"unknown",action:"order_status_update",shop_id:actor?.shop_id||null,details:{order_id:orderId,order_number:order.order_number,status_before:order.status,status_after:status||order.status,payment_before:order.payment_status,payment_after:paymentStatus||order.payment_status}});
