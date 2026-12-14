@@ -73,7 +73,10 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const rows=await supabaseSelect<any>(env,"live_product_queue","select=id,product_id,position,status,created_at&session_id=eq."+sessionId+"&order=position.asc");
     const products=await Promise.all(rows.map(async(row:any)=>{
      const product=(await supabaseSelect<any>(env,"products","select=id,name,image_url,sale_price,promo_price,stock,active&id=eq."+encodeURIComponent(row.product_id)+"&limit=1"))[0];
-     return product?{id:row.id,product_id:product.id,position:row.position,status:row.status,name:product.name,image_url:product.image_url||"",price:product.promo_price??product.sale_price,stock:Number(product.stock)||0,active:product.active===true}:null;
+     if(!product)return null;
+     const photos=await supabaseSelect<any>(env,"product_images","select=image_url,is_primary,sort_order&product_id=eq."+encodeURIComponent(product.id)+"&order=is_primary.desc,sort_order.asc");
+     const images=photos.map((photo:any)=>photo.image_url).filter(Boolean);
+     return {id:row.id,product_id:product.id,position:row.position,status:row.status,name:product.name,image_url:images[0]||product.image_url||"",price:Number(product.promo_price??product.sale_price??0),stock:Number(product.stock)||0,active:product.active===true};
     }));
     return json({queue:products.filter(Boolean),pinned_product_id:session.pinned_product_id||null});
    }
