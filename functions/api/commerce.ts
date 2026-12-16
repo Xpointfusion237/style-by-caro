@@ -196,27 +196,39 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(customerName.length<2||phoneDigits.length<8||phoneDigits.length>15||!items.length)return json({error:"Indiquez un nom valide, un téléphone valide et au moins un article."},400);
    if(customerEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customerEmail))return json({error:"L’adresse e-mail indiquée n’est pas valide."},400);
    if(items.length>15)return json({error:"Une commande ne peut pas dépasser 15 références différentes."},400);
-   const groupedOrderItems=new Map<string,number>();
-   for(const item of items){const productId=text(item.product_id,80),qty=num(item.quantity);if(!productId||!Number.isInteger(qty)||qty<=0)return json({error:"Chaque quantité doit être un nombre entier positif."},400);groupedOrderItems.set(productId,(groupedOrderItems.get(productId)||0)+qty);}
-   if(Array.from(groupedOrderItems.values()).some(qty=>qty>20))return json({error:"La quantité totale d’un même article ne peut pas dépasser 20."},400);
+   const groupedOrderItems=new Map<string,{quantity:number;offerId:string;offerQuantity:number}>();
+   for(const item of items){const productId=text(item.product_id,80),qty=num(item.quantity),offerId=text(item.live_offer_id,80),offerQuantity=offerId?num(item.live_offer_quantity):0;if(!productId||!Number.isInteger(qty)||qty<=0||!Number.isInteger(offerQuantity)||offerQuantity<0||offerQuantity>qty||(!offerId&&offerQuantity>0))return json({error:"Chaque quantité doit être un nombre entier positif."},400);const previous=groupedOrderItems.get(productId);if(previous&&previous.offerId!==offerId)return json({error:"Un article ne peut pas mélanger plusieurs offres Live dans une même ligne de commande."},400);groupedOrderItems.set(productId,{quantity:(previous?.quantity||0)+qty,offerId:offerId||previous?.offerId||"",offerQuantity:(previous?.offerQuantity||0)+offerQuantity});}
+   if(Array.from(groupedOrderItems.values()).some(item=>item.quantity>20))return json({error:"La quantité totale d’un même article ne peut pas dépasser 20."},400);
    const orderCreator=await currentAdminIdentity(request,env),shopId=orderCreator?.shop_id||null;
    const shopFilter=shopId?eq(shopId):"is.null";
-   const normalized:any[]=[];let subtotal=0;
-   for(const [productId,qty] of groupedOrderItems){
+   const normalized:any[]=[];let subtotal=0;let liveOfferId:string|null=null;
+   for(const [productId,entry] of groupedOrderItems){
+    const qty=entry.quantity;
     const product=(await supabaseSelect<any>(env,"products","select=id,name,sku,stock,sale_price,promo_price&id="+eq(productId)+"&active=eq.true&shop_id="+shopFilter+"&limit=1"))[0];
     if(!product)return json({error:"Un article du panier n'existe plus ou n'appartient pas à cette boutique."},404);
     if(num(product.stock)<qty)return json({error:"Stock insuffisant pour "+text(product.name,160)+"."},409);
     const rawPrice=product.promo_price!=null?num(product.promo_price):num(product.sale_price);
     if(!Number.isFinite(rawPrice)||rawPrice<0)return json({error:"Le prix de cet article est invalide. Contactez la boutique."},409);
-    const price=Math.round(rawPrice),line=price*qty,nextSubtotal=subtotal+line;
-    if(!Number.isSafeInteger(line)||!Number.isSafeInteger(nextSubtotal))return json({error:"Le montant de la commande dépasse la limite autorisée."},400);
-    subtotal=nextSubtotal;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty,price,line});
+    const regularPrice=Math.round(rawPrice);
+    const addLine=(lineQty:number,price:number,offerId:string|null)=>{if(lineQty<=0)return;const line=price*lineQty,nextSubtotal=subtotal+line;if(!Number.isSafeInteger(line)||!Number.isSafeInteger(nextSubtotal))throw new Error("Le montant de la commande dépasse la limite autorisée.");subtotal=nextSubtotal;normalized.push({productId,name:text(product.name,160),sku:text(product.sku,80),qty:lineQty,price,line,offerId});};
+    if(entry.offerId){
+     if(liveOfferId&&liveOfferId!==entry.offerId)return json({error:"Une commande ne peut utiliser qu’une seule offre flash à la fois."},400);
+     const offer=(await supabaseSelect<any>(env,"live_offers","select=id,session_id,product_id,live_price,quantity_limit,starts_at,ends_at,status,shop_id&id=eq."+eq(entry.offerId)+"&status=eq.active&starts_at=lte."+encodeURIComponent(new Date().toISOString())+"&ends_at=gt."+encodeURIComponent(new Date().toISOString())+"&limit=1"))[0];
+     if(!offer||offer.product_id!==productId||offer.shop_id!==shopId)return json({error:"Cette offre Live est expirée ou indisponible."},409);
+     const session=(await supabaseSelect<any>(env,"live_sessions","select=id,status&id=eq."+encodeURIComponent(offer.session_id)+"&status=eq.live&limit=1"))[0];
+     if(!session)return json({error:"Le direct associé à cette offre est terminé."},409);
+     if(entry.offerQuantity<1||entry.offerQuantity>qty)return json({error:"Quantité de l’offre Live invalide."},400);
+     const offerPrice=Number(offer.live_price);if(!Number.isSafeInteger(offerPrice)||offerPrice<0||offerPrice>=regularPrice)return json({error:"Prix de l’offre Live invalide."},409);
+     addLine(entry.offerQuantity,offerPrice,entry.offerId);addLine(qty-entry.offerQuantity,regularPrice,null);liveOfferId=entry.offerId;
+    }else addLine(qty,regularPrice,null);
    }
    const rawDeliveryFee=orderCreator?num(b.delivery_fee):0;if(!Number.isSafeInteger(rawDeliveryFee)||rawDeliveryFee<0||rawDeliveryFee>10000000)return json({error:"Les frais de livraison doivent être un montant entier compris entre 0 et 10 000 000 F CFA."},400);const deliveryFee=orderCreator?rawDeliveryFee:0,total=subtotal+deliveryFee;if(!Number.isSafeInteger(total))return json({error:"Le total de la commande dépasse la limite autorisée."},400);const orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
    const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total,delivery_fee_confirmed:Boolean(orderCreator)};
-   const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line}));
-   const order=await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
+   const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line,live_offer_id:it.offerId}));
+   const order=liveOfferId
+    ?await supabaseRpc<any>(env,"create_order_with_live_offer_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId,p_live_offer_id:liveOfferId})
+    :await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
    try{
     const customerIdentity=await currentCustomer(request,env);
     if(customerIdentity){
