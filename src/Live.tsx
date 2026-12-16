@@ -2,7 +2,7 @@ import type * as React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, CircleStop, ExternalLink, LoaderCircle, Radio, RefreshCw, VideoOff } from "lucide-react";
 
-type LiveProduct={id:string;name:string;image_url:string;images?:string[];stock:number;price:number};
+type LiveProduct={id:string;name:string;image_url:string;images?:string[];stock:number;price:number;live_offer?:{id:string;price:number;remaining:number;ends_at:string}};
 type Session={id:string;title:string;status:string;provider?:string;created_at?:string;started_at?:string|null;pinned_product_id?:string|null};
 type Signal={type:"offer"|"answer"|"candidate";sdp?:string;candidate?:RTCIceCandidateInit};
 type QueueEntry={id:string;product_id:string;position:number;status:"queued"|"featured"|"shown";name:string;image_url:string;price:number;stock:number;active:boolean};
@@ -156,6 +156,12 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
  const [productQueue,setProductQueue]=useState<QueueEntry[]>([]);
  const [queueBusy,setQueueBusy]=useState(false);
+ const [liveOffers,setLiveOffers]=useState<any[]>([]);
+ const [offerProductId,setOfferProductId]=useState("");
+ const [offerPrice,setOfferPrice]=useState("");
+ const [offerQuantity,setOfferQuantity]=useState("3");
+ const [offerDuration,setOfferDuration]=useState("15");
+ const [offerBusy,setOfferBusy]=useState(false);
  const [pinBusy,setPinBusy]=useState(false);
  const [viewerCount,setViewerCount]=useState(0);
  const [speakerRequests,setSpeakerRequests]=useState<Array<{id:string;participant_id:string;display_name:string;status:string;created_at:string}>>([]);
@@ -180,6 +186,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   finally{setLoading(false);}
  },[]);
  useEffect(()=>{setPinnedProduct(products.find(product=>product.id===selected?.pinned_product_id)||null);},[selected?.id,selected?.pinned_product_id,products]);
+ useEffect(()=>{if(!selected){setLiveOffers([]);return;}let active=true;api({action:"offer_list",id:selected.id}).then(data=>{if(active)setLiveOffers(data.offers||[]);}).catch(()=>{});return()=>{active=false;};},[selected?.id]);
  useEffect(()=>{
   if(!selected){setProductQueue([]);return;}
   let active=true;
@@ -204,6 +211,20 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   catch(e){setError(e instanceof Error?e.message:"Passage au produit suivant impossible");}
   finally{setQueueBusy(false);}
  };
+
+ const createLiveOffer=async()=>{
+  if(!selected||!offerProductId)return;setOfferBusy(true);setError("");
+  try{const data=await api({action:"offer_create",id:selected.id,product_id:offerProductId,live_price:Number(offerPrice),quantity_limit:Number(offerQuantity),duration_minutes:Number(offerDuration)});const rows=await api({action:"offer_list",id:selected.id});setLiveOffers(rows.offers||[]);setMessage("Offre flash activée pour les spectateurs.");}
+  catch(e){setError(e instanceof Error?e.message:"Création de l’offre impossible");}
+  finally{setOfferBusy(false);}
+ };
+ const endLiveOffer=async(offerId:string)=>{
+  if(!selected)return;setOfferBusy(true);setError("");
+  try{await api({action:"offer_end",id:selected.id,offer_id:offerId});const rows=await api({action:"offer_list",id:selected.id});setLiveOffers(rows.offers||[]);setMessage("Offre flash terminée.");}
+  catch(e){setError(e instanceof Error?e.message:"Arrêt de l’offre impossible");}
+  finally{setOfferBusy(false);}
+ };
+
 
  useEffect(()=>{if(cameraOn&&selected?.status==="live"&&previewRef.current&&mediaRef.current){previewRef.current.srcObject=mediaRef.current;void previewRef.current.play().catch(()=>{});}if(cameraOn&&selected?.status==="live"&&hostAudioMonitorRef.current&&hostMonitorDestinationRef.current){hostAudioMonitorRef.current.srcObject=hostMonitorDestinationRef.current.stream;void hostAudioMonitorRef.current.play().catch(()=>{});}},[cameraOn,selected?.status]);
  const sendHostSignal=useCallback((id:string,to:string,payload:Signal)=>api({action:"host_signal",id,to,payload}),[]);
@@ -331,7 +352,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
      </div>
      {pinnedProduct&&<div style={{display:"flex",gap:12,alignItems:"center",marginTop:12,paddingTop:12,borderTop:"1px solid #ebe6dd"}}>
       {pinnedProduct.image_url&&<img src={pinnedProduct.image_url} alt="" style={{width:58,height:68,objectFit:"cover",borderRadius:8,background:"#eee"}}/>}
-      <div><b style={{fontSize:13}}>{pinnedProduct.name}</b><div style={{fontSize:13,color:"#a8792e",fontWeight:800,marginTop:4}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.price)}</div><small style={{color:"#718096"}}>Stock : {pinnedProduct.stock}</small></div>
+      <div><b style={{fontSize:13}}>{pinnedProduct.name}</b><div style={{fontSize:13,color:"#a8792e",fontWeight:800,marginTop:4}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.live_offer?.remaining>0?pinnedProduct.live_offer.price:pinnedProduct.price)}</div><small style={{color:"#718096"}}>Stock : {pinnedProduct.stock}</small></div>
      </div>}
     </div><div style={{padding:12,background:"#fff4f2",color:"#b42318",borderRadius:9,fontSize:13,marginBottom:12,fontWeight:700}}>● DIFFUSION EN COURS · {viewerCount} spectateur{viewerCount>1?"s":""}</div>
 <section style={{...panel,marginBottom:14,borderColor:"#e8e2d7",background:"#fbfaf7"}}>
@@ -350,6 +371,31 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
    <div style={{flex:1,minWidth:0}}><b style={{display:"block",fontSize:12,color:"#27364c"}}>{item.name}</b><small style={{fontSize:10,color:"#7b8797"}}>{Number(item.price||0).toLocaleString("fr-FR")} F CFA · Stock {item.stock} · {item.status==="featured"?"À l’écran":item.status==="shown"?"Déjà présenté":"En attente"}</small></div>
    {item.status==="queued"&&<button type="button" style={{...secondary,minHeight:30,padding:"5px 8px",fontSize:10}} disabled={queueBusy} onClick={()=>void removeQueueProduct(item.id)}>Retirer</button>}
   </div>):<p style={{fontSize:11,color:"#8792a1",margin:"5px 0"}}>La file est vide. Ajoute les produits à présenter.</p>}
+ </div>
+</section>
+<section style={{...panel,marginBottom:14,borderColor:"#f0d9a6",background:"#fffaf0"}}>
+ <b style={{fontSize:13,color:"#14294b"}}>Offres flash exclusives au direct</b>
+ <p style={{fontSize:11,color:"#68758a",margin:"6px 0 10px"}}>Le tarif Live ne modifie pas le prix permanent du catalogue. Le quota est réservé pendant 15 minutes au passage de la commande.</p>
+ <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:8}}>
+  <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Article
+   <select value={offerProductId} onChange={event=>setOfferProductId(event.target.value)} style={{...input,display:"block",marginTop:5}}><option value="">Choisir…</option>{products.filter(product=>product.stock>0).map(product=><option key={product.id} value={product.id}>{product.name}</option>)}</select>
+  </label>
+  <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Prix Live (F CFA)
+   <input type="number" min="0" step="1" value={offerPrice} onChange={event=>setOfferPrice(event.target.value)} style={{...input,display:"block",marginTop:5}} placeholder="Ex. 5000"/>
+  </label>
+  <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Quantité limitée
+   <input type="number" min="1" max="1000" step="1" value={offerQuantity} onChange={event=>setOfferQuantity(event.target.value)} style={{...input,display:"block",marginTop:5}}/>
+  </label>
+  <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Durée (minutes)
+   <input type="number" min="1" max="1440" step="1" value={offerDuration} onChange={event=>setOfferDuration(event.target.value)} style={{...input,display:"block",marginTop:5}}/>
+  </label>
+ </div>
+ <button type="button" style={{...primary,marginTop:9}} disabled={offerBusy||!offerProductId||!offerPrice.trim()} onClick={()=>void createLiveOffer()}>{offerBusy?"En cours…":"Lancer l’offre flash"}</button>
+ <div style={{display:"grid",gap:6,marginTop:10}}>
+  {liveOffers.map(offer=><div key={offer.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,padding:8,borderRadius:8,background:"#fff",border:"1px solid #eee2c8"}}>
+   <div style={{minWidth:0}}><b style={{fontSize:11,color:"#27364c"}}>{offer.product_name}</b><div style={{fontSize:10,color:"#8a6b35"}}>{Number(offer.live_price).toLocaleString("fr-FR")} F CFA · {offer.remaining}/{offer.quantity_limit} disponibles · {offer.status==="active"&&new Date(offer.ends_at)>new Date()?"Active":offer.status==="cancelled"?"Annulée":"Terminée"}</div></div>
+   {offer.status==="active"&&new Date(offer.ends_at)>new Date()&&<button type="button" style={{...secondary,minHeight:30,padding:"5px 8px",fontSize:10}} disabled={offerBusy} onClick={()=>void endLiveOffer(offer.id)}>Arrêter</button>}
+  </div>)}
  </div>
 </section>
 
@@ -465,7 +511,8 @@ export function LivePage(){
    if(pinnedProduct.stock<=quantity){setCartFeedback("Stock disponible insuffisant.");return;}
    cart.push(pinnedProduct.id);
    window.localStorage.setItem("style-by-caro:cart",JSON.stringify(cart));
-   setCartFeedback("Article ajouté au panier. Vous pourrez finaliser votre commande depuis le panier de la boutique.");
+   if(pinnedProduct.live_offer&&pinnedProduct.live_offer.remaining>0){const offers=JSON.parse(window.localStorage.getItem("style-by-caro:live-offers")||"{}");offers[pinnedProduct.id]={offer_id:pinnedProduct.live_offer.id,quantity:1};window.localStorage.setItem("style-by-caro:live-offers",JSON.stringify(offers));}
+   setCartFeedback(pinnedProduct.live_offer?.remaining>0?"Article ajouté avec le tarif flash Live. Finalisez la commande dans le panier.":"Article ajouté au panier. Vous pourrez finaliser votre commande depuis le panier de la boutique.");
   }catch{setCartFeedback("Impossible d’enregistrer l’article dans le panier. Réessaie.");}
  };
  useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"chat_poll",id:viewerAccess.sessionId,after:chatCursor.current});const rows=data.messages||[];if(rows.length)chatCursor.current=Math.max(chatCursor.current,...rows.map((row:any)=>Number(row.id)||0));setChatMessages(current=>[...current,...rows].slice(-60));setChatError("");}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chargement des commentaires impossible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
@@ -500,7 +547,7 @@ export function LivePage(){
     <div className="caro-live-top">
      {pinnedProduct&&<article className="caro-live-product">
       {pinnedProduct.images?.[0]?<img src={pinnedProduct.images[0]} alt={pinnedProduct.name}/>:pinnedProduct.image_url?<img src={pinnedProduct.image_url} alt={pinnedProduct.name}/>:<div style={{width:44,height:52,display:"grid",placeItems:"center",fontSize:9,color:"#fff"}}>Photo</div>}
-      <div style={{minWidth:0}}><small style={{fontSize:9,fontWeight:800,letterSpacing:".12em",color:"#f3d69b"}}>ARTICLE ÉPINGLÉ</small><div style={{fontSize:13,fontWeight:750,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{pinnedProduct.name}</div>{auctionLocked?<div style={{fontSize:11,color:"#f3d69b",marginTop:3}}>Prix déterminé par les enchères</div>:<div style={{fontSize:12,color:"#f3d69b",marginTop:3}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.price)}</div>}<div style={{fontSize:10,color:"rgba(255,255,255,.8)"}}>{pinnedProduct.stock>0?"En stock · "+pinnedProduct.stock:"Épuisé"}</div>
+      <div style={{minWidth:0}}><small style={{fontSize:9,fontWeight:800,letterSpacing:".12em",color:"#f3d69b"}}>ARTICLE ÉPINGLÉ</small><div style={{fontSize:13,fontWeight:750,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{pinnedProduct.name}</div>{auctionLocked?<div style={{fontSize:11,color:"#f3d69b",marginTop:3}}>Prix déterminé par les enchères</div>:<div style={{fontSize:12,color:"#f3d69b",marginTop:3}}>{new Intl.NumberFormat("fr-FR",{style:"currency",currency:"XOF",maximumFractionDigits:0}).format(pinnedProduct.live_offer?.remaining>0?pinnedProduct.live_offer.price:pinnedProduct.price)}</div>}<div style={{fontSize:10,color:"rgba(255,255,255,.8)"}}>{pinnedProduct.stock>0?"En stock · "+pinnedProduct.stock:"Épuisé"}</div>{pinnedProduct.live_offer?.remaining>0&&<div style={{fontSize:10,color:"#ffd98a",fontWeight:900}}>OFFRE FLASH · {pinnedProduct.live_offer.remaining} restantes</div>}
        {auctionLocked?<div style={{marginTop:5,fontSize:10,fontWeight:800,color:"#f1d49b"}}>Article proposé aux enchères</div>:<button type="button" disabled={pinnedProduct.stock<=0} onClick={addPinnedProductToCart} style={{marginTop:5,border:0,borderRadius:15,padding:"5px 10px",background:"#f1d49b",color:"#172033",fontSize:10,fontWeight:800,opacity:pinnedProduct.stock<=0?.5:1,cursor:"pointer"}}>{pinnedProduct.stock>0?"Ajouter au panier":"Épuisé"}</button>}
       </div>
      </article>}
