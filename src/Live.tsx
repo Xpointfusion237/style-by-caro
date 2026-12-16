@@ -511,7 +511,7 @@ export function LivePage(){
    if(pinnedProduct.stock<=quantity){setCartFeedback("Stock disponible insuffisant.");return;}
    cart.push(pinnedProduct.id);
    window.localStorage.setItem("style-by-caro:cart",JSON.stringify(cart));
-   if(pinnedProduct.live_offer&&pinnedProduct.live_offer.remaining>0){const offers=JSON.parse(window.localStorage.getItem("style-by-caro:live-offers")||"{}");offers[pinnedProduct.id]={offer_id:pinnedProduct.live_offer.id,quantity:1};window.localStorage.setItem("style-by-caro:live-offers",JSON.stringify(offers));}
+   const offers=JSON.parse(window.localStorage.getItem("style-by-caro:live-offers")||"{}");if(pinnedProduct.live_offer&&pinnedProduct.live_offer.remaining>0)offers[pinnedProduct.id]={offer_id:pinnedProduct.live_offer.id,quantity:1};else delete offers[pinnedProduct.id];window.localStorage.setItem("style-by-caro:live-offers",JSON.stringify(offers));
    setCartFeedback(pinnedProduct.live_offer&&pinnedProduct.live_offer.remaining>0?"Article ajouté avec le tarif flash Live. Finalisez la commande dans le panier.":"Article ajouté au panier. Vous pourrez finaliser votre commande depuis le panier de la boutique.");
   }catch{setCartFeedback("Impossible d’enregistrer l’article dans le panier. Réessaie.");}
  };
