@@ -49,7 +49,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
  const action=clean(body.action,30),actor=await currentAdminIdentity(request,env),sessionId=clean(body.id,80);
  const canManage=Boolean(actor&&(actor.role!=="employee"||actor.permissions?.live===true));
  try{
-  if(["create","start","stop","pin_product","unpin_product","product_list","queue_list","queue_add","queue_remove","queue_next","offer_list","offer_create","offer_end","host_poll","host_signal","auction_start","auction_end","auction_cancel"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
+  if(["create","start","stop","pin_product","unpin_product","product_list","queue_list","queue_add","queue_remove","queue_next","offer_list","offer_create","offer_end","poll_create","poll_close","host_poll","host_signal","auction_start","auction_end","auction_cancel"].includes(action)&&!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
   if(action==="create"){
    const title=clean(body.title,160);if(!title)return json({error:"Le titre du direct est obligatoire."},400);
    const id=makeId();await supabaseInsert(env,"live_sessions",{id,title,status:"ready",provider:"webrtc_p2p",shop_id:actor?.role==="developer"?null:actor?.shop_id??null});
@@ -67,6 +67,45 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const enriched=await Promise.all(products.map(async(p:any)=>{const photos=await supabaseSelect<any>(env,"product_images","select=image_url,is_primary,sort_order&product_id=eq."+encodeURIComponent(p.id)+"&order=is_primary.desc,sort_order.asc");const images=photos.map((photo:any)=>photo.image_url).filter(Boolean);return {id:p.id,name:p.name,image_url:images[0]||p.image_url||"",images,price:p.promo_price??p.sale_price,stock:Number(p.stock)||0};}));
    const current=await supabaseSelect<any>(env,"live_sessions","select=pinned_product_id&id=eq."+sessionId+"&limit=1");
    return json({products:enriched,pinned_product_id:current[0]?.pinned_product_id||null});
+  }
+  if(["poll_current","poll_vote","poll_create","poll_close"].includes(action)){
+   if(!validId(sessionId))return json({error:"Session invalide."},400);
+   const session=(await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sessionId+"&limit=1"))[0];
+   if(!session)return json({error:"Session introuvable."},404);
+   if(action==="poll_create"||action==="poll_close"){
+    if(!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
+    if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
+   }
+   if(action==="poll_create"){
+    if(session.status!=="live")return json({error:"Démarre le direct avant de lancer un sondage."},409);
+    const question=clean(body.question,240),options=Array.isArray(body.options)?body.options.map((value:unknown)=>clean(value,80)).filter(Boolean):[],duration=Number(body.duration_minutes||3);
+    if(question.length<3||options.length<2||options.length>4||new Set(options.map((value:string)=>value.toLocaleLowerCase())).size!==options.length||!Number.isInteger(duration)||duration<1||duration>30)return json({error:"Un sondage exige une question, 2 à 4 réponses différentes et une durée de 1 à 30 minutes."},400);
+    await supabaseUpdate(env,"live_polls","session_id=eq."+sessionId+"&status=eq.open",{status:"closed"});
+    const now=new Date(),endsAt=new Date(now.getTime()+duration*60000).toISOString();
+    const poll=(await supabaseInsert<any>(env,"live_polls",{id:makeId(),session_id:sessionId,question,options,ends_at:endsAt,status:"open"}))[0];
+    return json({success:true,poll:{...poll,counts:options.map(()=>0),total:0,my_vote:null}},201);
+   }
+   if(action==="poll_close"){
+    const pollId=clean(body.poll_id,80);if(!validId(pollId))return json({error:"Sondage invalide."},400);
+    await supabaseUpdate(env,"live_polls","id=eq."+pollId+"&session_id=eq."+sessionId+"&status=eq.open",{status:"closed"});
+   }
+   const polls=await supabaseSelect<any>(env,"live_polls","select=id,question,options,status,created_at,ends_at&session_id=eq."+sessionId+"&order=created_at.desc&limit=1");
+   const poll=polls[0];if(!poll)return json({poll:null});
+   if(poll.status==="open"&&new Date(poll.ends_at).getTime()<=Date.now()){await supabaseUpdate(env,"live_polls","id=eq."+poll.id+"&status=eq.open",{status:"closed"});poll.status="closed";}
+   if(action==="poll_vote"){
+    const viewerId=clean(body.viewer_id,80),optionIndex=Number(body.option_index);
+    if(!validId(viewerId))return json({error:"Identité spectateur invalide."},400);
+    const participant=(await supabaseSelect<any>(env,"live_participants","select=id&id=eq."+viewerId+"&session_id=eq."+sessionId+"&role=eq.viewer&limit=1"))[0];
+    if(!participant)return json({error:"Connexion spectateur expirée."},403);
+    if(poll.id!==clean(body.poll_id,80)||poll.status!=="open"||new Date(poll.ends_at).getTime()<=Date.now())return json({error:"Ce sondage est terminé."},409);
+    if(!Number.isInteger(optionIndex)||optionIndex<0||optionIndex>=poll.options.length)return json({error:"Réponse invalide."},400);
+    try{await supabaseInsert(env,"live_poll_votes",{id:makeId(),poll_id:poll.id,viewer_id:viewerId,option_index:optionIndex});}
+    catch{return json({error:"Tu as déjà voté à ce sondage."},409);}
+   }
+   const votes=await supabaseSelect<any>(env,"live_poll_votes","select=option_index,viewer_id&poll_id=eq."+poll.id);
+   const counts=(poll.options as string[]).map((_:string,index:number)=>votes.filter((vote:any)=>Number(vote.option_index)===index).length);
+   const viewerId=clean(body.viewer_id,80),mine=votes.find((vote:any)=>vote.viewer_id===viewerId);
+   return json({poll:{...poll,counts,total:votes.length,my_vote:mine?Number(mine.option_index):null}});
   }
   if(["offer_list","offer_create","offer_end"].includes(action)){
    if(!validId(sessionId))return json({error:"Session invalide."},400);
