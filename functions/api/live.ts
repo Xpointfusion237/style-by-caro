@@ -72,6 +72,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(!validId(sessionId))return json({error:"Session invalide."},400);
    const session=(await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sessionId+"&limit=1"))[0];
    if(!session)return json({error:"Session introuvable."},404);
+   if(action==="poll_vote"&&session.status!=="live")return json({error:"Le direct est terminé."},409);
+   if(action==="poll_current"&&session.status!=="live")await supabaseUpdate(env,"live_polls","session_id=eq."+sessionId+"&status=eq.open",{status:"closed"});
    if(action==="poll_create"||action==="poll_close"){
     if(!canManage)return json({error:actor?"Permission LIVE requise.":"Authentification administrateur requise."},actor?403:401);
     if(actor?.role!=="developer"&&session.shop_id!==actor?.shop_id)return json({error:"Cette session appartient à une autre boutique."},403);
