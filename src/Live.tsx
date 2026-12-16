@@ -168,6 +168,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [pollDuration,setPollDuration]=useState("3");
  const [livePoll,setLivePoll]=useState<any>(null);
  const [pollBusy,setPollBusy]=useState(false);
+ const [liveMetrics,setLiveMetrics]=useState<any>(null);
  const [pinBusy,setPinBusy]=useState(false);
  const [viewerCount,setViewerCount]=useState(0);
  const [speakerRequests,setSpeakerRequests]=useState<Array<{id:string;participant_id:string;display_name:string;status:string;created_at:string}>>([]);
@@ -194,6 +195,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  useEffect(()=>{setPinnedProduct(products.find(product=>product.id===selected?.pinned_product_id)||null);},[selected?.id,selected?.pinned_product_id,products]);
  useEffect(()=>{if(!selected){setLiveOffers([]);return;}let active=true;api({action:"offer_list",id:selected.id}).then(data=>{if(active)setLiveOffers(data.offers||[]);}).catch(()=>{});return()=>{active=false;};},[selected?.id]);
  useEffect(()=>{if(!selected){setLivePoll(null);return;}let active=true,busy=false;const refresh=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"poll_current",id:selected.id});if(active)setLivePoll(data.poll||null);}catch{}finally{busy=false;}};void refresh();const timer=window.setInterval(()=>void refresh(),5000);return()=>{active=false;window.clearInterval(timer);};},[selected?.id]);
+ useEffect(()=>{if(!selected){setLiveMetrics(null);return;}let active=true,busy=false;const refresh=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"live_metrics",id:selected.id});if(active)setLiveMetrics(data.metrics||null);}catch{}finally{busy=false;}};void refresh();const timer=window.setInterval(()=>void refresh(),10000);return()=>{active=false;window.clearInterval(timer);};},[selected?.id]);
  useEffect(()=>{
   if(!selected){setProductQueue([]);return;}
   let active=true;
@@ -442,6 +444,17 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  </div>}
 </section>
 
+<section style={{...panel,marginBottom:14,borderColor:"#dbe6e1",background:"#f8fbf9"}}>
+ <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,flexWrap:"wrap"}}><b style={{fontSize:13,color:"#14294b"}}>Régie commerciale du direct</b><small style={{fontSize:10,color:"#718096"}}>Commandes rattachées à cette émission</small></div>
+ <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:8,marginTop:10}}>
+  <div style={{padding:10,borderRadius:9,background:"#fff",border:"1px solid #e3ebe6"}}><small style={{fontSize:10,color:"#718096"}}>Commandes</small><b style={{display:"block",fontSize:20,color:"#14294b"}}>{liveMetrics?.orders??0}</b></div>
+  <div style={{padding:10,borderRadius:9,background:"#fff",border:"1px solid #e3ebe6"}}><small style={{fontSize:10,color:"#718096"}}>Payées</small><b style={{display:"block",fontSize:20,color:"#16734a"}}>{liveMetrics?.paid_orders??0}</b></div>
+  <div style={{padding:10,borderRadius:9,background:"#fff",border:"1px solid #e3ebe6"}}><small style={{fontSize:10,color:"#718096"}}>À régler</small><b style={{display:"block",fontSize:20,color:"#a8792e"}}>{liveMetrics?.unpaid_orders??0}</b></div>
+  <div style={{padding:10,borderRadius:9,background:"#fff",border:"1px solid #e3ebe6"}}><small style={{fontSize:10,color:"#718096"}}>CA encaissé</small><b style={{display:"block",fontSize:17,color:"#16734a"}}>{Number(liveMetrics?.paid_revenue||0).toLocaleString("fr-FR")} F</b></div>
+ </div>
+ <div style={{marginTop:8,fontSize:10,color:"#718096"}}>{liveMetrics?.units??0} article(s) commandé(s). Le chiffre encaissé ne compte que les commandes marquées payées dans l’administration.</div>
+ {liveMetrics?.top_products?.length>0&&<div style={{display:"grid",gap:5,marginTop:8}}>{liveMetrics.top_products.map((item:any)=><div key={item.name} style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"#536176"}}><span>{item.name}</span><b>{item.quantity} vendu(s)</b></div>)}</div>}
+</section>
     <LiveChatPanel sessionId={selected.id} active={selected.status==="live"} moderate/>
     <LiveAuctionManager sessionId={selected.id} active={selected.status==="live"} productId={pinnedProduct?.id||""} productPrice={pinnedProduct?.price||0} canManage={false}/>
     <section style={{border:"1px solid #e7eaf0",borderRadius:11,padding:13,marginBottom:14}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}><b style={{fontSize:13,color:"#14294b"}}>Demandes de prise de parole</b><small style={{color:"#7b8797"}}>{speakerRequests.filter(row=>row.status==="pending").length} en attente</small></div>{speakerRequests.length?speakerRequests.map(row=><div key={row.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,padding:"10px 0",borderBottom:"1px solid #eef1f4"}}><div><b style={{fontSize:12}}>{row.display_name}</b><small style={{display:"block",fontSize:10,color:"#7b8797"}}>{row.status==="pending"?"Demande en attente":row.status==="approved"?"Micro autorisé":"Demande refusée"}</small></div><div style={{display:"flex",gap:6,flexWrap:"wrap"}}>{row.status==="pending"&&<><button type="button" style={secondary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"rejected")}>Refuser</button><button type="button" style={primary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"approved")}>{speakerBusy===row.id?"…":"Accepter"}</button></>}{row.status==="approved"&&<button type="button" style={secondary} disabled={!!speakerBusy} onClick={()=>void decideSpeaker(row.id,"ended")}>Couper le micro</button>}</div></div>):<p style={{fontSize:12,color:"#8792a1",margin:"12px 0 2px"}}>Aucune demande pour le moment.</p>}<p style={{fontSize:10,color:"#8a6b35",margin:"10px 0 0",lineHeight:1.5}}>Les microphones invités autorisés sont reçus par le studio et redistribués aux spectateurs et au modérateur. Le retrait de l’autorisation coupe leur contribution audio.</p></section>
