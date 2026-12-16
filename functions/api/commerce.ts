@@ -200,6 +200,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    for(const item of items){const productId=text(item.product_id,80),qty=num(item.quantity),offerId=text(item.live_offer_id,80),offerQuantity=offerId?num(item.live_offer_quantity):0;if(!productId||!Number.isInteger(qty)||qty<=0||!Number.isInteger(offerQuantity)||offerQuantity<0||offerQuantity>qty||(!offerId&&offerQuantity>0))return json({error:"Chaque quantité doit être un nombre entier positif."},400);const previous=groupedOrderItems.get(productId);if(previous&&previous.offerId!==offerId)return json({error:"Un article ne peut pas mélanger plusieurs offres Live dans une même ligne de commande."},400);groupedOrderItems.set(productId,{quantity:(previous?.quantity||0)+qty,offerId:offerId||previous?.offerId||"",offerQuantity:(previous?.offerQuantity||0)+offerQuantity});}
    if(Array.from(groupedOrderItems.values()).some(item=>item.quantity>20))return json({error:"La quantité totale d’un même article ne peut pas dépasser 20."},400);
    const orderCreator=await currentAdminIdentity(request,env),shopId=orderCreator?.shop_id||null;
+   const sourceLiveSessionId=text(b.source_live_session_id,80);
+   if(sourceLiveSessionId){if(!validId(sourceLiveSessionId))return json({error:"Référence du direct invalide."},400);const liveSession=(await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sourceLiveSessionId+"&status=eq.live&limit=1"))[0];if(!liveSession||liveSession.shop_id!==shopId)return json({error:"Le direct associé à cette commande est terminé ou inaccessible."},409);}
    const shopFilter=shopId?eq(shopId):"is.null";
    const normalized:any[]=[];let subtotal=0;let liveOfferId:string|null=null;
    for(const [productId,entry] of groupedOrderItems){
@@ -214,7 +216,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     if(entry.offerId){
      if(liveOfferId&&liveOfferId!==entry.offerId)return json({error:"Une commande ne peut utiliser qu’une seule offre flash à la fois."},400);
      const offer=(await supabaseSelect<any>(env,"live_offers","select=id,session_id,product_id,live_price,quantity_limit,starts_at,ends_at,status,shop_id&id=eq."+eq(entry.offerId)+"&status=eq.active&starts_at=lte."+encodeURIComponent(new Date().toISOString())+"&ends_at=gt."+encodeURIComponent(new Date().toISOString())+"&shop_id="+shopFilter+"&limit=1"))[0];
-     if(!offer||offer.product_id!==productId||offer.shop_id!==shopId)return json({error:"Cette offre Live est expirée ou indisponible."},409);
+     if(!offer||offer.product_id!==productId||offer.shop_id!==shopId||!sourceLiveSessionId||offer.session_id!==sourceLiveSessionId)return json({error:"Cette offre Live est expirée ou indisponible."},409);
      const session=(await supabaseSelect<any>(env,"live_sessions","select=id,status&id=eq."+encodeURIComponent(offer.session_id)+"&status=eq.live&limit=1"))[0];
      if(!session)return json({error:"Le direct associé à cette offre est terminé."},409);
      if(entry.offerQuantity<1||entry.offerQuantity>qty)return json({error:"Quantité de l’offre Live invalide."},400);
@@ -224,11 +226,11 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    }
    const rawDeliveryFee=orderCreator?num(b.delivery_fee):0;if(!Number.isSafeInteger(rawDeliveryFee)||rawDeliveryFee<0||rawDeliveryFee>10000000)return json({error:"Les frais de livraison doivent être un montant entier compris entre 0 et 10 000 000 F CFA."},400);const deliveryFee=orderCreator?rawDeliveryFee:0,total=subtotal+deliveryFee;if(!Number.isSafeInteger(total))return json({error:"Le total de la commande dépasse la limite autorisée."},400);const orderId=id();
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
-   const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total,delivery_fee_confirmed:Boolean(orderCreator)};
+   const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total,delivery_fee_confirmed:Boolean(orderCreator),source_live_session_id:sourceLiveSessionId||null};
    const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line,live_offer_id:it.offerId}));
    let order:any;
    try{
-    order=liveOfferId
+    order=(liveOfferId||sourceLiveSessionId)
      ?await supabaseRpc<any>(env,"create_order_with_live_offer_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId,p_live_offer_id:liveOfferId})
      :await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
    }catch(error){
