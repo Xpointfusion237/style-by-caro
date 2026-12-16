@@ -201,7 +201,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    if(Array.from(groupedOrderItems.values()).some(item=>item.quantity>20))return json({error:"La quantité totale d’un même article ne peut pas dépasser 20."},400);
    const orderCreator=await currentAdminIdentity(request,env),shopId=orderCreator?.shop_id||null;
    const sourceLiveSessionId=text(b.source_live_session_id,80);
-   if(sourceLiveSessionId){if(!validId(sourceLiveSessionId))return json({error:"Référence du direct invalide."},400);const liveSession=(await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sourceLiveSessionId+"&status=eq.live&limit=1"))[0];if(!liveSession||liveSession.shop_id!==shopId)return json({error:"Le direct associé à cette commande est terminé ou inaccessible."},409);}
+   if(sourceLiveSessionId){if(!/^[0-9a-f-]{36}$/i.test(sourceLiveSessionId))return json({error:"Référence du direct invalide."},400);const liveSession=(await supabaseSelect<any>(env,"live_sessions","select=id,status,shop_id&id=eq."+sourceLiveSessionId+"&status=eq.live&limit=1"))[0];if(!liveSession||liveSession.shop_id!==shopId)return json({error:"Le direct associé à cette commande est terminé ou inaccessible."},409);}
    const shopFilter=shopId?eq(shopId):"is.null";
    const normalized:any[]=[];let subtotal=0;let liveOfferId:string|null=null;
    for(const [productId,entry] of groupedOrderItems){
