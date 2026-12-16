@@ -82,7 +82,7 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const productId=clean(body.product_id,100),price=Number(body.live_price),quantity=Number(body.quantity_limit),duration=Number(body.duration_minutes);
     if(!productId||!Number.isSafeInteger(price)||price<0||!Number.isSafeInteger(quantity)||quantity<1||quantity>1000||!Number.isInteger(duration)||duration<1||duration>1440)return json({error:"Renseigne un article, un prix, un quota et une durée valides (1 à 1 440 minutes)."},400);
     if(session.status!=="live")return json({error:"Démarre le direct avant de lancer une offre flash."},409);
-    const scope=actor?.role==="developer"?"":session.shop_id?"&shop_id=eq."+session.shop_id:"&shop_id=is.null";
+    const scope=session.shop_id?"&shop_id=eq."+session.shop_id:"&shop_id=is.null";
     const product=(await supabaseSelect<any>(env,"products","select=id,name,stock,sale_price,promo_price,active&id=eq."+encodeURIComponent(productId)+scope+"&limit=1"))[0];
     if(!product||product.active!==true)return json({error:"Article actif introuvable dans cette boutique."},404);
     const regularPrice=Number(product.promo_price??product.sale_price);
