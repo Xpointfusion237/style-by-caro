@@ -226,9 +226,16 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
    const orderNo="SBC-CMD-"+new Date().toISOString().slice(0,10).replaceAll("-","")+"-"+orderId.slice(0,6).toUpperCase();
    const orderPayload={id:orderId,order_number:orderNo,customer_name:customerName,customer_phone:phone,customer_email:customerEmail,delivery_address:text(b.delivery_address,500),delivery_zone:text(b.delivery_zone,120),notes:text(b.notes,1000),subtotal,delivery_fee:deliveryFee,total,delivery_fee_confirmed:Boolean(orderCreator)};
    const itemPayload=normalized.map(it=>({id:id(),product_id:it.productId,product_name:it.name,sku:it.sku,quantity:it.qty,unit_price:it.price,line_total:it.line,live_offer_id:it.offerId}));
-   const order=liveOfferId
-    ?await supabaseRpc<any>(env,"create_order_with_live_offer_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId,p_live_offer_id:liveOfferId})
-    :await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
+   let order:any;
+   try{
+    order=liveOfferId
+     ?await supabaseRpc<any>(env,"create_order_with_live_offer_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId,p_live_offer_id:liveOfferId})
+     :await supabaseRpc<any>(env,"create_order_atomic",{p_order:orderPayload,p_items:itemPayload,p_shop_id:shopId});
+   }catch(error){
+    const message=String(error).toLowerCase();
+    if(liveOfferId&&(message.includes("quota")||message.includes("offre live")||message.includes("terminée")))return json({error:"Le quota de l’offre flash est épuisé ou l’offre vient de se terminer. Actualisez le direct."},409);
+    throw error;
+   }
    try{
     const customerIdentity=await currentCustomer(request,env);
     if(customerIdentity){
