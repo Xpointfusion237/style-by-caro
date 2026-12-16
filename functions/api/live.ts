@@ -234,6 +234,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const activeAuctions=await supabaseSelect<any>(env,"live_auctions","select=id&session_id=eq."+sessionId+"&status=eq.active");
     for(const auction of activeAuctions)await supabaseRpc<any>(env,"end_live_auction_atomic",{p_auction_id:auction.id,p_session_id:sessionId,p_cancel:false});
     await supabaseUpdate(env,"live_sessions","id=eq."+sessionId,{status:"ended",ended_at:new Date().toISOString()});
+    await supabaseUpdate(env,"live_offers","session_id=eq."+sessionId+"&status=eq.active",{status:"ended"});
+    await supabaseUpdate(env,"live_polls","session_id=eq."+sessionId+"&status=eq.open",{status:"closed"});
     await supabaseDelete(env,"live_participants","session_id=eq."+sessionId);
     await supabaseDelete(env,"live_signals","session_id=eq."+sessionId);
    }
