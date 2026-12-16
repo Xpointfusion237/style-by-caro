@@ -162,6 +162,12 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  const [offerQuantity,setOfferQuantity]=useState("3");
  const [offerDuration,setOfferDuration]=useState("15");
  const [offerBusy,setOfferBusy]=useState(false);
+ const [pollQuestion,setPollQuestion]=useState("");
+ const [pollOptionA,setPollOptionA]=useState("");
+ const [pollOptionB,setPollOptionB]=useState("");
+ const [pollDuration,setPollDuration]=useState("3");
+ const [livePoll,setLivePoll]=useState<any>(null);
+ const [pollBusy,setPollBusy]=useState(false);
  const [pinBusy,setPinBusy]=useState(false);
  const [viewerCount,setViewerCount]=useState(0);
  const [speakerRequests,setSpeakerRequests]=useState<Array<{id:string;participant_id:string;display_name:string;status:string;created_at:string}>>([]);
@@ -187,6 +193,7 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
  },[]);
  useEffect(()=>{setPinnedProduct(products.find(product=>product.id===selected?.pinned_product_id)||null);},[selected?.id,selected?.pinned_product_id,products]);
  useEffect(()=>{if(!selected){setLiveOffers([]);return;}let active=true;api({action:"offer_list",id:selected.id}).then(data=>{if(active)setLiveOffers(data.offers||[]);}).catch(()=>{});return()=>{active=false;};},[selected?.id]);
+ useEffect(()=>{if(!selected){setLivePoll(null);return;}let active=true,busy=false;const refresh=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"poll_current",id:selected.id});if(active)setLivePoll(data.poll||null);}catch{}finally{busy=false;}};void refresh();const timer=window.setInterval(()=>void refresh(),5000);return()=>{active=false;window.clearInterval(timer);};},[selected?.id]);
  useEffect(()=>{
   if(!selected){setProductQueue([]);return;}
   let active=true;
@@ -212,6 +219,18 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   finally{setQueueBusy(false);}
  };
 
+ const createLivePoll=async()=>{
+  if(!selected)return;setPollBusy(true);setError("");
+  try{const data=await api({action:"poll_create",id:selected.id,question:pollQuestion,options:[pollOptionA,pollOptionB],duration_minutes:Number(pollDuration)});setLivePoll(data.poll);setPollQuestion("");setPollOptionA("");setPollOptionB("");setMessage("Sondage lancé auprès des spectateurs.");}
+  catch(e){setError(e instanceof Error?e.message:"Création du sondage impossible");}
+  finally{setPollBusy(false);}
+ };
+ const closeLivePoll=async()=>{
+  if(!selected||!livePoll)return;setPollBusy(true);setError("");
+  try{const data=await api({action:"poll_close",id:selected.id,poll_id:livePoll.id});setLivePoll(data.poll||null);setMessage("Sondage clôturé.");}
+  catch(e){setError(e instanceof Error?e.message:"Clôture du sondage impossible");}
+  finally{setPollBusy(false);}
+ };
  const createLiveOffer=async()=>{
   if(!selected||!offerProductId)return;setOfferBusy(true);setError("");
   try{const data=await api({action:"offer_create",id:selected.id,product_id:offerProductId,live_price:Number(offerPrice),quantity_limit:Number(offerQuantity),duration_minutes:Number(offerDuration)});const rows=await api({action:"offer_list",id:selected.id});setLiveOffers(rows.offers||[]);setPinnedProduct(current=>current?.id===offerProductId?{...current,live_offer:{id:data.offer.id,price:Number(data.offer.live_price),remaining:Number(data.offer.remaining),ends_at:data.offer.ends_at}}:current);setMessage("Offre flash activée pour les spectateurs.");}
@@ -398,6 +417,30 @@ export function LiveStudio({products=[]}:{products?:LiveProduct[]}){
   </div>)}
  </div>
 </section>
+<section style={{...panel,marginBottom:14,borderColor:"#dce6f2",background:"#f7faff"}}>
+ <b style={{fontSize:13,color:"#14294b"}}>Sondage interactif</b>
+ <p style={{fontSize:11,color:"#68758a",margin:"6px 0 10px"}}>Pose une question et recueille les votes des spectateurs pendant le direct. Un seul vote est autorisé par spectateur.</p>
+ <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Question
+  <input value={pollQuestion} onChange={event=>setPollQuestion(event.target.value)} maxLength={240} style={{...input,display:"block",marginTop:5}} placeholder="Ex. Quelle couleur préférez-vous ?"/>
+ </label>
+ <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(140px,1fr))",gap:8,marginTop:8}}>
+  <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Réponse 1
+   <input value={pollOptionA} onChange={event=>setPollOptionA(event.target.value)} maxLength={80} style={{...input,display:"block",marginTop:5}} placeholder="Option A"/>
+  </label>
+  <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Réponse 2
+   <input value={pollOptionB} onChange={event=>setPollOptionB(event.target.value)} maxLength={80} style={{...input,display:"block",marginTop:5}} placeholder="Option B"/>
+  </label>
+  <label style={{fontSize:11,fontWeight:700,color:"#536176"}}>Durée (minutes)
+   <input type="number" min="1" max="30" value={pollDuration} onChange={event=>setPollDuration(event.target.value)} style={{...input,display:"block",marginTop:5}}/>
+  </label>
+ </div>
+ <button type="button" style={{...primary,marginTop:9}} disabled={pollBusy||!pollQuestion.trim()||!pollOptionA.trim()||!pollOptionB.trim()} onClick={()=>void createLivePoll()}>Lancer le sondage</button>
+ {livePoll&&<div style={{marginTop:12,padding:10,borderRadius:9,background:"#fff",border:"1px solid #e2e8f0"}}>
+  <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}><b style={{fontSize:12,color:"#27364c"}}>{livePoll.question}</b>{livePoll.status==="open"?<button type="button" style={{...secondary,minHeight:30,padding:"5px 8px",fontSize:10}} disabled={pollBusy} onClick={()=>void closeLivePoll()}>Clôturer</button>:<small style={{color:"#7b8797"}}>Clôturé</small>}</div>
+  <small style={{fontSize:10,color:"#7b8797"}}>{livePoll.total||0} vote(s)</small>
+  {(livePoll.options||[]).map((option:string,index:number)=><div key={index} style={{marginTop:7}}><div style={{display:"flex",justifyContent:"space-between",fontSize:11,color:"#536176"}}><span>{option}</span><b>{livePoll.counts?.[index]||0}</b></div><div style={{height:6,background:"#e9eef5",borderRadius:9,overflow:"hidden",marginTop:3}}><div style={{height:"100%",width:(livePoll.total?((livePoll.counts?.[index]||0)/livePoll.total)*100:0)+"%",background:"#1a4d8f"}}/></div></div>)}
+ </div>}
+</section>
 
     <LiveChatPanel sessionId={selected.id} active={selected.status==="live"} moderate/>
     <LiveAuctionManager sessionId={selected.id} active={selected.status==="live"} productId={pinnedProduct?.id||""} productPrice={pinnedProduct?.price||0} canManage={false}/>
@@ -416,6 +459,8 @@ export function LivePage(){
  const [pinnedProduct,setPinnedProduct]=useState<LiveProduct|null>(null);
  const [auctionLocked,setAuctionLocked]=useState(false);
  const [cartFeedback,setCartFeedback]=useState("");
+ const [livePoll,setLivePoll]=useState<any>(null);
+ const [pollVoteBusy,setPollVoteBusy]=useState(false);
  const [viewerAccess,setViewerAccess]=useState<{sessionId:string;viewerId:string}|null>(null);
  const [chatMessages,setChatMessages]=useState<Array<{id:number;display_name:string;message:string;created_at:string}>>([]);
  const [chatText,setChatText]=useState("");
@@ -516,6 +561,13 @@ export function LivePage(){
   }catch{setCartFeedback("Impossible d’enregistrer l’article dans le panier. Réessaie.");}
  };
  useEffect(()=>{if(!joined)return;let active=true,busy=false;const refresh=async()=>{if(busy||!active)return;busy=true;try{const response=await fetch("/api/live",{cache:"no-store"});if(response.ok){const data=await response.json();if(active&&data.live?.id===live?.id)setPinnedProduct(data.pinned_product||null);}}catch{}finally{busy=false;}};void refresh();const timer=window.setInterval(()=>void refresh(),5000);return()=>{active=false;window.clearInterval(timer);};},[joined,live?.id]);
+ useEffect(()=>{if(!live||!joined)return;let active=true,busy=false;const refresh=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"poll_current",id:live.id,viewer_id:viewerAccess?.viewerId||""});if(active)setLivePoll(data.poll||null);}catch{}finally{busy=false;}};void refresh();const timer=window.setInterval(()=>void refresh(),5000);return()=>{active=false;window.clearInterval(timer);};},[live?.id,joined,viewerAccess?.viewerId]);
+ const voteLivePoll=async(optionIndex:number)=>{
+  if(!live||!viewerAccess||!livePoll||pollVoteBusy)return;setPollVoteBusy(true);setChatError("");
+  try{const data=await api({action:"poll_vote",id:live.id,poll_id:livePoll.id,viewer_id:viewerAccess.viewerId,option_index:optionIndex});setLivePoll(data.poll||null);}
+  catch(e){setChatError(e instanceof Error?e.message:"Vote impossible");}
+  finally{setPollVoteBusy(false);}
+ };
  useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"chat_poll",id:viewerAccess.sessionId,after:chatCursor.current});const rows=data.messages||[];if(rows.length)chatCursor.current=Math.max(chatCursor.current,...rows.map((row:any)=>Number(row.id)||0));setChatMessages(current=>[...current,...rows].slice(-60));setChatError("");}catch(e){if(active)setChatError(e instanceof Error?e.message:"Chargement des commentaires impossible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
  useEffect(()=>{if(!viewerAccess)return;let active=true,busy=false;const poll=async()=>{if(busy||!active)return;busy=true;try{const data=await api({action:"speaker_status",id:viewerAccess.sessionId,participant_id:viewerAccess.viewerId});if(active)setSpeakerPermission(data.status||"none");}catch(e){if(active)setMicError(e instanceof Error?e.message:"État du microphone indisponible");}finally{busy=false;}};void poll();const timer=window.setInterval(()=>void poll(),1400);return()=>{active=false;window.clearInterval(timer);};},[viewerAccess?.sessionId,viewerAccess?.viewerId]);
  useEffect(()=>{if(speakerPermission!=="approved"&&micActive)void disableSpeakerMic();},[speakerPermission,micActive]);
@@ -552,6 +604,11 @@ export function LivePage(){
        {auctionLocked?<div style={{marginTop:5,fontSize:10,fontWeight:800,color:"#f1d49b"}}>Article proposé aux enchères</div>:<button type="button" disabled={pinnedProduct.stock<=0} onClick={addPinnedProductToCart} style={{marginTop:5,border:0,borderRadius:15,padding:"5px 10px",background:"#f1d49b",color:"#172033",fontSize:10,fontWeight:800,opacity:pinnedProduct.stock<=0?.5:1,cursor:"pointer"}}>{pinnedProduct.stock>0?"Ajouter au panier":"Épuisé"}</button>}
       </div>
      </article>}
+     {livePoll&&<section style={{position:"absolute",zIndex:4,left:10,right:10,bottom:74,maxWidth:360,margin:"0 auto",padding:10,borderRadius:12,background:"rgba(255,255,255,.97)",color:"#172033",boxShadow:"0 3px 18px rgba(0,0,0,.22)"}}>
+      <div style={{fontSize:11,fontWeight:850,marginBottom:7}}>{livePoll.question}</div>
+      {(livePoll.options||[]).map((option:string,index:number)=>{const count=Number(livePoll.counts?.[index]||0),percent=livePoll.total?Math.round(count/livePoll.total*100):0;return <button key={index} type="button" disabled={livePoll.status!=="open"||livePoll.my_vote!==null||pollVoteBusy} onClick={()=>void voteLivePoll(index)} style={{display:"block",width:"100%",textAlign:"left",padding:"7px 9px",marginTop:5,borderRadius:8,border:"1px solid #dce3ec",background:livePoll.my_vote===index?"#e8f0fb":"#fff",color:"#172033",fontSize:11,cursor:"pointer"}}><span style={{display:"flex",justifyContent:"space-between",gap:6}}><b>{option}</b><span>{count} · {percent}%</span></span><span style={{display:"block",height:4,background:"#edf1f6",borderRadius:8,marginTop:5,overflow:"hidden"}}><span style={{display:"block",height:"100%",width:percent+"%",background:"#1a4d8f"}}/></span></button>;})}
+      <div style={{fontSize:9,color:"#667085",marginTop:6}}>{livePoll.status==="open"?(livePoll.my_vote!==null?"Votre vote est enregistré.":pollVoteBusy?"Enregistrement…":"Votez une seule fois."):"Sondage terminé."} · {livePoll.total||0} vote(s)</div>
+     </section>}
      <button type="button" className="caro-live-float-button" disabled={!joined||speakerPermission==="pending"} onClick={()=>{if(speakerPermission==="approved"){if(micActive)void disableSpeakerMic();else void enableSpeakerMic();}else void requestSpeaker();}} style={{pointerEvents:"auto",fontSize:10}}>{micActive?"Couper mon micro":speakerPermission==="approved"?"Activer mon micro":speakerPermission==="pending"?"Demande envoyée":"Demander la parole"}</button>
     </div>
     <LiveAuctionViewer sessionId={viewerAccess?.sessionId||live.id} viewerId={viewerAccess?.viewerId||""} productId={pinnedProduct?.id||""} active={joined&&!!viewerAccess} onLockChange={setAuctionLocked}/>
