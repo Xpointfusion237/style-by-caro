@@ -88,7 +88,8 @@ export const onRequestPost=async({request,env}:{request:Request;env:Env})=>{
     const regularPrice=Number(product.promo_price??product.sale_price);
     if(price>=regularPrice)return json({error:"Le prix Live doit être inférieur au prix actuel du catalogue."},400);
     if(quantity>Math.floor(Number(product.stock)||0))return json({error:"Le quota ne peut pas dépasser le stock disponible."},409);
-    const existing=await supabaseSelect<any>(env,"live_offers","select=id&session_id=eq."+sessionId+"&product_id=eq."+encodeURIComponent(productId)+"&status=eq.active&ends_at=gt."+encodeURIComponent(new Date().toISOString())+"&limit=1");
+    const nowIso=new Date().toISOString();await supabaseUpdate(env,"live_offers","session_id=eq."+sessionId+"&product_id=eq."+encodeURIComponent(productId)+"&status=eq.active&ends_at=lte."+encodeURIComponent(nowIso),{status:"ended"});
+    const existing=await supabaseSelect<any>(env,"live_offers","select=id&session_id=eq."+sessionId+"&product_id=eq."+encodeURIComponent(productId)+"&status=eq.active&ends_at=gt."+encodeURIComponent(nowIso)+"&limit=1");
     if(existing.length)return json({error:"Une offre active existe déjà pour cet article."},409);
     const now=new Date(),endsAt=new Date(now.getTime()+duration*60000).toISOString();
     const offer=(await supabaseInsert<any>(env,"live_offers",{id:makeId(),session_id:sessionId,product_id:productId,shop_id:session.shop_id,live_price:price,quantity_limit:quantity,starts_at:now.toISOString(),ends_at:endsAt,status:"active"}))[0];
